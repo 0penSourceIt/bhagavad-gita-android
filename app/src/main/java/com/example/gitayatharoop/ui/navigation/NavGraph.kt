@@ -235,44 +235,20 @@ fun MainPagerScreen(viewModel: GitaViewModel, navController: NavController) {
 
     HorizontalPager(
         state = pagerState,
-        modifier = Modifier.fillMaxSize(),
-        userScrollEnabled = currentLanguage != AppLanguage.MARATHI.code // Disable swiping if Marathi to focus on Coming Soon
+        modifier = Modifier.fillMaxSize()
     ) { page ->
-        if (currentLanguage == AppLanguage.MARATHI.code) {
-            GitaAppScaffold(
+        when (page) {
+            0 -> HomeDestination(
                 viewModel = viewModel,
-                title = "Gita Yatharoop",
-                subtitle = "Marathi Coming Soon",
-                selectedTab = when(page) {
-                    0 -> 0
-                    1 -> 1
-                    2 -> 2
-                    else -> 4
-                },
-                onHomeClick = { coroutineScope.launch { pagerState.animateScrollToPage(0) } },
-                onChaptersClick = { coroutineScope.launch { pagerState.animateScrollToPage(1) } },
-                onSearchClick = { coroutineScope.launch { pagerState.animateScrollToPage(2) } },
-                onProfileClick = { coroutineScope.launch { pagerState.animateScrollToPage(3) } },
-                showViewToggle = false,
-                showSearch = false
-            ) { padding ->
-                Box(modifier = Modifier.padding(padding)) {
-                    ComingSoonScreen(currentLanguage = AppLanguage.MARATHI.code)
-                }
-            }
-        } else {
-            when (page) {
-                0 -> HomeDestination(
-                    viewModel = viewModel,
-                    navController = navController,
-                    onNavigateToChapters = { coroutineScope.launch { pagerState.animateScrollToPage(1) } },
-                    onNavigateToProfile = { coroutineScope.launch { pagerState.animateScrollToPage(3) } },
-                    onNavigateToSearch = { coroutineScope.launch { pagerState.animateScrollToPage(2) } }
-                )
-                1 -> ChaptersDestination(
-                    viewModel = viewModel,
-                    navController = navController,
-                    onNavigateToHome = { coroutineScope.launch { pagerState.animateScrollToPage(0) } },
+                navController = navController,
+                onNavigateToChapters = { coroutineScope.launch { pagerState.animateScrollToPage(1) } },
+                onNavigateToProfile = { coroutineScope.launch { pagerState.animateScrollToPage(3) } },
+                onNavigateToSearch = { coroutineScope.launch { pagerState.animateScrollToPage(2) } }
+            )
+            1 -> ChaptersDestination(
+                viewModel = viewModel,
+                navController = navController,
+                onNavigateToHome = { coroutineScope.launch { pagerState.animateScrollToPage(0) } },
                     onNavigateToProfile = { coroutineScope.launch { pagerState.animateScrollToPage(3) } },
                     onNavigateToSearch = { coroutineScope.launch { pagerState.animateScrollToPage(2) } }
                 )
@@ -294,7 +270,6 @@ fun MainPagerScreen(viewModel: GitaViewModel, navController: NavController) {
             }
         }
     }
-}
 
 /**
  * Shared Destination Builders for SSOT Navigation.

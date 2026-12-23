@@ -60,7 +60,7 @@ class SearchIndexInitializationTest {
         assertTrue("Index should be populated", count > 0)
         
         val version = searchDao.getMetadata("search_index_version")
-        assertEquals("2", version)
+        assertEquals("3", version)
     }
 
     @Test

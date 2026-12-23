@@ -78,8 +78,8 @@ class JsonDataLoader @Inject constructor(
     val loadState: StateFlow<DataLoadState> = _loadState.asStateFlow()
 
     companion object {
-        private const val SEARCH_INDEX_VERSION = "2"
-        private const val CONTENT_VERSION = "3"
+        private const val SEARCH_INDEX_VERSION = "3"
+        private const val CONTENT_VERSION = "4"
         private const val METADATA_KEY_VERSION = "search_index_version"
         private const val METADATA_KEY_CONTENT_VERSION = "content_version"
     }
