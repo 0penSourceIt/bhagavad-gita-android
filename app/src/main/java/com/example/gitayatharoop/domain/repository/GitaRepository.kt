@@ -6,6 +6,7 @@ import com.example.gitayatharoop.domain.model.Chapter
 import com.example.gitayatharoop.domain.model.Verse
 import com.example.gitayatharoop.data.local.dao.SearchResult
 import com.example.gitayatharoop.data.local.entities.BookmarkEntity
+import com.example.gitayatharoop.data.local.entities.HighlightEntity
 import com.example.gitayatharoop.data.local.entities.NoteEntity
 import kotlinx.coroutines.flow.Flow
 
@@ -38,6 +39,14 @@ interface GitaRepository {
     fun getNoteForVerse(chapterId: Int, verseNumber: Int): Flow<NoteEntity?>
     fun getAllNotes(): Flow<List<NoteEntity>>
     fun getNotesForChapter(chapterId: Int): Flow<List<NoteEntity>>
+
+    // Highlights
+    suspend fun saveHighlight(chapterId: Int, verseNumber: Int, language: String, fieldType: String, selectedText: String, colorKey: String)
+    suspend fun deleteHighlight(id: Int)
+    suspend fun restoreHighlight(highlight: HighlightEntity)
+    suspend fun updateHighlightColor(id: Int, colorKey: String)
+    fun getHighlightsForVerse(chapterId: Int, verseNumber: Int, language: String): Flow<List<HighlightEntity>>
+    fun getAllHighlights(): Flow<List<HighlightEntity>>
 
     // Stats
     suspend fun markVerseAsRead(chapterId: Int, verseNumber: Int, rangeEnd: Int? = null)

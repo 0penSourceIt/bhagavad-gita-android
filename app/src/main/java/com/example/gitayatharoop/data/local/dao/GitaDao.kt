@@ -179,6 +179,22 @@ interface GitaDao {
     @Query("SELECT * FROM notes WHERE chapter_id = :chapterId ORDER BY timestamp DESC")
     fun getNotesForChapter(chapterId: Int): Flow<List<NoteEntity>>
 
+    // Highlights
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertHighlight(highlight: HighlightEntity)
+
+    @Query("SELECT * FROM highlights WHERE chapter_id = :chapterId AND verse_number = :verseNum AND language = :lang ORDER BY timestamp DESC")
+    fun getHighlightsForVerse(chapterId: Int, verseNum: Int, lang: String): Flow<List<HighlightEntity>>
+
+    @Query("SELECT * FROM highlights ORDER BY timestamp DESC")
+    fun getAllHighlights(): Flow<List<HighlightEntity>>
+
+    @Query("DELETE FROM highlights WHERE id = :id")
+    suspend fun deleteHighlight(id: Int)
+
+    @Query("UPDATE highlights SET color_key = :colorKey WHERE id = :id")
+    suspend fun updateHighlightColor(id: Int, colorKey: String)
+
     // Stats
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun markVerseAsRead(history: ReadingHistoryEntity)

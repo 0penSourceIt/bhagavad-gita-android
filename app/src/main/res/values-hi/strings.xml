@@ -193,4 +193,19 @@
     <string name="search_topic_peace">शांति</string>
     <string name="search_topic_surrender">शरण</string>
     <string name="search_topic_duty">कर्तव्य</string>
+    <string name="highlight_gold">स्वर्ण</string>
+    <string name="highlight_sage">हरित</string>
+    <string name="highlight_sky">आकाश</string>
+    <string name="highlight_action">हाइलाइट</string>
+    <string name="highlight_quote_title">हाइलाइट या नोट में जोड़ें</string>
+    <string name="highlight_select_hint">विशेष शब्द चुनने के लिए टेक्स्ट को दबाकर रखें, या पूरा अनुच्छेद हाइलाइट करें।</string>
+    <string name="highlight_saved">हाइलाइट सहेजा गया</string>
+    <string name="highlight_deleted">हाइलाइट हटाया गया</string>
+    <string name="add_to_note">नोट में जोड़ें</string>
+    <string name="tab_notes">नोट्स</string>
+    <string name="tab_highlights">हाइलाइट्स</string>
+    <string name="no_highlights_title">अभी कोई हाइलाइट नहीं</string>
+    <string name="no_highlights_desc">किसी भी अनुवाद या तात्पर्य से प्रेरक पंक्तियाँ सहेजने के लिए हाइलाइट पर टैप करें।</string>
+    <string name="export_backup">नोट्स और हाइलाइट्स एक्सपोर्ट करें</string>
+    <string name="nothing_to_export">एक्सपोर्ट करने के लिए अभी कोई नोट या हाइलाइट नहीं है।</string>
 </resources>

@@ -193,4 +193,19 @@
     <string name="search_topic_peace">शांती</string>
     <string name="search_topic_surrender">शरण</string>
     <string name="search_topic_duty">कर्तव्य</string>
+    <string name="highlight_gold">सुवर्ण</string>
+    <string name="highlight_sage">हरित</string>
+    <string name="highlight_sky">आकाश</string>
+    <string name="highlight_action">हायलाइट</string>
+    <string name="highlight_quote_title">हायलाइट किंवा टीपमध्ये जोडा</string>
+    <string name="highlight_select_hint">ठराविक शब्द निवडण्यासाठी मजकुरावर दाबून धरा, किंवा संपूर्ण भाग हायलाइट करा.</string>
+    <string name="highlight_saved">हायलाइट जतन केले</string>
+    <string name="highlight_deleted">हायलाइट काढले</string>
+    <string name="add_to_note">टीपमध्ये जोडा</string>
+    <string name="tab_notes">टिपा</string>
+    <string name="tab_highlights">हायलाइट्स</string>
+    <string name="no_highlights_title">अजून कोणतेही हायलाइट नाही</string>
+    <string name="no_highlights_desc">कोणत्याही भाषांतर किंवा तात्पर्यातील आवडत्या ओळी जतन करण्यासाठी हायलाइटवर टॅप करा.</string>
+    <string name="export_backup">टिपा व हायलाइट्स एक्सपोर्ट करा</string>
+    <string name="nothing_to_export">एक्सपोर्ट करण्यासाठी अजून टिपा किंवा हायलाइट्स नाहीत.</string>
 </resources>

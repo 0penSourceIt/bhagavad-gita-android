@@ -8,6 +8,7 @@ import com.example.gitayatharoop.data.local.dao.GitaDao
 import com.example.gitayatharoop.data.local.dao.SearchDao
 import com.example.gitayatharoop.data.local.dao.SearchResult
 import com.example.gitayatharoop.data.local.entities.BookmarkEntity
+import com.example.gitayatharoop.data.local.entities.HighlightEntity
 import com.example.gitayatharoop.data.local.entities.NoteEntity
 import com.example.gitayatharoop.data.local.entities.ReadingHistoryEntity
 import com.example.gitayatharoop.data.local.entities.SearchIndexFtsEntity
@@ -386,6 +387,46 @@ class GitaRepositoryImpl @Inject constructor(
     override fun getAllNotes(): Flow<List<NoteEntity>> = gitaDao.getAllNotes()
 
     override fun getNotesForChapter(chapterId: Int): Flow<List<NoteEntity>> = gitaDao.getNotesForChapter(chapterId)
+
+    override suspend fun saveHighlight(
+        chapterId: Int,
+        verseNumber: Int,
+        language: String,
+        fieldType: String,
+        selectedText: String,
+        colorKey: String
+    ) {
+        val trimmed = selectedText.trim()
+        if (trimmed.isEmpty()) return
+        gitaDao.insertHighlight(
+            HighlightEntity(
+                chapterId = chapterId,
+                verseNumber = verseNumber,
+                language = language,
+                fieldType = fieldType,
+                selectedText = trimmed,
+                colorKey = colorKey,
+                timestamp = System.currentTimeMillis()
+            )
+        )
+    }
+
+    override suspend fun deleteHighlight(id: Int) {
+        gitaDao.deleteHighlight(id)
+    }
+
+    override suspend fun restoreHighlight(highlight: HighlightEntity) {
+        gitaDao.insertHighlight(highlight)
+    }
+
+    override suspend fun updateHighlightColor(id: Int, colorKey: String) {
+        gitaDao.updateHighlightColor(id, colorKey)
+    }
+
+    override fun getHighlightsForVerse(chapterId: Int, verseNumber: Int, language: String): Flow<List<HighlightEntity>> =
+        gitaDao.getHighlightsForVerse(chapterId, verseNumber, language)
+
+    override fun getAllHighlights(): Flow<List<HighlightEntity>> = gitaDao.getAllHighlights()
 
     override suspend fun markVerseAsRead(chapterId: Int, verseNumber: Int, rangeEnd: Int?) {
         val date = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())

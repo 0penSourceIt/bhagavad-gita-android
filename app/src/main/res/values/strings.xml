@@ -194,4 +194,19 @@
     <string name="search_topic_peace">Peace</string>
     <string name="search_topic_surrender">Surrender</string>
     <string name="search_topic_duty">Duty</string>
+    <string name="highlight_gold">Gold</string>
+    <string name="highlight_sage">Sage</string>
+    <string name="highlight_sky">Sky</string>
+    <string name="highlight_action">Highlight</string>
+    <string name="highlight_quote_title">Highlight or Note Quote</string>
+    <string name="highlight_select_hint">Long-press text to select exact words, or highlight the whole block.</string>
+    <string name="highlight_saved">Highlight saved</string>
+    <string name="highlight_deleted">Highlight removed</string>
+    <string name="add_to_note">Add to Note</string>
+    <string name="tab_notes">Notes</string>
+    <string name="tab_highlights">Highlights</string>
+    <string name="no_highlights_title">No Highlights Yet</string>
+    <string name="no_highlights_desc">Tap Highlight on any translation or purport paragraph to save inspiring lines here.</string>
+    <string name="export_backup">Export Notes &amp; Highlights</string>
+    <string name="nothing_to_export">No notes or highlights to export yet.</string>
 </resources>

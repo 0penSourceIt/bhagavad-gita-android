@@ -1,7 +1,9 @@
 package com.example.gitayatharoop.ui.screens
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,8 +20,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.rounded.BorderColor
+import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
@@ -41,6 +44,7 @@ import com.example.gitayatharoop.R
 import com.example.gitayatharoop.core.common.SynonymParser
 import com.example.gitayatharoop.core.common.rememberAppHaptics
 import com.example.gitayatharoop.core.common.stringResource
+import com.example.gitayatharoop.data.local.entities.HighlightEntity
 import com.example.gitayatharoop.ui.theme.AppColors
 import com.example.gitayatharoop.ui.theme.PillShape
 import com.example.gitayatharoop.ui.theme.getContentFontFamily
@@ -132,12 +136,18 @@ fun EditorialTranslationBlock(
     translation: String,
     baseFontSize: Float,
     lang: String,
+    highlights: List<HighlightEntity> = emptyList(),
+    isDark: Boolean = false,
     onCopyClick: () -> Unit,
-    onShareClick: () -> Unit
+    onShareClick: () -> Unit,
+    onHighlightClick: () -> Unit = {}
 ) {
     val colors = AppColors.current
     val haptics = rememberAppHaptics()
     val fontSize = (baseFontSize * 1.3f).coerceAtLeast(15f)
+    val annotatedTranslation = remember(translation, highlights, isDark) {
+        applyInlineHighlights(translation, highlights, isDark)
+    }
 
     Column(modifier = Modifier.fillMaxWidth()) {
         SectionHeader(stringResource(R.string.translation_heading, lang))
@@ -160,7 +170,7 @@ fun EditorialTranslationBlock(
                         .padding(horizontal = 18.dp, vertical = 18.dp)
                 ) {
                     Text(
-                        text = translation,
+                        text = annotatedTranslation,
                         fontFamily = getContentFontFamily(lang),
                         fontSize = fontSize.sp,
                         fontWeight = FontWeight.Medium,
@@ -177,12 +187,17 @@ fun EditorialTranslationBlock(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         ReaderActionPill(
-                            icon = Icons.Default.ContentCopy,
+                            icon = Icons.Rounded.BorderColor,
+                            label = stringResource(R.string.highlight_action, lang),
+                            onClick = { haptics.performClick(); onHighlightClick() }
+                        )
+                        ReaderActionPill(
+                            icon = Icons.Rounded.ContentCopy,
                             label = stringResource(R.string.copy_verse, lang),
                             onClick = { haptics.performClick(); onCopyClick() }
                         )
                         ReaderActionPill(
-                            icon = Icons.Default.Share,
+                            icon = Icons.Rounded.Share,
                             label = stringResource(R.string.share_verse, lang),
                             onClick = { haptics.performClick(); onShareClick() }
                         )
@@ -226,10 +241,19 @@ private fun ReaderActionPill(
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun PurportSection(purport: String, baseFontSize: Float, lang: String) {
+fun PurportSection(
+    purport: String,
+    baseFontSize: Float,
+    lang: String,
+    highlights: List<HighlightEntity> = emptyList(),
+    isDark: Boolean = false,
+    onParagraphLongPress: (String) -> Unit = {}
+) {
     val colors = AppColors.current
     val headingColor = colors.synonymHeading
+    val haptics = rememberAppHaptics()
     val fontSize = (baseFontSize * 1.22f).coerceAtLeast(14f)
     val paragraphs = remember(purport) {
         purport.split("\n\n").map { it.trim() }.filter { it.isNotEmpty() }
@@ -250,8 +274,11 @@ fun PurportSection(purport: String, baseFontSize: Float, lang: String) {
             )
         } else {
             paragraphs.forEachIndexed { idx, para ->
+                val annotatedPara = remember(para, highlights, isDark) {
+                    applyInlineHighlights(para, highlights, isDark)
+                }
                 Text(
-                    text = para,
+                    text = annotatedPara,
                     fontFamily = getContentFontFamily(lang),
                     fontSize = fontSize.sp,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.92f),
@@ -263,6 +290,13 @@ fun PurportSection(purport: String, baseFontSize: Float, lang: String) {
                     ),
                     modifier = Modifier
                         .fillMaxWidth()
+                        .combinedClickable(
+                            onClick = {},
+                            onLongClick = {
+                                haptics.performClick()
+                                onParagraphLongPress(para)
+                            }
+                        )
                         .padding(bottom = if (idx < paragraphs.lastIndex) 14.dp else 0.dp)
                 )
             }

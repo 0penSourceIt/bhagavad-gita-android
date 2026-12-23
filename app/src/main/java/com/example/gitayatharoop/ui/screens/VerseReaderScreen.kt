@@ -111,6 +111,7 @@ fun VerseReaderScreen(
     }.collectAsState(initial = emptyList())
 
     val isFullScreen by viewModel.isReaderFullScreen.collectAsState()
+    val isDarkTheme by viewModel.isDarkTheme.collectAsState()
     val isReaderSwipeTutorialCompleted by viewModel.isReaderSwipeTutorialCompleted.collectAsState()
     val isReaderTutorialCompleted by viewModel.isReaderTutorialCompleted.collectAsState()
     val colors = AppColors.current
@@ -144,13 +145,16 @@ fun VerseReaderScreen(
     var showAppearanceSheet by remember { mutableStateOf(false) }
     var showVerseSelectionSheet by remember { mutableStateOf(false) }
     var showNoteSheet by remember { mutableStateOf(false) }
+    var pendingHighlightTarget by remember { mutableStateOf<Pair<String, String>?>(null) }
 
     val sheetState = rememberModalBottomSheetState()
     val verseSheetState = rememberModalBottomSheetState()
     val noteSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val highlightSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     val noteSavedMsg = stringResource(R.string.note_saved, currentLanguage)
     val noteDeletedMsg = stringResource(R.string.note_deleted, currentLanguage)
+    val highlightSavedMsg = stringResource(R.string.highlight_saved, currentLanguage)
     val undoLabel = stringResource(R.string.undo, currentLanguage)
     val copiedMsg = stringResource(R.string.verse_copied, currentLanguage)
 
@@ -282,6 +286,10 @@ fun VerseReaderScreen(
                         }.collectAsState(initial = pageSummary)
                         val pageVerse = pageVerseState.value ?: pageSummary
 
+                        val pageHighlights by remember(pageSummary.chapterId, pageSummary.verseNumber, currentLanguage) {
+                            viewModel.getHighlightsForVerse(pageSummary.chapterId, pageSummary.verseNumber, currentLanguage)
+                        }.collectAsState(initial = emptyList())
+
                         VersePageContent(
                             viewModel = viewModel,
                             verse = pageVerse,
@@ -290,9 +298,14 @@ fun VerseReaderScreen(
                             currentLanguage = currentLanguage,
                             showSynonyms = showSynonyms,
                             isFullScreen = isFullScreen,
+                            isDark = isDarkTheme,
+                            highlights = pageHighlights,
                             canGoPrev = pageIndex > 0,
                             canGoNext = pageIndex < pages.lastIndex,
                             copiedMsg = copiedMsg,
+                            onHighlightRequest = { fieldType, text ->
+                                pendingHighlightTarget = fieldType to text
+                            },
                             onPrevClick = { jumpToPage(pageIndex - 1) },
                             onNextClick = { jumpToPage(pageIndex + 1) }
                         )
@@ -352,6 +365,48 @@ fun VerseReaderScreen(
                         }
                     }
                 }
+            }
+        }
+
+        pendingHighlightTarget?.let { (fieldType, sourceText) ->
+            ModalBottomSheet(
+                onDismissRequest = { pendingHighlightTarget = null },
+                sheetState = highlightSheetState,
+                containerColor = MaterialTheme.colorScheme.surface
+            ) {
+                HighlightQuoteSheetContent(
+                    sourceText = sourceText,
+                    isDark = isDarkTheme,
+                    currentLanguage = currentLanguage,
+                    onSaveHighlight = { selectedText, color ->
+                        viewModel.saveHighlight(
+                            chapterId = activeVerse.chapterId,
+                            verseNumber = activeVerse.verseNumber,
+                            language = currentLanguage,
+                            fieldType = fieldType,
+                            selectedText = selectedText,
+                            colorKey = color.key
+                        )
+                        pendingHighlightTarget = null
+                        coroutineScope.launch {
+                            snackbarHostState.currentSnackbarData?.dismiss()
+                            snackbarHostState.showSnackbar(
+                                message = highlightSavedMsg,
+                                duration = SnackbarDuration.Short
+                            )
+                        }
+                    },
+                    onAddToNote = { selectedText ->
+                        viewModel.appendQuoteToNoteDraft(
+                            chapterId = activeVerse.chapterId,
+                            verseNumber = activeVerse.verseNumber,
+                            quote = selectedText,
+                            existingNote = currentNote
+                        )
+                        pendingHighlightTarget = null
+                        showNoteSheet = true
+                    }
+                )
             }
         }
 
@@ -466,9 +521,12 @@ private fun VersePageContent(
     currentLanguage: String,
     showSynonyms: Boolean,
     isFullScreen: Boolean,
+    isDark: Boolean,
+    highlights: List<com.example.gitayatharoop.data.local.entities.HighlightEntity>,
     canGoPrev: Boolean,
     canGoNext: Boolean,
     copiedMsg: String,
+    onHighlightRequest: (fieldType: String, sourceText: String) -> Unit,
     onPrevClick: () -> Unit,
     onNextClick: () -> Unit
 ) {
@@ -605,23 +663,45 @@ private fun VersePageContent(
                 Spacer(modifier = Modifier.height(24.dp))
             }
 
-            // 4. Editorial Translation Quote Block (start-aligned + Copy / Share)
+            // 4. Editorial Translation Quote Block (start-aligned + Highlight / Copy / Share)
+            val translationHighlights = remember(highlights) {
+                highlights.filter { it.fieldType == "TRANSLATION" }
+            }
+            val purportHighlights = remember(highlights) {
+                highlights.filter { it.fieldType == "PURPORT" }
+            }
             EditorialTranslationBlock(
                 translation = verse.translation,
                 baseFontSize = baseFontSize,
                 lang = currentLanguage,
+                highlights = translationHighlights,
+                isDark = isDark,
                 onCopyClick = {
                     copyTextToClipboard(context, "Bhagavad Gita Verse", shareText, copiedMsg)
                 },
                 onShareClick = {
                     sharePlainText(context, shareText)
+                },
+                onHighlightClick = {
+                    if (verse.translation.isNotBlank()) {
+                        onHighlightRequest("TRANSLATION", verse.translation)
+                    }
                 }
             )
 
             Spacer(modifier = Modifier.height(28.dp))
 
-            // 5. Book-paced Purport
-            PurportSection(verse.purport, baseFontSize, currentLanguage)
+            // 5. Book-paced Purport (long-press any paragraph to highlight / add quote to note!)
+            PurportSection(
+                purport = verse.purport,
+                baseFontSize = baseFontSize,
+                lang = currentLanguage,
+                highlights = purportHighlights,
+                isDark = isDark,
+                onParagraphLongPress = { para ->
+                    onHighlightRequest("PURPORT", para)
+                }
+            )
 
             Spacer(modifier = Modifier.height(28.dp))
 

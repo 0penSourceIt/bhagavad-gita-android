@@ -11,6 +11,7 @@ import com.example.gitayatharoop.core.common.EnglishFontOption
 import com.example.gitayatharoop.core.common.LanguageManager
 import com.example.gitayatharoop.core.common.NoteTag
 import com.example.gitayatharoop.data.local.entities.BookmarkEntity
+import com.example.gitayatharoop.data.local.entities.HighlightEntity
 import com.example.gitayatharoop.data.local.entities.NoteEntity
 import com.example.gitayatharoop.domain.model.Chapter
 import com.example.gitayatharoop.domain.model.Verse
@@ -309,6 +310,55 @@ class GitaViewModel @Inject constructor(
     fun getNoteForVerse(chapterId: Int, verseNumber: Int) = repository.getNoteForVerse(chapterId, verseNumber)
 
     val allNotes = repository.getAllNotes().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    // Highlights (theme-aware reading highlights + quote-to-note)
+    val allHighlights: StateFlow<List<HighlightEntity>> = repository.getAllHighlights()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    fun getHighlightsForVerse(chapterId: Int, verseNumber: Int, language: String) =
+        repository.getHighlightsForVerse(chapterId, verseNumber, language)
+
+    fun saveHighlight(
+        chapterId: Int,
+        verseNumber: Int,
+        language: String,
+        fieldType: String,
+        selectedText: String,
+        colorKey: String
+    ) {
+        viewModelScope.launch {
+            repository.saveHighlight(chapterId, verseNumber, language, fieldType, selectedText, colorKey)
+        }
+    }
+
+    fun deleteHighlight(id: Int) {
+        viewModelScope.launch {
+            repository.deleteHighlight(id)
+        }
+    }
+
+    fun restoreHighlight(highlight: HighlightEntity) {
+        viewModelScope.launch {
+            repository.restoreHighlight(highlight)
+        }
+    }
+
+    fun updateHighlightColor(id: Int, colorKey: String) {
+        viewModelScope.launch {
+            repository.updateHighlightColor(id, colorKey)
+        }
+    }
+
+    fun appendQuoteToNoteDraft(chapterId: Int, verseNumber: Int, quote: String, existingNote: NoteEntity?) {
+        val clean = quote.trim()
+        if (clean.isEmpty()) return
+        val draft = languageManager.getNoteDraft(chapterId, verseNumber)
+        val baseText = (draft?.first ?: existingNote?.content ?: "").trim()
+        val baseTags = draft?.second ?: existingNote?.tags ?: ""
+        val quoteBlock = "\"$clean\""
+        val combined = if (baseText.isEmpty()) "$quoteBlock\n\n" else "$baseText\n\n$quoteBlock\n"
+        languageManager.saveNoteDraft(chapterId, verseNumber, combined, baseTags)
+    }
 
     // Stats
     fun saveLastRead(chapterId: Int, verseNumber: Int) {
