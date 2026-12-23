@@ -534,6 +534,27 @@ private fun GuruAvatar(guru: Guru, lang: String, size: Dp) {
 }
 
 @Composable
+private fun VerticalTreeConnector(color: androidx.compose.ui.graphics.Color, modifier: Modifier = Modifier) {
+    Canvas(
+        modifier = modifier
+            .width(18.dp)
+            .height(22.dp)
+    ) {
+        val midX = size.width / 2f
+        val dotR = 3.dp.toPx()
+        drawLine(
+            color = color,
+            start = Offset(midX, dotR),
+            end = Offset(midX, size.height - dotR),
+            strokeWidth = 2.dp.toPx(),
+            cap = StrokeCap.Round
+        )
+        drawCircle(color = color, radius = dotR, center = Offset(midX, dotR))
+        drawCircle(color = color, radius = dotR, center = Offset(midX, size.height - dotR))
+    }
+}
+
+@Composable
 private fun GuruLineageSheetContent(
     guru: Guru,
     parents: List<Guru>,
@@ -541,6 +562,8 @@ private fun GuruLineageSheetContent(
     currentLanguage: String,
     onSelectRelative: (Guru) -> Unit
 ) {
+    val connectorColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.55f)
+
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -549,9 +572,7 @@ private fun GuruLineageSheetContent(
             .padding(bottom = 28.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        GuruAvatar(guru = guru, lang = currentLanguage, size = 96.dp)
-        Spacer(modifier = Modifier.height(14.dp))
-
+        // 1. Era tag pill pinned at the top (e.g., #6 • प्राचीन ऋषि)
         Surface(
             shape = PillShape,
             color = MaterialTheme.colorScheme.primaryContainer
@@ -561,46 +582,24 @@ private fun GuruLineageSheetContent(
                 style = MaterialTheme.typography.labelSmall,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
             )
         }
 
-        Spacer(modifier = Modifier.height(10.dp))
+        Spacer(modifier = Modifier.height(18.dp))
 
-        Text(
-            text = guru.localizedName(currentLanguage),
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onSurface,
-            textAlign = TextAlign.Center
-        )
-
-        val title = guru.localizedTitle(currentLanguage)
-        if (title.isNotEmpty()) {
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = title,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.primary,
-                fontWeight = FontWeight.Medium,
-                textAlign = TextAlign.Center
-            )
-        }
-
-        Spacer(modifier = Modifier.height(20.dp))
-
+        // 2. Guru (smaller name above current Acharya)
         if (parents.isEmpty()) {
             Surface(
-                shape = RoundedCornerShape(14.dp),
-                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
-                modifier = Modifier.fillMaxWidth()
+                shape = PillShape,
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f)
             ) {
                 Text(
                     text = stringResource(R.string.parampara_root_label, currentLanguage),
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(14.dp)
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp)
                 )
             }
         } else {
@@ -612,8 +611,58 @@ private fun GuruLineageSheetContent(
             )
         }
 
+        // Connected vertical line: Guru -> Current Acharya
+        VerticalTreeConnector(
+            color = connectorColor,
+            modifier = Modifier.padding(vertical = 4.dp)
+        )
+
+        // 3. Current Acharya (prominent centerpiece with halo portrait)
+        Surface(
+            shape = RoundedCornerShape(22.dp),
+            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f),
+            border = BorderStroke(1.2.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                GuruAvatar(guru = guru, lang = currentLanguage, size = 88.dp)
+                Spacer(modifier = Modifier.height(10.dp))
+                Text(
+                    text = guru.localizedName(currentLanguage),
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    textAlign = TextAlign.Center
+                )
+                val title = guru.localizedTitle(currentLanguage)
+                if (title.isNotEmpty()) {
+                    Spacer(modifier = Modifier.height(3.dp))
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.Medium,
+                        textAlign = TextAlign.Center
+                    )
+                }
+            }
+        }
+
+        // Connected vertical line: Current Acharya -> Shishya
+        if (disciples.isNotEmpty() || guru.order == 32) {
+            VerticalTreeConnector(
+                color = connectorColor,
+                modifier = Modifier.padding(vertical = 4.dp)
+            )
+        }
+
+        // 4. Shishya / Disciples (smaller name below current Acharya)
         if (disciples.isNotEmpty()) {
-            Spacer(modifier = Modifier.height(14.dp))
             LineageRelationBlock(
                 heading = stringResource(R.string.parampara_guru_of, currentLanguage),
                 relatives = disciples,
@@ -621,19 +670,17 @@ private fun GuruLineageSheetContent(
                 onSelectRelative = onSelectRelative
             )
         } else if (guru.order == 32) {
-            Spacer(modifier = Modifier.height(14.dp))
             Surface(
-                shape = RoundedCornerShape(14.dp),
-                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
-                modifier = Modifier.fillMaxWidth()
+                shape = PillShape,
+                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
             ) {
                 Text(
                     text = stringResource(R.string.parampara_present_acharya, currentLanguage),
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.primary,
                     textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(14.dp)
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
                 )
             }
         }
@@ -647,33 +694,37 @@ private fun LineageRelationBlock(
     currentLanguage: String,
     onSelectRelative: (Guru) -> Unit
 ) {
-    Column(modifier = Modifier.fillMaxWidth()) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
         Text(
             text = heading.uppercase(),
             style = MaterialTheme.typography.labelSmall,
-            letterSpacing = 1.1.sp,
+            letterSpacing = 1.2.sp,
             fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center
         )
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(6.dp))
         Row(
             modifier = Modifier
-                .fillMaxWidth()
                 .horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+            verticalAlignment = Alignment.CenterVertically
         ) {
             relatives.forEach { rel ->
                 Surface(
                     shape = PillShape,
                     color = MaterialTheme.colorScheme.surfaceVariant,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.3f)),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
                     modifier = Modifier.clickable { onSelectRelative(rel) }
                 ) {
                     Row(
-                        modifier = Modifier.padding(start = 6.dp, end = 12.dp, top = 6.dp, bottom = 6.dp),
+                        modifier = Modifier.padding(start = 6.dp, end = 12.dp, top = 5.dp, bottom = 5.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        GuruAvatar(guru = rel, lang = currentLanguage, size = 28.dp)
+                        GuruAvatar(guru = rel, lang = currentLanguage, size = 26.dp)
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
                             text = rel.localizedName(currentLanguage),
@@ -718,17 +769,18 @@ fun getParamparaList(): List<Guru> = listOf(
     Guru("22", 22, "Chaitanya Mahaprabhu", "श्री चैतन्य महाप्रभू", "Yuga-Avatara", "युग-अवतार", R.drawable.acharya_22_chaitanya_mahaprabhu, parentIds = listOf("21a")),
 
     Guru("23a", 23, "Rupa Goswami", "श्री रूप गोस्वामी प्रभूपाद", "Prabhupada", "प्रभूपाद", R.drawable.acharya_23_rupa_goswami, parentIds = listOf("22")),
-    Guru("23b", 23, "Sanatana Goswami", "श्री सनातन गोस्वामी", "", "", R.drawable.acharya_23_sanatana_goswami, parentIds = listOf("22")),
+    Guru("23b", 23, "Svarupa Damodara Goswami", "श्री स्वरूप दामोदर गोस्वामी", "", "", R.drawable.acharya_33_empty_profile, parentIds = listOf("22")),
+    Guru("23c", 23, "Sanatana Goswami", "श्री सनातन गोस्वामी", "", "", R.drawable.acharya_23_sanatana_goswami, parentIds = listOf("22")),
 
-    Guru("24a", 24, "Raghunatha Dasa", "श्री रघुनाथ दास गोस्वामी", "", "", R.drawable.acharya_24_raghunatha_dasa_goswami, parentIds = listOf("23a", "23b")),
-    Guru("24b", 24, "Jiva Goswami", "श्री जीव गोस्वामी", "", "", R.drawable.acharya_24_jiva_goswami, parentIds = listOf("23a", "23b")),
+    Guru("24a", 24, "Raghunatha Dasa", "श्री रघुनाथ दास गोस्वामी", "", "", R.drawable.acharya_24_raghunatha_dasa_goswami, parentIds = listOf("23a", "23b", "23c")),
+    Guru("24b", 24, "Jiva Goswami", "श्री जीव गोस्वामी", "", "", R.drawable.acharya_24_jiva_goswami, parentIds = listOf("23a", "23c")),
 
     Guru("25", 25, "Krishnadasa Kaviraja", "श्री कृष्णदास कविराज गोस्वामी", "Lekhak", "लेखक", R.drawable.acharya_25_krishnadasa_kaviraja_goswami, parentIds = listOf("24a", "24b")),
     Guru("26", 26, "Narottama Dasa Thakura", "श्री नरोत्तम दास ठाकूर", "", "", R.drawable.acharya_26_narottama_dasa_thakura, parentIds = listOf("25")),
     Guru("27", 27, "Vishvanatha Chakravarti", "श्री विश्वनाथ चक्रवर्ती ठाकूर", "", "", R.drawable.acharya_27_vishvanath_chakravarti_thakura, parentIds = listOf("26")),
 
     Guru("28a", 28, "Baladeva Vidyabhushana", "श्री बलदेव विद्याभूषण", "", "", R.drawable.acharya_28_baladeva_vidyabhusana, parentIds = listOf("27")),
-    Guru("28b", 28, "Jagannatha Dasa Babaji", "श्री जगन्नाथ दास बाबाजी", "", "", R.drawable.acharya_28_jagannath_das_babaji, parentIds = listOf("27")),
+    Guru("28b", 28, "Jagannatha Dasa Babaji", "श्री जगन्नाथ दास बाबाजी", "", "", R.drawable.acharya_28_jagannath_das_babaji, parentIds = listOf("28a")),
 
     Guru("29", 29, "Bhaktivinoda Thakura", "श्री सच्चिदानंद भक्तिविनोद ठाकूर", "Sachidananda", "सच्चिदानंद", R.drawable.acharya_29_srila_bhakti_vinod_thakur, parentIds = listOf("28b")),
     Guru("30", 30, "Gaurakishora Dasa", "श्री गौरकिशोर दास बाबाजी महाराज", "Maharaja", "महाराज", R.drawable.acharya_30_gaura_kishora_dasa_babaji_maharaja, parentIds = listOf("29")),

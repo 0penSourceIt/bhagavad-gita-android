@@ -166,8 +166,8 @@
     <string name="note_button_desc">श्लोक नोट</string>
     <string name="discard_draft">ड्राफ्ट हटाएं</string>
     <string name="onboarding_skip">छोड़ें</string>
-    <string name="parampara_disciple_of">शिष्य (गुरु)</string>
-    <string name="parampara_guru_of">गुरु (शिष्य)</string>
+    <string name="parampara_disciple_of">गुरु</string>
+    <string name="parampara_guru_of">शिष्य</string>
     <string name="parampara_root_label">गुरु-परंपरा के मूल स्रोत</string>
     <string name="parampara_tap_hint">गुरु-शिष्य संबंध देखने के लिए किसी आचार्य पर टैप करें</string>
     <string name="parampara_present_acharya">संस्थापकाचार्य, इस्कॉन</string>
