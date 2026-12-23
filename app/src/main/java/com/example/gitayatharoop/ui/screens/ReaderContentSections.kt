@@ -1,12 +1,29 @@
 package com.example.gitayatharoop.ui.screens
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -22,9 +39,29 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.gitayatharoop.R
 import com.example.gitayatharoop.core.common.SynonymParser
+import com.example.gitayatharoop.core.common.rememberAppHaptics
 import com.example.gitayatharoop.core.common.stringResource
 import com.example.gitayatharoop.ui.theme.AppColors
+import com.example.gitayatharoop.ui.theme.PillShape
 import com.example.gitayatharoop.ui.theme.getContentFontFamily
+
+@Composable
+fun VerseEyebrowBadge(label: String, modifier: Modifier = Modifier) {
+    Surface(
+        modifier = modifier,
+        shape = PillShape,
+        color = MaterialTheme.colorScheme.primaryContainer
+    ) {
+        Text(
+            text = label.uppercase(),
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = 1.2.sp,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
+        )
+    }
+}
 
 @Composable
 fun SynonymsSection(text: String, baseFontSize: Float, lang: String) {
@@ -32,30 +69,24 @@ fun SynonymsSection(text: String, baseFontSize: Float, lang: String) {
     val headingColor = colors.synonymHeading
     val termColor = colors.synonymTerm
     val defColor = colors.synonymDefinition
+    val fontSize = (baseFontSize * 1.15f).coerceAtLeast(13f)
 
     val synonyms = remember(text) { SynonymParser.parse(text) }
 
     if (text.isBlank()) return
 
     Column(modifier = Modifier.fillMaxWidth()) {
-        Text(
-            text = stringResource(R.string.synonyms, lang).uppercase(),
-            fontSize = 14.sp,
-            fontWeight = FontWeight.Bold,
-            letterSpacing = 1.5.sp,
-            color = headingColor,
-            modifier = Modifier.padding(bottom = 16.dp)
-        )
+        SectionHeader(stringResource(R.string.synonyms, lang))
 
         if (synonyms.isEmpty()) {
-            // Safe fallback so raw non-empty word meanings are never silently hidden
+            // Safe fallback so non-empty word meanings are never silently hidden
             Text(
                 text = text,
                 fontFamily = getContentFontFamily(lang),
-                fontSize = (baseFontSize + 1).sp,
+                fontSize = fontSize.sp,
                 color = defColor,
                 textAlign = TextAlign.Start,
-                lineHeight = (baseFontSize * 1.7f + 2).sp,
+                lineHeight = (fontSize * 1.6f).sp,
                 style = LocalTextStyle.current.copy(
                     lineBreak = LineBreak.Simple,
                     hyphens = Hyphens.None
@@ -65,18 +96,19 @@ fun SynonymsSection(text: String, baseFontSize: Float, lang: String) {
             return@Column
         }
 
-        val annotatedString = buildAnnotatedString {
-            synonyms.forEachIndexed { index, synonym ->
-                pushStyle(SpanStyle(color = termColor, fontWeight = FontWeight.SemiBold, fontSize = (baseFontSize + 1).sp))
-                append(synonym.term)
-                pop()
-                pushStyle(SpanStyle(color = defColor, fontWeight = FontWeight.Normal, fontSize = (baseFontSize + 1).sp))
-                append(" — ")
-                append(synonym.definition)
-                pop()
-
-                if (index < synonyms.size - 1) {
-                    append("; ")
+        val annotatedString = remember(synonyms, fontSize, termColor, defColor) {
+            buildAnnotatedString {
+                synonyms.forEachIndexed { index, synonym ->
+                    pushStyle(SpanStyle(color = termColor, fontWeight = FontWeight.SemiBold, fontSize = fontSize.sp))
+                    append(synonym.term)
+                    pop()
+                    pushStyle(SpanStyle(color = defColor, fontWeight = FontWeight.Normal, fontSize = fontSize.sp))
+                    append(" — ")
+                    append(synonym.definition)
+                    pop()
+                    if (index < synonyms.size - 1) {
+                        append(";  ")
+                    }
                 }
             }
         }
@@ -84,9 +116,9 @@ fun SynonymsSection(text: String, baseFontSize: Float, lang: String) {
         Text(
             text = annotatedString,
             fontFamily = getContentFontFamily(lang),
-            fontSize = (baseFontSize + 1).sp,
+            fontSize = fontSize.sp,
             textAlign = TextAlign.Start,
-            lineHeight = (baseFontSize * 1.7f + 2).sp,
+            lineHeight = (fontSize * 1.65f).sp,
             style = LocalTextStyle.current.copy(
                 lineBreak = LineBreak.Simple,
                 hyphens = Hyphens.None
@@ -97,43 +129,238 @@ fun SynonymsSection(text: String, baseFontSize: Float, lang: String) {
 }
 
 @Composable
+fun EditorialTranslationBlock(
+    translation: String,
+    baseFontSize: Float,
+    lang: String,
+    onCopyClick: () -> Unit,
+    onShareClick: () -> Unit
+) {
+    val colors = AppColors.current
+    val haptics = rememberAppHaptics()
+    val fontSize = (baseFontSize * 1.3f).coerceAtLeast(15f)
+
+    Column(modifier = Modifier.fillMaxWidth()) {
+        SectionHeader(stringResource(R.string.translation_heading, lang))
+
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = MaterialTheme.shapes.medium,
+            color = colors.translationSurface
+        ) {
+            Row(modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
+                Box(
+                    modifier = Modifier
+                        .width(4.dp)
+                        .fillMaxHeight()
+                        .background(MaterialTheme.colorScheme.primary)
+                )
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(horizontal = 18.dp, vertical = 18.dp)
+                ) {
+                    Text(
+                        text = translation,
+                        fontFamily = getContentFontFamily(lang),
+                        fontSize = fontSize.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        lineHeight = (fontSize * 1.62f).sp,
+                        textAlign = TextAlign.Start,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    Spacer(modifier = Modifier.height(14.dp))
+
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        ReaderActionPill(
+                            icon = Icons.Default.ContentCopy,
+                            label = stringResource(R.string.copy_verse, lang),
+                            onClick = { haptics.performClick(); onCopyClick() }
+                        )
+                        ReaderActionPill(
+                            icon = Icons.Default.Share,
+                            label = stringResource(R.string.share_verse, lang),
+                            onClick = { haptics.performClick(); onShareClick() }
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ReaderActionPill(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    onClick: () -> Unit
+) {
+    Surface(
+        onClick = onClick,
+        shape = PillShape,
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = label,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(14.dp)
+            )
+            Text(
+                text = label,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+
+@Composable
 fun PurportSection(purport: String, baseFontSize: Float, lang: String) {
     val colors = AppColors.current
     val headingColor = colors.synonymHeading
-    val textColor = colors.speakerText
+    val fontSize = (baseFontSize * 1.22f).coerceAtLeast(14f)
+    val paragraphs = remember(purport) {
+        purport.split("\n\n").map { it.trim() }.filter { it.isNotEmpty() }
+    }
 
     Column(modifier = Modifier.fillMaxWidth()) {
-        Text(
-            text = stringResource(R.string.purport, lang).uppercase(),
-            fontSize = 16.sp,
-            fontWeight = FontWeight.Bold,
-            letterSpacing = 2.sp,
-            color = headingColor,
-            modifier = Modifier.padding(bottom = 16.dp)
-        )
+        SectionHeader(stringResource(R.string.purport, lang))
+
+        if (paragraphs.isEmpty()) {
+            Text(
+                text = stringResource(R.string.no_purport, lang),
+                fontFamily = getContentFontFamily(lang),
+                fontSize = fontSize.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                lineHeight = (fontSize * 1.6f).sp,
+                textAlign = TextAlign.Start,
+                modifier = Modifier.fillMaxWidth()
+            )
+        } else {
+            paragraphs.forEachIndexed { idx, para ->
+                Text(
+                    text = para,
+                    fontFamily = getContentFontFamily(lang),
+                    fontSize = fontSize.sp,
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.92f),
+                    lineHeight = (fontSize * 1.65f).sp,
+                    textAlign = TextAlign.Start,
+                    style = LocalTextStyle.current.copy(
+                        lineBreak = LineBreak.Paragraph,
+                        hyphens = Hyphens.None
+                    ),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = if (idx < paragraphs.lastIndex) 14.dp else 0.dp)
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(18.dp))
 
         Text(
-            text = purport.ifEmpty { stringResource(R.string.no_purport, lang) },
-            fontFamily = getContentFontFamily(lang),
-            fontSize = (baseFontSize + 1).sp,
-            color = textColor,
-            lineHeight = (baseFontSize * 2f + 2).sp,
-            textAlign = TextAlign.Start,
-            style = LocalTextStyle.current.copy(
-                lineBreak = LineBreak.Simple,
-                hyphens = Hyphens.None
-            ),
-            modifier = Modifier.fillMaxWidth()
-        )
-
-        Spacer(modifier = Modifier.height(20.dp))
-
-        Text(
-            text = "— Srila Prabhupada",
-            style = MaterialTheme.typography.labelSmall,
+            text = "— ${stringResource(R.string.srila_prabhupada, lang)}",
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.SemiBold,
             color = headingColor,
             modifier = Modifier.align(Alignment.End)
         )
+    }
+}
+
+@Composable
+fun VerseFooterNavRow(
+    canGoPrev: Boolean,
+    canGoNext: Boolean,
+    lang: String,
+    onPrevClick: () -> Unit,
+    onNextClick: () -> Unit
+) {
+    val haptics = rememberAppHaptics()
+
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        if (canGoPrev) {
+            Surface(
+                onClick = { haptics.performClick(); onPrevClick() },
+                modifier = Modifier.weight(1f),
+                shape = MaterialTheme.shapes.medium,
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Text(
+                        text = stringResource(R.string.previous_verse_label, lang),
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        }
+
+        Surface(
+            onClick = {
+                if (canGoNext) {
+                    haptics.performClick()
+                    onNextClick()
+                }
+            },
+            enabled = canGoNext,
+            modifier = Modifier.weight(if (canGoPrev) 1.3f else 1f),
+            shape = MaterialTheme.shapes.medium,
+            color = if (canGoNext) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center
+            ) {
+                Text(
+                    text = stringResource(
+                        if (canGoNext) R.string.next_verse_label else R.string.end_of_chapter,
+                        lang
+                    ),
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = if (canGoNext) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                if (canGoNext) {
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onPrimary,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+            }
+        }
     }
 }
 
@@ -143,8 +370,8 @@ fun SectionHeader(title: String) {
         text = title.uppercase(),
         style = MaterialTheme.typography.labelSmall,
         color = MaterialTheme.colorScheme.primary,
-        fontWeight = FontWeight.Black,
-        letterSpacing = 1.sp,
+        fontWeight = FontWeight.Bold,
+        letterSpacing = 1.4.sp,
         modifier = Modifier
             .fillMaxWidth()
             .padding(bottom = 12.dp)

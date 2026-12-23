@@ -136,4 +136,13 @@
     <string name="bold_shloks_desc">श्लोक को गहरे (बोल्ड) अक्षरों में दिखाएं</string>
     <string name="preview_devanagari">धर्मक्षेत्रे कुरुक्षेत्रे समवेता युयुत्सवः।</string>
     <string name="preview_english">Whenever dharma declines, I manifest Myself.</string>
+    <string name="show_synonyms_title">शब्दार्थ दिखाएं</string>
+    <string name="show_synonyms_desc">रीडर में प्रत्येक शब्द का अर्थ दिखाएं</string>
+    <string name="translation_heading">भावार्थ</string>
+    <string name="share_verse">साझा करें</string>
+    <string name="copy_verse">कॉपी करें</string>
+    <string name="verse_copied">श्लोक कॉपी हो गया</string>
+    <string name="next_verse_label">अगला श्लोक</string>
+    <string name="previous_verse_label">पिछला</string>
+    <string name="end_of_chapter">अध्याय समाप्त</string>
 </resources>

@@ -159,6 +159,7 @@ fun FontSettingsSection(
     val customDevInfo by viewModel.customDevFontInfo.collectAsState()
     val customEnInfo by viewModel.customEnFontInfo.collectAsState()
     val boldShlok by viewModel.boldShlok.collectAsState()
+    val showSynonyms by viewModel.showSynonyms.collectAsState()
     val dynamicColor by viewModel.dynamicColor.collectAsState()
 
     var devFeedback by remember { mutableStateOf<Pair<Boolean, String>?>(null) }
@@ -205,6 +206,17 @@ fun FontSettingsSection(
                     subtitle = stringResource(R.string.bold_shloks_desc, currentLanguage),
                     checked = boldShlok,
                     onCheckedChange = { viewModel.setBoldShlok(it) }
+                )
+                HorizontalDivider(
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                    color = MaterialTheme.colorScheme.outline.copy(alpha = 0.15f)
+                )
+                SettingsToggleRow(
+                    icon = Icons.AutoMirrored.Filled.MenuBook,
+                    title = stringResource(R.string.show_synonyms_title, currentLanguage),
+                    subtitle = stringResource(R.string.show_synonyms_desc, currentLanguage),
+                    checked = showSynonyms,
+                    onCheckedChange = { viewModel.setShowSynonyms(it) }
                 )
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                     HorizontalDivider(

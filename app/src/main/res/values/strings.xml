@@ -137,4 +137,13 @@
     <string name="bold_shloks_desc">Show Sanskrit &amp; verse lines in bold</string>
     <string name="preview_devanagari">धर्मक्षेत्रे कुरुक्षेत्रे समवेता युयुत्सवः।</string>
     <string name="preview_english">Whenever dharma declines, I manifest Myself.</string>
+    <string name="show_synonyms_title">Show Word Meanings</string>
+    <string name="show_synonyms_desc">Display word-by-word synonyms in reader</string>
+    <string name="translation_heading">Translation</string>
+    <string name="share_verse">Share</string>
+    <string name="copy_verse">Copy</string>
+    <string name="verse_copied">Verse copied</string>
+    <string name="next_verse_label">Next Verse</string>
+    <string name="previous_verse_label">Previous</string>
+    <string name="end_of_chapter">End of Chapter</string>
 </resources>

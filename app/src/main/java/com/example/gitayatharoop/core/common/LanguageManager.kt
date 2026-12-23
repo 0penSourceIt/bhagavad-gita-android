@@ -43,6 +43,9 @@ class LanguageManager @Inject constructor(
     private val _boldShlok = MutableStateFlow(isBoldShlokEnabled())
     val boldShlok: StateFlow<Boolean> = _boldShlok.asStateFlow()
 
+    private val _showSynonyms = MutableStateFlow(isShowSynonymsEnabled())
+    val showSynonyms: StateFlow<Boolean> = _showSynonyms.asStateFlow()
+
     private val _baseFontSize = MutableStateFlow(getFontSize())
     val baseFontSize: StateFlow<Float> = _baseFontSize.asStateFlow()
 
@@ -103,6 +106,13 @@ class LanguageManager @Inject constructor(
     fun setBoldShlokEnabled(enabled: Boolean) {
         prefs.edit().putBoolean("bold_shlok", enabled).apply()
         _boldShlok.value = enabled
+    }
+
+    fun isShowSynonymsEnabled(): Boolean = prefs.getBoolean("show_synonyms", true)
+
+    fun setShowSynonymsEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean("show_synonyms", enabled).apply()
+        _showSynonyms.value = enabled
     }
 
     fun getCustomFontInfo(slot: CustomFontSlot): CustomFontInfo? {

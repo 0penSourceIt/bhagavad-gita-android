@@ -80,6 +80,7 @@ class GitaViewModel @Inject constructor(
     val customDevFontInfo = languageManager.customDevFontInfo
     val customEnFontInfo = languageManager.customEnFontInfo
     val boldShlok = languageManager.boldShlok
+    val showSynonyms = languageManager.showSynonyms
     val baseFontSize = languageManager.baseFontSize
 
     fun toggleChapterViewMode() {
@@ -117,6 +118,10 @@ class GitaViewModel @Inject constructor(
 
     fun setBoldShlok(enabled: Boolean) {
         languageManager.setBoldShlokEnabled(enabled)
+    }
+
+    fun setShowSynonyms(enabled: Boolean) {
+        languageManager.setShowSynonymsEnabled(enabled)
     }
 
     fun importCustomFont(uri: Uri, slot: CustomFontSlot): Result<CustomFontInfo> {

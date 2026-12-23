@@ -1,57 +1,72 @@
 package com.example.gitayatharoop.ui.screens
 
 import android.app.Activity
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.os.SystemClock
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.BorderStroke
+import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTransformGestures
-import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.*
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
-import androidx.core.view.WindowCompat
-import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.WindowInsetsControllerCompat
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.gitayatharoop.core.common.*
-import com.example.gitayatharoop.core.common.rememberAppHaptics
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import com.example.gitayatharoop.R
+import com.example.gitayatharoop.core.common.AppLanguage
+import com.example.gitayatharoop.core.common.format
+import com.example.gitayatharoop.core.common.stringResource
 import com.example.gitayatharoop.domain.model.Verse
 import com.example.gitayatharoop.ui.components.GitaAppScaffold
+import com.example.gitayatharoop.ui.components.ReaderPinchTutorialOverlay
 import com.example.gitayatharoop.ui.components.SacredDivider
 import com.example.gitayatharoop.ui.components.ShlokText
-import com.example.gitayatharoop.ui.components.ReaderPinchTutorialOverlay
+import com.example.gitayatharoop.ui.theme.AppColors
 import com.example.gitayatharoop.ui.theme.AppPalette
-import com.example.gitayatharoop.ui.theme.*
+import com.example.gitayatharoop.ui.theme.LocalFontConfig
 import com.example.gitayatharoop.ui.viewmodel.GitaViewModel
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -59,13 +74,13 @@ fun VerseReaderScreen(
     viewModel: GitaViewModel,
     verse: Verse,
     onBack: () -> Unit,
-    onNextVerse: () -> Unit = {},
-    onPrevVerse: () -> Unit = {},
-    onVerseSelect: (Int) -> Unit = {},
-    onNavigateToSearch: () -> Unit = {}
+    onNextVerse: () -> Unit,
+    onPrevVerse: () -> Unit,
+    onVerseSelect: (Int) -> Unit,
+    onNavigateToSearch: () -> Unit
 ) {
     val currentLanguage by viewModel.currentLanguage.collectAsState()
-    val bookmarks by viewModel.bookmarks.collectAsState()
+    val showSynonyms by viewModel.showSynonyms.collectAsState()
     val persistedFontSize by viewModel.baseFontSize.collectAsState()
     var baseFontSize by remember { mutableFloatStateOf(persistedFontSize) }
     LaunchedEffect(persistedFontSize) {
@@ -74,23 +89,34 @@ fun VerseReaderScreen(
         }
     }
     LaunchedEffect(baseFontSize) {
-        // Debounce SharedPreferences writes during pinch-zoom gestures
         if (baseFontSize != persistedFontSize) {
             delay(180L)
             viewModel.setFontSize(baseFontSize)
         }
     }
-    val isReaderTutorialCompleted by viewModel.isReaderTutorialCompleted.collectAsState()
-    
-    val isBookmarked = bookmarks.contains("${verse.chapterId}.${verse.verseNumber}")
-    val versesState = viewModel.getVerses(verse.chapterId).collectAsState(initial = emptyList())
-    val colors = AppColors.current
 
-    val displayVerseNumber = if (verse.rangeEnd != null) {
-        "${verse.verseNumber.format(currentLanguage)}-${verse.rangeEnd.format(currentLanguage)}"
-    } else {
-        verse.verseNumber.format(currentLanguage)
+    val isBookmarked by viewModel.isBookmarked(verse.chapterId, verse.verseNumber).collectAsState(initial = false)
+    val versesState = viewModel.getVerses(verse.chapterId).collectAsState(initial = emptyList())
+    val isReaderTutorialCompleted by viewModel.isReaderTutorialCompleted.collectAsState()
+    val colors = AppColors.current
+    val context = LocalContext.current
+
+    val displayVerseNumber = remember(verse.verseNumber, verse.rangeEnd, currentLanguage) {
+        if (verse.rangeEnd != null) {
+            "${verse.verseNumber.format(currentLanguage)}-${verse.rangeEnd.format(currentLanguage)}"
+        } else {
+            verse.verseNumber.format(currentLanguage)
+        }
     }
+
+    val chapterProgress = remember(verse.verseNumber, verse.rangeEnd, verse.totalVersesInChapter) {
+        if (verse.totalVersesInChapter <= 0) 0f
+        else ((verse.rangeEnd ?: verse.verseNumber).toFloat() / verse.totalVersesInChapter.toFloat()).coerceIn(0f, 1f)
+    }
+
+    val canGoPrev = verse.verseNumber > 1
+    val nextCandidate = verse.rangeEnd?.let { it + 1 } ?: (verse.verseNumber + 1)
+    val canGoNext = verse.totalVersesInChapter > 0 && nextCandidate <= verse.totalVersesInChapter
 
     var showAppearanceSheet by remember { mutableStateOf(false) }
     var showVerseSelectionSheet by remember { mutableStateOf(false) }
@@ -105,8 +131,21 @@ fun VerseReaderScreen(
     val hasScrolledProgressively = remember(verse.id) { mutableStateOf(false) }
     val hasMarkedCompleted = remember(verse.id) { mutableStateOf(false) }
 
+    val shareText = remember(verse, currentLanguage, displayVerseNumber) {
+        buildString {
+            append(verse.sanskrit.trim())
+            if (verse.translation.isNotBlank()) {
+                append("\n\n")
+                append(verse.translation.trim())
+            }
+            append("\n\n— Bhagavad Gita ${verse.chapterId}.$displayVerseNumber")
+        }
+    }
+    val copiedMsg = stringResource(R.string.verse_copied, currentLanguage)
+
     LaunchedEffect(verse.id) {
         viewModel.saveLastRead(verse.chapterId, verse.verseNumber)
+        scrollState.scrollTo(0)
     }
 
     LaunchedEffect(scrollState.value, scrollState.maxValue) {
@@ -123,8 +162,6 @@ fun VerseReaderScreen(
             viewModel.markVerseAsCompleted(verse.chapterId, verse.verseNumber, verse.rangeEnd)
         }
     }
-
-    val context = LocalContext.current
 
     DisposableEffect(isFullScreen) {
         val window = (context as? Activity)?.window
@@ -166,8 +203,7 @@ fun VerseReaderScreen(
                 .pointerInput(Unit) {
                     detectTransformGestures { _, _, zoom, _ ->
                         if (zoom != 1f) {
-                            val newSize = (baseFontSize * zoom).coerceIn(10f, 45f)
-                            baseFontSize = newSize
+                            baseFontSize = (baseFontSize * zoom).coerceIn(10f, 45f)
                         }
                     }
                 }
@@ -178,114 +214,150 @@ fun VerseReaderScreen(
                     .verticalScroll(scrollState),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
+                // Thin editorial reading progress bar
+                if (!isFullScreen && verse.totalVersesInChapter > 0) {
+                    LinearProgressIndicator(
+                        progress = { chapterProgress },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(2.5.dp),
+                        color = MaterialTheme.colorScheme.primary,
+                        trackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
+                    )
+                }
+
+                // Comfortable book page column (22.dp side margins, max 640.dp measure)
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 8.dp),
+                        .widthIn(max = 640.dp)
+                        .padding(horizontal = 22.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Spacer(modifier = Modifier.height(if (isFullScreen) 60.dp else 32.dp))
+                    Spacer(modifier = Modifier.height(if (isFullScreen) 48.dp else 22.dp))
 
-                // 1. Sanskrit Shloka
-                if (verse.combinedVerses != null && verse.combinedVerses.isNotEmpty()) {
-                    verse.combinedVerses.forEach { v ->
+                    // Eyebrow Chapter / Verse Pill
+                    VerseEyebrowBadge(
+                        label = "${stringResource(R.string.chapter, currentLanguage)} ${verse.chapterId.format(currentLanguage)} • ${stringResource(R.string.verse, currentLanguage)} $displayVerseNumber"
+                    )
+
+                    Spacer(modifier = Modifier.height(22.dp))
+
+                    // 1. Sanskrit Shloka (balanced editorial scale ~20.4sp at default 12f)
+                    val shlokSize = (baseFontSize * 1.7f).coerceAtLeast(18f)
+                    if (!verse.combinedVerses.isNullOrEmpty()) {
+                        verse.combinedVerses.forEach { v ->
+                            ShlokText(
+                                sanskrit = v.sanskrit,
+                                verseNumber = v.verseNumber,
+                                lang = currentLanguage,
+                                fontSize = shlokSize,
+                                textColor = colors.shlokText,
+                                speakerColor = colors.speakerText,
+                                isReaderMode = true
+                            )
+                            Spacer(modifier = Modifier.height(20.dp))
+                        }
+                    } else {
                         ShlokText(
-                            sanskrit = v.sanskrit,
-                            verseNumber = v.verseNumber,
+                            sanskrit = verse.sanskrit,
+                            verseNumber = verse.verseNumber,
+                            rangeEnd = verse.rangeEnd,
                             lang = currentLanguage,
-                            fontSize = baseFontSize * 2f,
+                            fontSize = shlokSize,
                             textColor = colors.shlokText,
                             speakerColor = colors.speakerText,
                             isReaderMode = true
                         )
-                        Spacer(modifier = Modifier.height(32.dp))
                     }
-                } else {
-                    ShlokText(
-                        sanskrit = verse.sanskrit,
-                        verseNumber = verse.verseNumber,
-                        rangeEnd = verse.rangeEnd,
-                        lang = currentLanguage,
-                        fontSize = baseFontSize * 2f,
-                        textColor = colors.shlokText,
-                        speakerColor = colors.speakerText,
-                        isReaderMode = true
-                    )
-                }
 
-                // Horizontal Divider (Decoration)
-                SacredDivider()
-
-                // 2. Transliteration - Only for English
-                if (currentLanguage == AppLanguage.ENGLISH.code) {
-                    if (verse.combinedVerses != null && verse.combinedVerses.isNotEmpty()) {
-                        verse.combinedVerses.forEach { v ->
+                    // 2. Transliteration — English ONLY (consistent size for single & combined verses)
+                    if (currentLanguage == AppLanguage.ENGLISH.code) {
+                        Spacer(modifier = Modifier.height(14.dp))
+                        val translitSize = (baseFontSize * 1.22f).coerceAtLeast(14f)
+                        if (!verse.combinedVerses.isNullOrEmpty()) {
+                            verse.combinedVerses.forEach { v ->
+                                Text(
+                                    text = v.transliteration,
+                                    fontFamily = LocalFontConfig.current.englishFont,
+                                    fontSize = translitSize.sp,
+                                    color = colors.transliterationText,
+                                    textAlign = TextAlign.Center,
+                                    lineHeight = (translitSize * 1.65f).sp,
+                                    modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp)
+                                )
+                            }
+                        } else {
                             Text(
-                                text = v.transliteration,
+                                text = verse.transliteration,
                                 fontFamily = LocalFontConfig.current.englishFont,
-                                fontSize = (baseFontSize * 1.1f).sp,
+                                fontSize = translitSize.sp,
                                 color = colors.transliterationText,
                                 textAlign = TextAlign.Center,
-                                lineHeight = (baseFontSize * 1.8f).sp,
-                                modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp)
+                                lineHeight = (translitSize * 1.65f).sp,
+                                modifier = Modifier.fillMaxWidth()
                             )
                         }
-                    } else {
-                        Text(
-                            text = verse.transliteration,
-                            fontFamily = LocalFontConfig.current.englishFont,
-                            fontSize = (baseFontSize * 1.5f).sp,
-                            color = colors.transliterationText,
-                            textAlign = TextAlign.Center,
-                            lineHeight = (baseFontSize * 1.8f).sp,
-                            modifier = Modifier.fillMaxWidth()
-                        )
                     }
+
+                    Spacer(modifier = Modifier.height(20.dp))
                     SacredDivider()
-                }
+                    Spacer(modifier = Modifier.height(20.dp))
 
-                // 3. Synonyms
-                SynonymsSection(verse.wordMeanings, baseFontSize, currentLanguage)
+                    // 3. Word-by-word Synonyms (toggleable for Clean Book Mode vs Study Mode)
+                    if (showSynonyms && verse.wordMeanings.isNotBlank()) {
+                        SynonymsSection(verse.wordMeanings, baseFontSize, currentLanguage)
+                        Spacer(modifier = Modifier.height(24.dp))
+                    }
 
-                Spacer(modifier = Modifier.height(16.dp))
-
-                // 4. Translation
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = colors.translationSurface),
-                    border = BorderStroke(1.dp, color = colors.translationBorder),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
-                ) {
-                    Text(
-                        text = verse.translation,
-                        fontFamily = getContentFontFamily(currentLanguage),
-                        fontSize = (baseFontSize * 1.2f).sp,
-                        fontWeight = FontWeight.Medium,
-                        color = colors.speakerText, // Using speakerText which is primary content color
-                        lineHeight = (baseFontSize * 2f).sp,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.padding(24.dp).fillMaxWidth()
+                    // 4. Editorial Translation Quote Block (start-aligned + Copy / Share)
+                    EditorialTranslationBlock(
+                        translation = verse.translation,
+                        baseFontSize = baseFontSize,
+                        lang = currentLanguage,
+                        onCopyClick = {
+                            val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                            clipboard.setPrimaryClip(ClipData.newPlainText("Bhagavad Gita Verse", shareText))
+                            Toast.makeText(context, copiedMsg, Toast.LENGTH_SHORT).show()
+                        },
+                        onShareClick = {
+                            val intent = Intent(Intent.ACTION_SEND).apply {
+                                type = "text/plain"
+                                putExtra(Intent.EXTRA_TEXT, shareText)
+                            }
+                            context.startActivity(Intent.createChooser(intent, null))
+                        }
                     )
+
+                    Spacer(modifier = Modifier.height(28.dp))
+
+                    // 5. Book-paced Purport
+                    PurportSection(verse.purport, baseFontSize, currentLanguage)
+
+                    Spacer(modifier = Modifier.height(28.dp))
+
+                    // 6. Notes (upgraded to bottom-bar modal sheet in Batch D!)
+                    VerseNoteSection(
+                        viewModel = viewModel,
+                        chapterId = verse.chapterId,
+                        verseNumber = verse.verseNumber,
+                        currentLanguage = currentLanguage
+                    )
+
+                    Spacer(modifier = Modifier.height(28.dp))
+
+                    // 7. Natural Page Continuation Footer
+                    VerseFooterNavRow(
+                        canGoPrev = canGoPrev,
+                        canGoNext = canGoNext,
+                        lang = currentLanguage,
+                        onPrevClick = onPrevVerse,
+                        onNextClick = onNextVerse
+                    )
+
+                    Spacer(modifier = Modifier.height(120.dp))
                 }
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                // 5. Purport
-                PurportSection(verse.purport, baseFontSize, currentLanguage)
-
-                Spacer(modifier = Modifier.height(32.dp))
-
-                VerseNoteSection(
-                    viewModel = viewModel,
-                    chapterId = verse.chapterId,
-                    verseNumber = verse.verseNumber,
-                    currentLanguage = currentLanguage
-                )
-                
-                Spacer(modifier = Modifier.height(140.dp))
             }
-        }
 
             if (!isFullScreen) {
                 ReaderBottomBar(
@@ -310,7 +382,6 @@ fun VerseReaderScreen(
                     lang = currentLanguage
                 )
             } else {
-                // Full Screen Close Button
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
@@ -320,10 +391,14 @@ fun VerseReaderScreen(
                     IconButton(
                         onClick = { isFullScreen = false },
                         modifier = Modifier
-                            .background(AppPalette.Black.copy(alpha = 0.3f), CircleShape)
+                            .background(AppPalette.Black.copy(alpha = 0.35f), CircleShape)
                             .size(40.dp)
                     ) {
-                        Icon(Icons.Default.Close, contentDescription = stringResource(R.string.exit_full_screen, currentLanguage), tint = AppPalette.White)
+                        Icon(
+                            Icons.Default.Close,
+                            contentDescription = stringResource(R.string.exit_full_screen, currentLanguage),
+                            tint = AppPalette.White
+                        )
                     }
                 }
             }
@@ -339,7 +414,7 @@ fun VerseReaderScreen(
             AppearanceSheetContent(
                 viewModel = viewModel,
                 fontSize = baseFontSize,
-                onFontSizeChange = { viewModel.setFontSize(it) },
+                onFontSizeChange = { baseFontSize = it },
                 selectedLanguage = currentLanguage,
                 onLanguageChange = { viewModel.setLanguage(it) }
             )
