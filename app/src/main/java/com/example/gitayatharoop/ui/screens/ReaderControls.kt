@@ -16,12 +16,10 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -56,6 +54,8 @@ import com.example.gitayatharoop.core.common.stringResource
 import com.example.gitayatharoop.domain.model.Verse
 import com.example.gitayatharoop.ui.components.FontSettingsSection
 import com.example.gitayatharoop.ui.components.ThemeModePicker
+import com.example.gitayatharoop.ui.components.logicalSpan
+import com.example.gitayatharoop.ui.components.packVerseGridRows
 import com.example.gitayatharoop.ui.theme.AppColors
 import com.example.gitayatharoop.ui.theme.AppPalette
 import com.example.gitayatharoop.ui.theme.PillShape
@@ -348,51 +348,60 @@ fun VerseSelectionSheetContent(
 
         Spacer(modifier = Modifier.height(24.dp))
 
-        LazyVerticalGrid(
-            columns = GridCells.Fixed(5),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        val packedRows = androidx.compose.runtime.remember(verses) {
+            packVerseGridRows(verses, columns = 5) { it.logicalSpan(5) }
+        }
+        LazyColumn(
             verticalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier.heightIn(max = 450.dp)
         ) {
             items(
-                items = verses,
-                span = { v ->
-                    if (v.rangeEnd != null) GridItemSpan(3) else GridItemSpan(1)
-                }
-            ) { v ->
-                val isSelected = if (v.rangeEnd != null) {
-                    currentVerse in v.verseNumber..v.rangeEnd
-                } else {
-                    v.verseNumber == currentVerse
-                }
-                val isRange = v.rangeEnd != null
-
-                Surface(
-                    onClick = { haptics.performClick(); onVerseSelect(v.verseNumber) },
-                    shape = RoundedCornerShape(12.dp),
-                    color = if (isSelected) accentColor else surfaceColor,
-                    modifier = if (isRange) Modifier.height(64.dp) else Modifier.aspectRatio(1f),
-                    border = if (isSelected) null else BorderStroke(1.dp, borderColor)
+                items = packedRows,
+                key = { row -> "pick_${row.first().item.verseNumber}" }
+            ) { row ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(
-                                text = if (isRange) {
-                                    "${v.verseNumber.format(lang)} - ${v.rangeEnd?.format(lang)}"
-                                } else {
-                                    v.verseNumber.format(lang)
-                                },
-                                color = if (isSelected) AppPalette.White else colors.speakerText,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = if (isRange) 14.sp else 16.sp
-                            )
-                            if (isRange) {
-                                Text(
-                                    stringResource(R.string.joint_verse, lang),
-                                    fontSize = 10.sp,
-                                    color = (if (isSelected) AppPalette.White else MaterialTheme.colorScheme.primary).copy(alpha = 0.8f),
-                                    fontWeight = FontWeight.Bold
-                                )
+                    row.forEach { packed ->
+                        val v = packed.item
+                        val isSelected = if (v.rangeEnd != null) {
+                            currentVerse in v.verseNumber..v.rangeEnd
+                        } else {
+                            v.verseNumber == currentVerse
+                        }
+                        val isRange = v.rangeEnd != null
+
+                        Surface(
+                            onClick = { haptics.performClick(); onVerseSelect(v.verseNumber) },
+                            shape = RoundedCornerShape(12.dp),
+                            color = if (isSelected) accentColor else surfaceColor,
+                            modifier = Modifier
+                                .weight(packed.span.toFloat())
+                                .height(56.dp),
+                            border = if (isSelected) null else BorderStroke(1.dp, borderColor)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Text(
+                                        text = if (isRange) {
+                                            "${v.verseNumber.format(lang)}-${v.rangeEnd?.format(lang)}"
+                                        } else {
+                                            v.verseNumber.format(lang)
+                                        },
+                                        color = if (isSelected) AppPalette.White else colors.speakerText,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = if (isRange) 14.sp else 16.sp
+                                    )
+                                    if (isRange) {
+                                        Text(
+                                            stringResource(R.string.joint_verse, lang),
+                                            fontSize = 10.sp,
+                                            color = (if (isSelected) AppPalette.White else MaterialTheme.colorScheme.primary).copy(alpha = 0.8f),
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                    }
+                                }
                             }
                         }
                     }

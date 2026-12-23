@@ -62,10 +62,10 @@ fun ProfileScreen(
                 .fillMaxSize()
                 .padding(padding)
                 .padding(horizontal = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(24.dp)
+            verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
-            item { Spacer(modifier = Modifier.height(8.dp)) }
-            
+            item { Spacer(modifier = Modifier.height(2.dp)) }
+
             item {
                 Column(
                     modifier = Modifier.fillMaxWidth(),
@@ -78,8 +78,18 @@ fun ProfileScreen(
                         color = MaterialTheme.colorScheme.primary,
                         textAlign = TextAlign.Center
                     )
-                    
-                    Spacer(modifier = Modifier.height(16.dp))
+
+                    Spacer(modifier = Modifier.height(2.dp))
+
+                    Text(
+                        text = stringResource(R.string.srila_prabhupada_ki_jai, currentLanguage),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.85f),
+                        textAlign = TextAlign.Center
+                    )
+
+                    Spacer(modifier = Modifier.height(8.dp))
 
                     Image(
                         painter = painterResource(id = R.drawable.dasoham_sadaiyva),

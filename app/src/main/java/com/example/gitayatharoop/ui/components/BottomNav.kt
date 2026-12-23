@@ -82,8 +82,8 @@ fun AppBottomNavigationBar(
         Surface(
             shape = PillShape,
             color = colors.bottomNavContainer,
-            tonalElevation = 2.dp,
-            shadowElevation = 8.dp,
+            tonalElevation = 0.dp,
+            shadowElevation = 10.dp,
             modifier = Modifier.fillMaxWidth()
         ) {
             NavigationBar(
@@ -127,7 +127,7 @@ fun AppBottomNavigationBar(
                             unselectedIconColor = colors.bottomNavUnselected,
                             selectedTextColor = colors.bottomNavContent,
                             unselectedTextColor = colors.bottomNavUnselected,
-                            indicatorColor = MaterialTheme.colorScheme.primaryContainer
+                            indicatorColor = colors.bottomNavContent.copy(alpha = 0.16f)
                         )
                     )
                 }

@@ -57,9 +57,9 @@ val GitaColorsLight = GitaColors(
     readerControlSurface = AppPalette.WhiteSurface,
     readerButtonSurface = AppPalette.CreamTranslation,
     readerBorder = AppPalette.BeigeBorder,
-    bottomNavContainer = AppPalette.NavContainerLight,
-    bottomNavContent = AppPalette.Saffron,
-    bottomNavUnselected = AppPalette.TextMutedLight,
+    bottomNavContainer = AppPalette.Black,
+    bottomNavContent = AppPalette.White,
+    bottomNavUnselected = AppPalette.White.copy(alpha = 0.65f),
     incompleteProgress = AppPalette.IncompleteRed,
     chapterNumberCircle = AppPalette.ChapterCircleBrown
 )
@@ -77,9 +77,9 @@ val GitaColorsSepia = GitaColors(
     readerControlSurface = AppPalette.SepiaSurface,
     readerButtonSurface = AppPalette.SepiaElevated,
     readerBorder = AppPalette.SepiaBorder,
-    bottomNavContainer = AppPalette.SepiaSurface,
-    bottomNavContent = AppPalette.SepiaAccent,
-    bottomNavUnselected = AppPalette.SepiaSecondary,
+    bottomNavContainer = AppPalette.Black,
+    bottomNavContent = AppPalette.White,
+    bottomNavUnselected = AppPalette.White.copy(alpha = 0.65f),
     incompleteProgress = AppPalette.IncompleteRed,
     chapterNumberCircle = AppPalette.SepiaInk
 )
@@ -97,9 +97,9 @@ val GitaColorsDark = GitaColors(
     readerControlSurface = AppPalette.DarkGrayReader,
     readerButtonSurface = AppPalette.DarkGrayButton,
     readerBorder = AppPalette.CharcoalBorder,
-    bottomNavContainer = AppPalette.NavContainerDark, // Warm charcoal (NO blinding white!)
-    bottomNavContent = AppPalette.SaffronWarm,
-    bottomNavUnselected = AppPalette.TextMutedDark,
+    bottomNavContainer = AppPalette.White,         // Opposite high-contrast White bar in Dark mode
+    bottomNavContent = AppPalette.Black,
+    bottomNavUnselected = AppPalette.Black.copy(alpha = 0.58f),
     incompleteProgress = AppPalette.IncompleteRed,
     chapterNumberCircle = AppPalette.ChapterCircleBrown
 )
@@ -108,5 +108,7 @@ val GitaColorsAmoled = GitaColorsDark.copy(
     translationSurface = AppPalette.AmoledSurface,
     readerControlSurface = AppPalette.AmoledSurface,
     readerButtonSurface = AppPalette.AmoledElevated,
-    bottomNavContainer = AppPalette.AmoledElevated
+    bottomNavContainer = AppPalette.White,
+    bottomNavContent = AppPalette.Black,
+    bottomNavUnselected = AppPalette.Black.copy(alpha = 0.58f)
 )

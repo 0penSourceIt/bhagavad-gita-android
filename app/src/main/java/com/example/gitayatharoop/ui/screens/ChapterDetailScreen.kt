@@ -36,6 +36,8 @@ import com.example.gitayatharoop.domain.model.Chapter
 import com.example.gitayatharoop.ui.components.GitaAppScaffold
 import com.example.gitayatharoop.ui.components.SacredDivider
 import com.example.gitayatharoop.ui.components.ShlokText
+import com.example.gitayatharoop.ui.components.logicalSpan
+import com.example.gitayatharoop.ui.components.packVerseGridRows
 import com.example.gitayatharoop.ui.theme.AppPalette
 import com.example.gitayatharoop.ui.theme.AppColors
 import com.example.gitayatharoop.ui.viewmodel.GitaViewModel
@@ -188,46 +190,64 @@ fun ChapterDetailScreen(
 
                 // Verses List/Grid
                 if (isGridView) {
-                    LazyVerticalGrid(
-                        columns = GridCells.Fixed(10),
-                        state = gridState,
+                    val packedRows = remember(displayVerses) {
+                        packVerseGridRows(displayVerses, columns = 5) { it.logicalSpan(5) }
+                    }
+                    val placeholderRows = remember(chapter.verseCount) {
+                        packVerseGridRows((1..chapter.verseCount).toList(), columns = 5) { 1 }
+                    }
+                    LazyColumn(
+                        state = listState,
                         modifier = Modifier.fillMaxSize(),
                         contentPadding = PaddingValues(
-                            start = 24.dp,
+                            start = 20.dp,
                             top = 0.dp,
-                            end = 24.dp,
+                            end = 20.dp,
                             bottom = 160.dp
                         ),
-                        horizontalArrangement = Arrangement.spacedBy(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(16.dp)
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         if (displayVerses.isNotEmpty()) {
                             items(
-                                count = displayVerses.size,
-                                span = { index ->
-                                    val verse = displayVerses[index]
-                                    if (verse.rangeEnd != null) {
-                                        val hasNextRange = index + 1 < displayVerses.size && displayVerses[index + 1].rangeEnd != null
-                                        val hasPrevRange = index - 1 >= 0 && displayVerses[index - 1].rangeEnd != null
-                                        if (hasNextRange || hasPrevRange) GridItemSpan(5) else GridItemSpan(4)
-                                    } else {
-                                        GridItemSpan(2)
+                                items = packedRows,
+                                key = { row -> "grid_row_${row.first().item.id}" },
+                                contentType = { "verse_grid_row" }
+                            ) { row ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    row.forEach { packed ->
+                                        val verse = packed.item
+                                        val isBookmarked = if (verse.rangeEnd != null) {
+                                            (verse.verseNumber..verse.rangeEnd).any {
+                                                bookmarks.contains("${verse.chapterId}.$it")
+                                            }
+                                        } else {
+                                            bookmarks.contains("${verse.chapterId}.${verse.verseNumber}")
+                                        }
+                                        Box(modifier = Modifier.weight(packed.span.toFloat())) {
+                                            VerseGridCard(verse, isBookmarked, currentLanguage, onVerseClick)
+                                        }
                                     }
                                 }
-                            ) { index ->
-                                val verse = displayVerses[index]
-                                val isBookmarked = if (verse.rangeEnd != null) {
-                                    (verse.verseNumber..verse.rangeEnd).any {
-                                        bookmarks.contains("${verse.chapterId}.$it")
-                                    }
-                                } else {
-                                    bookmarks.contains("${verse.chapterId}.${verse.verseNumber}")
-                                }
-                                VerseGridCard(verse, isBookmarked, currentLanguage, onVerseClick)
                             }
                         } else {
-                            items(chapter.verseCount) { index ->
-                                VersePlaceholderGridCard(index + 1, currentLanguage)
+                            items(
+                                items = placeholderRows,
+                                key = { row -> "ph_row_${row.first().item}" },
+                                contentType = { "verse_ph_row" }
+                            ) { row ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    row.forEach { packed ->
+                                        Box(modifier = Modifier.weight(packed.span.toFloat())) {
+                                            VersePlaceholderGridCard(packed.item, currentLanguage)
+                                        }
+                                    }
+                                }
                             }
                         }
                     }

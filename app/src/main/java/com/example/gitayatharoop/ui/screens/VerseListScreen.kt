@@ -29,6 +29,7 @@ import com.example.gitayatharoop.core.common.stringResource
 import com.example.gitayatharoop.domain.model.Verse
 import com.example.gitayatharoop.ui.components.GitaAppScaffold
 import com.example.gitayatharoop.ui.components.ShlokText
+import com.example.gitayatharoop.ui.components.packVerseGridRows
 import com.example.gitayatharoop.ui.theme.AppPalette
 import com.example.gitayatharoop.ui.theme.AppColors
 import com.example.gitayatharoop.ui.viewmodel.GitaViewModel
@@ -89,35 +90,48 @@ fun VerseListScreen(
                     }
                 } else {
                     if (isGridView) {
-                        LazyVerticalGrid(
-                            columns = GridCells.Fixed(10),
+                        val packedRows = remember(groupedVerses) {
+                            packVerseGridRows(groupedVerses, columns = 5) { group ->
+                                when (group) {
+                                    is VerseGroup.Single -> 1
+                                    is VerseGroup.Range -> (group.range.last - group.range.first + 1).coerceIn(1, 5)
+                                }
+                            }
+                        }
+                        LazyColumn(
                             modifier = Modifier.fillMaxSize(),
                             contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 120.dp),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             items(
-                                count = groupedVerses.size,
-                                span = { index ->
-                                    val group = groupedVerses[index]
-                                    when (group) {
-                                        is VerseGroup.Single -> GridItemSpan(2)
-                                        is VerseGroup.Range -> {
-                                            val hasNextRange = index + 1 < groupedVerses.size && groupedVerses[index + 1] is VerseGroup.Range
-                                            val hasPrevRange = index - 1 >= 0 && groupedVerses[index - 1] is VerseGroup.Range
-                                            if (hasNextRange || hasPrevRange) GridItemSpan(5) else GridItemSpan(4)
+                                items = packedRows,
+                                key = { row ->
+                                    when (val first = row.first().item) {
+                                        is VerseGroup.Single -> "gr_s_${first.verse.id}"
+                                        is VerseGroup.Range -> "gr_r_${first.verse.id}_${first.range.last}"
+                                    }
+                                },
+                                contentType = { "verse_grid_row" }
+                            ) { row ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    row.forEach { packed ->
+                                        val group = packed.item
+                                        val isBookmarked = when (group) {
+                                            is VerseGroup.Single -> bookmarks.contains("$chapterId.${group.verse.verseNumber}")
+                                            is VerseGroup.Range -> group.range.any { verseNum ->
+                                                bookmarks.contains("$chapterId.$verseNum")
+                                            }
+                                        }
+                                        Box(modifier = Modifier.weight(packed.span.toFloat())) {
+                                            when (group) {
+                                                is VerseGroup.Single -> VerseGridTile(group.verse, isBookmarked, currentLanguage, onVerseClick)
+                                                is VerseGroup.Range -> CombinedVerseGridTile(group.range, group.verse, isBookmarked, currentLanguage, onVerseClick)
+                                            }
                                         }
                                     }
-                                }
-                            ) { index ->
-                                val group = groupedVerses[index]
-                                val isBookmarked = when(group) {
-                                    is VerseGroup.Single -> bookmarks.contains("$chapterId.${group.verse.verseNumber}")
-                                    is VerseGroup.Range -> bookmarks.contains("$chapterId.${group.verse.verseNumber}")
-                                }
-                                when (group) {
-                                    is VerseGroup.Single -> VerseGridTile(group.verse, isBookmarked, currentLanguage, onVerseClick)
-                                    is VerseGroup.Range -> CombinedVerseGridTile(group.range, group.verse, isBookmarked, currentLanguage, onVerseClick)
                                 }
                             }
                         }
@@ -385,7 +399,7 @@ fun CombinedVerseGridTile(range: IntRange, verse: Verse, isBookmarked: Boolean, 
                     textAlign = TextAlign.Center
                 )
                 Text(
-                    text = "संयुक्त",
+                    text = stringResource(R.string.joint, lang),
                     fontSize = 8.sp,
                     fontWeight = FontWeight.Black,
                     color = MaterialTheme.colorScheme.primary
