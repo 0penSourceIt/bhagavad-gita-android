@@ -1,0 +1,245 @@
+{
+  "chapter_id": 10,
+  "verses": [
+    {
+      "verse_number": 1,
+      "range_end": null,
+      "sanskrit": "श्रीभगवानुवाच\nभूय एव महाबाहो श‍ृणु मे परमं वच: ।\nयत्तेऽहं प्रीयमाणाय वक्ष्यामि हितकाम्यया ॥ १ ॥",
+      "transliteration": "śrī-bhagavān uvāca\nbhūya eva mahā-bāho\nśṛṇu me paramaṁ vacaḥ\nyat te ’haṁ prīyamāṇāya\nvakṣyāmi hita-kāmyayā"
+    },
+    {
+      "verse_number": 2,
+      "range_end": null,
+      "sanskrit": "न मे विदु: सुरगणा: प्रभवं न महर्षय: ।\nअहमादिर्हि देवानां महर्षीणां च सर्वश: ॥ २ ॥",
+      "transliteration": "na me viduḥ sura-gaṇāḥ\nprabhavaṁ na maharṣayaḥ\naham ādir hi devānāṁ\nmaharṣīṇāṁ ca sarvaśaḥ"
+    },
+    {
+      "verse_number": 3,
+      "range_end": null,
+      "sanskrit": "यो मामजमनादिं च वेत्ति लोकमहेश्वरम् ।\nअसम्मूढ: स मर्त्येषु सर्वपापै: प्रमुच्यते ॥ ३ ॥",
+      "transliteration": "yo mām ajam anādiṁ ca\nvetti loka-maheśvaram\nasammūḍhaḥ sa martyeṣu\nsarva-pāpaiḥ pramucyate"
+    },
+    {
+      "verse_number": 4,
+      "range_end": 5,
+      "sanskrit": "बुद्धिर्ज्ञानमसम्मोह: क्षमा सत्यं दम: शम: ।\nसुखं दु:खं भवोऽभावो भयं चाभयमेव च ॥ ४ ॥\nअहिंसा समता तुष्टिस्तपो दानं यशोऽयश: ।\nभवन्ति भावा भूतानां मत्त एव पृथग्विधा: ॥ ५ ॥",
+      "transliteration": "buddhir jñānam asammohaḥ\nkṣamā satyaṁ damaḥ śamaḥ\nsukhaṁ duḥkhaṁ bhavo ’bhāvo\nbhayaṁ cābhayam eva ca\nahiṁsā samatā tuṣṭis\ntapo dānaṁ yaśo ’yaśaḥ\nbhavanti bhāvā bhūtānāṁ\nmatta eva pṛthag-vidhāḥ"
+    },
+    {
+      "verse_number": 6,
+      "range_end": null,
+      "sanskrit": "महर्षय: सप्‍त पूर्वे चत्वारो मनवस्तथा ।\nमद्भ‍ावा मानसा जाता येषां लोक इमा: प्रजा: ॥ ६ ॥",
+      "transliteration": "maharṣayaḥ sapta pūrve\ncatvāro manavas tathā\nmad-bhāvā mānasā jātā\nyeṣāṁ loka imāḥ prajāḥ"
+    },
+    {
+      "verse_number": 7,
+      "range_end": null,
+      "sanskrit": "एतां विभूतिं योगं च मम यो वेत्ति तत्त्वत: ।\nसोऽविकल्पेन योगेन युज्यते नात्र संशय: ॥ ७ ॥",
+      "transliteration": "etāṁ vibhūtiṁ yogaṁ ca\nmama yo vetti tattvataḥ\nso ’vikalpena yogena\nyujyate nātra saṁśayaḥ"
+    },
+    {
+      "verse_number": 8,
+      "range_end": null,
+      "sanskrit": "अहं सर्वस्य प्रभवो मत्त: सर्वं प्रवर्तते ।\nइति मत्वा भजन्ते मां बुधा भावसमन्विता: ॥ ८ ॥",
+      "transliteration": "ahaṁ sarvasya prabhavo\nmattaḥ sarvaṁ pravartate\niti matvā bhajante māṁ\nbudhā bhāva-samanvitāḥ"
+    },
+    {
+      "verse_number": 9,
+      "range_end": null,
+      "sanskrit": "मच्च‍ित्ता मद्ग‍तप्राणा बोधयन्त: परस्परम् ।\nकथयन्तश्च मां नित्यं तुष्यन्ति च रमन्ति च ॥ ९ ॥",
+      "transliteration": "mac-cittā mad-gata-prāṇā\nbodhayantaḥ parasparam\nkathayantaś ca māṁ nityaṁ\ntuṣyanti ca ramanti ca"
+    },
+    {
+      "verse_number": 10,
+      "range_end": null,
+      "sanskrit": "तेषां सततयुक्तानां भजतां प्रीतिपूर्वकम् ।\nददामि बुद्धियोगं तं येन मामुपयान्ति ते ॥ १० ॥",
+      "transliteration": "teṣāṁ satata-yuktānāṁ\nbhajatāṁ prīti-pūrvakam\ndadāmi buddhi-yogaṁ taṁ\nyena mām upayānti te"
+    },
+    {
+      "verse_number": 11,
+      "range_end": null,
+      "sanskrit": "तेषामेवानुकम्पार्थमहमज्ञानजं तम: ।\nनाशयाम्यात्मभावस्थो ज्ञानदीपेन भास्वता ॥ ११ ॥",
+      "transliteration": "teṣām evānukampārtham\naham ajñāna-jaṁ tamaḥ\nnāśayāmy ātma-bhāva-stho\njñāna-dīpena bhāsvatā"
+    },
+    {
+      "verse_number": 12,
+      "range_end": 13,
+      "sanskrit": "अर्जुन उवाच\nपरं ब्रह्म परं धाम पवित्रं परमं भवान् ।\nपुरुषं शाश्वतं दिव्यमादिदेवमजं विभुम् ॥ १२ ॥\nआहुस्त्वामृषय: सर्वे देवर्षिर्नारदस्तथा ।\nअसितो देवलो व्यास: स्वयं चैव ब्रवीषि मे ॥ १३ ॥",
+      "transliteration": "arjuna uvāca\nparaṁ brahma paraṁ dhāma\npavitraṁ paramaṁ bhavān\npuruṣaṁ śāśvataṁ divyam\nādi-devam ajaṁ vibhum\nāhus tvām ṛṣayaḥ sarve\ndevarṣir nāradas tathā\nasito devalo vyāsaḥ\nsvayaṁ caiva bravīṣi me"
+    },
+    {
+      "verse_number": 14,
+      "range_end": null,
+      "sanskrit": "सर्वमेतदृतं मन्ये यन्मां वदसि केशव ।\nन हि ते भगवन्व्यक्तिं विदुर्देवा न दानवा: ॥ १४ ॥",
+      "transliteration": "sarvam etad ṛtaṁ manye\nyan māṁ vadasi keśava\nna hi te bhagavan vyaktiṁ\nvidur devā na dānavāḥ"
+    },
+    {
+      "verse_number": 15,
+      "range_end": null,
+      "sanskrit": "स्वयमेवात्मनात्मानं वेत्थ त्वं पुरुषोत्तम ।\nभूतभावन भूतेश देवदेव जगत्पते ॥ १५ ॥",
+      "transliteration": "svayam evātmanātmānaṁ\nvettha tvaṁ puruṣottama\nbhūta-bhāvana bhūteśa\ndeva-deva jagat-pate"
+    },
+    {
+      "verse_number": 16,
+      "range_end": null,
+      "sanskrit": "वक्तुमर्हस्यशेषेण दिव्या ह्यात्मविभूतय: ।\nयाभिर्विभूतिभिर्लोकानिमांस्त्वं व्याप्य तिष्ठसि ॥ १६ ॥",
+      "transliteration": "vaktum arhasy aśeṣeṇa\ndivyā hy ātma-vibhūtayaḥ\nyābhir vibhūtibhir lokān\nimāṁs tvaṁ vyāpya tiṣṭhasi"
+    },
+    {
+      "verse_number": 17,
+      "range_end": null,
+      "sanskrit": "कथं विद्यामहं योगिंस्त्वां सदा परिचिन्तयन् ।\nकेषु केषु च भावेषु चिन्त्योऽसि भगवन्मया ॥ १७ ॥",
+      "transliteration": "kathaṁ vidyām ahaṁ yogiṁs\ntvāṁ sadā paricintayan\nkeṣu keṣu ca bhāveṣu\ncintyo ’si bhagavan mayā"
+    },
+    {
+      "verse_number": 18,
+      "range_end": null,
+      "sanskrit": "विस्तरेणात्मनो योगं विभूतिं च जनार्दन ।\nभूय: कथय तृप्‍तिर्हि श‍ृण्वतो नास्ति मेऽमृतम् ॥ १८ ॥",
+      "transliteration": "vistareṇātmano yogaṁ\nvibhūtiṁ ca janārdana\nbhūyaḥ kathaya tṛptir hi\nśṛṇvato nāsti me ’mṛtam"
+    },
+    {
+      "verse_number": 19,
+      "range_end": null,
+      "sanskrit": "श्रीभगवानुवाच\nहन्त ते कथयिष्यामि दिव्या ह्यात्मविभूतय: ।\nप्राधान्यत: कुरुश्रेष्ठ नास्त्यन्तो विस्तरस्य मे ॥ १९ ॥",
+      "transliteration": "śrī-bhagavān uvāca\nhanta te kathayiṣyāmi\ndivyā hy ātma-vibhūtayaḥ\nprādhānyataḥ kuru-śreṣṭha\nnāsty anto vistarasya me"
+    },
+    {
+      "verse_number": 20,
+      "range_end": null,
+      "sanskrit": "अहमात्मा गुडाकेश सर्वभूताशयस्थित: ।\nअहमादिश्च मध्यं च भूतानामन्त एव च ॥ २० ॥",
+      "transliteration": "aham ātmā guḍākeśa\nsarva-bhūtāśaya-sthitaḥ\naham ādiś ca madhyaṁ ca\nbhūtānām anta eva ca"
+    },
+    {
+      "verse_number": 21,
+      "range_end": null,
+      "sanskrit": "आदित्यानामहं विष्णुर्ज्योतिषां रविरंश‍ुमान् ।\nमरीचिर्मरुतामस्मि नक्षत्राणामहं शशी ॥ २१ ॥",
+      "transliteration": "ādityānām ahaṁ viṣṇur\njyotiṣāṁ ravir aṁśumān\nmarīcir marutām asmi\nnakṣatrāṇām ahaṁ śaśī"
+    },
+    {
+      "verse_number": 22,
+      "range_end": null,
+      "sanskrit": "वेदानां सामवेदोऽस्मि देवानामस्मि वासव: ।\nइन्द्रियाणां मनश्चास्मि भूतानामस्मि चेतना ॥ २२ ॥",
+      "transliteration": "vedānāṁ sāma-vedo ’smi\ndevānām asmi vāsavaḥ\nindriyāṇāṁ manaś cāsmi\nbhūtānām asmi cetanā"
+    },
+    {
+      "verse_number": 23,
+      "range_end": null,
+      "sanskrit": "रुद्राणां शङ्करश्चास्मि वित्तेशो यक्षरक्षसाम् ।\nवसूनां पावकश्चास्मि मेरु: शिखरिणामहम् ॥ २३ ॥",
+      "transliteration": "rudrāṇāṁ śaṅkaraś cāsmi\nvitteśo yakṣa-rakṣasām\nvasūnāṁ pāvakaś cāsmi\nmeruḥ śikhariṇām aham"
+    },
+    {
+      "verse_number": 24,
+      "range_end": null,
+      "sanskrit": "पुरोधसां च मुख्यं मां विद्धि पार्थ बृहस्पतिम् ।\nसेनानीनामहं स्कन्द: सरसामस्मि सागर: ॥ २४ ॥",
+      "transliteration": "purodhasāṁ ca mukhyaṁ māṁ\nviddhi pārtha bṛhaspatim\nsenānīnām ahaṁ skandaḥ\nsarasām asmi sāgaraḥ"
+    },
+    {
+      "verse_number": 25,
+      "range_end": null,
+      "sanskrit": "महर्षीणां भृगुरहं गिरामस्म्येकमक्षरम् ।\nयज्ञानां जपयज्ञोऽस्मि स्थावराणां हिमालय: ॥ २५ ॥",
+      "transliteration": "maharṣīṇāṁ bhṛgur ahaṁ\ngirām asmy ekam akṣaram\nyajñānāṁ japa-yajño ’smi\nsthāvarāṇāṁ himālayaḥ"
+    },
+    {
+      "verse_number": 26,
+      "range_end": null,
+      "sanskrit": "अश्वत्थ: सर्ववृक्षाणां देवर्षीणां च नारद: ।\nगन्धर्वाणां चित्ररथ: सिद्धानां कपिलो मुनि: ॥ २६ ॥",
+      "transliteration": "aśvatthaḥ sarva-vṛkṣāṇāṁ\ndevarṣīṇāṁ ca nāradaḥ\ngandharvāṇāṁ citrarathaḥ\nsiddhānāṁ kapilo muniḥ"
+    },
+    {
+      "verse_number": 27,
+      "range_end": null,
+      "sanskrit": "उच्‍चैःश्रवसमश्वानां विद्धि माममृतोद्भ‍वम् ।\nऐरावतं गजेन्द्राणां नराणां च नराधिपम् ॥ २७ ॥",
+      "transliteration": "uccaiḥśravasam aśvānāṁ\nviddhi mām amṛtodbhavam\nairāvataṁ gajendrāṇāṁ\nnarāṇāṁ ca narādhipam"
+    },
+    {
+      "verse_number": 28,
+      "range_end": null,
+      "sanskrit": "आयुधानामहं वज्रं धेनूनामस्मि कामधुक् ।\nप्रजनश्चास्मि कन्दर्प: सर्पाणामस्मि वासुकि: ॥ २८ ॥",
+      "transliteration": "āyudhānām ahaṁ vajraṁ\ndhenūnām asmi kāma-dhuk\nprajanaś cāsmi kandarpaḥ\nsarpāṇām asmi vāsukiḥ"
+    },
+    {
+      "verse_number": 29,
+      "range_end": null,
+      "sanskrit": "अनन्तश्चास्मि नागानां वरुणो यादसामहम् ।\nपितॄणामर्यमा चास्मि यम: संयमतामहम् ॥ २९ ॥",
+      "transliteration": "anantaś cāsmi nāgānāṁ\nvaruṇo yādasām aham\npitṝṇām aryamā cāsmi\nyamaḥ saṁyamatām aham"
+    },
+    {
+      "verse_number": 30,
+      "range_end": null,
+      "sanskrit": "प्रह्लादश्चास्मि दैत्यानां काल: कलयतामहम् ।\nमृगाणां च मृगेन्द्रोऽहं वैनतेयश्च पक्षिणाम् ॥ ३० ॥",
+      "transliteration": "prahlādaś cāsmi daityānāṁ\nkālaḥ kalayatām aham\nmṛgāṇāṁ ca mṛgendro ’haṁ\nvainateyaś ca pakṣiṇām"
+    },
+    {
+      "verse_number": 31,
+      "range_end": null,
+      "sanskrit": "पवन: पवतामस्मि राम: शस्त्रभृतामहम् ।\nझषाणां मकरश्चास्मि स्रोतसामस्मि जाह्नवी ॥ ३१ ॥",
+      "transliteration": "pavanaḥ pavatām asmi\nrāmaḥ śastra-bhṛtām aham\njhaṣāṇāṁ makaraś cāsmi\nsrotasām asmi jāhnavī"
+    },
+    {
+      "verse_number": 32,
+      "range_end": null,
+      "sanskrit": "सर्गाणामादिरन्तश्च मध्यं चैवाहमर्जुन ।\nअध्यात्मविद्या विद्यानां वाद: प्रवदतामहम् ॥ ३२ ॥",
+      "transliteration": "sargāṇām ādir antaś ca\nmadhyaṁ caivāham arjuna\nadhyātma-vidyā vidyānāṁ\nvādaḥ pravadatām aham"
+    },
+    {
+      "verse_number": 33,
+      "range_end": null,
+      "sanskrit": "अक्षराणामकारोऽस्मि द्वन्द्व: सामासिकस्य च ।\nअहमेवाक्षय: कालो धाताहं विश्वतोमुख: ॥ ३३ ॥",
+      "transliteration": "akṣarāṇām a-kāro ’smi\ndvandvaḥ sāmāsikasya ca\naham evākṣayaḥ kālo\ndhātāhaṁ viśvato-mukhaḥ"
+    },
+    {
+      "verse_number": 34,
+      "range_end": null,
+      "sanskrit": "मृत्यु: सर्वहरश्चाहमुद्भ‍वश्च भविष्यताम् ।\nकीर्ति: श्रीर्वाक्‍च नारीणां स्मृतिर्मेधा धृति: क्षमा ॥ ३४ ॥",
+      "transliteration": "mṛtyuḥ sarva-haraś cāham\nudbhavaś ca bhaviṣyatām\nkīrtiḥ śrīr vāk ca nārīṇāṁ\nsmṛtir medhā dhṛtiḥ kṣamā"
+    },
+    {
+      "verse_number": 35,
+      "range_end": null,
+      "sanskrit": "बृहत्साम तथा साम्न‍ां गायत्री छन्दसामहम् ।\nमासानां मार्गशीर्षोऽहमृतूनां कुसुमाकर: ॥ ३५ ॥",
+      "transliteration": "bṛhat-sāma tathā sāmnāṁ\ngāyatrī chandasām aham\nmāsānāṁ mārga-śīrṣo ’ham\nṛtūnāṁ kusumākaraḥ"
+    },
+    {
+      "verse_number": 36,
+      "range_end": null,
+      "sanskrit": "द्यूतं छलयतामस्मि तेजस्तेजस्विनामहम् ।\nजयोऽस्मि व्यवसायोऽस्मि सत्त्वं सत्त्ववतामहम् ॥ ३६ ॥",
+      "transliteration": "dyūtaṁ chalayatām asmi\ntejas tejasvinām aham\njayo ’smi vyavasāyo ’smi\nsattvaṁ sattvavatām aham"
+    },
+    {
+      "verse_number": 37,
+      "range_end": null,
+      "sanskrit": "वृष्णीनां वासुदेवोऽस्मि पाण्डवानां धनञ्जय: ।\nमुनीनामप्यहं व्यास: कवीनामुशना कवि: ॥ ३७ ॥",
+      "transliteration": "vṛṣṇīnāṁ vāsudevo ’smi\npāṇḍavānāṁ dhanañ-jayaḥ\nmunīnām apy ahaṁ vyāsaḥ\nkavīnām uśanā kaviḥ"
+    },
+    {
+      "verse_number": 38,
+      "range_end": null,
+      "sanskrit": "दण्डो दमयतामस्मि नीतिरस्मि जिगीषताम् ।\nमौनं चैवास्मि गुह्यानां ज्ञानं ज्ञानवतामहम् ॥ ३८ ॥",
+      "transliteration": "daṇḍo damayatām asmi\nnītir asmi jigīṣatām\nmaunaṁ caivāsmi guhyānāṁ\njñānaṁ jñānavatām aham"
+    },
+    {
+      "verse_number": 39,
+      "range_end": null,
+      "sanskrit": "यच्च‍ापि सर्वभूतानां बीजं तदहमर्जुन ।\nन तदस्ति विना यत्स्यान्मया भूतं चराचरम् ॥ ३९ ॥",
+      "transliteration": "yac cāpi sarva-bhūtānāṁ\nbījaṁ tad aham arjuna\nna tad asti vinā yat syān\nmayā bhūtaṁ carācaram"
+    },
+    {
+      "verse_number": 40,
+      "range_end": null,
+      "sanskrit": "नान्तोऽस्ति मम दिव्यानां विभूतीनां परन्तप ।\nएष तूद्देशत: प्रोक्तो विभूतेर्विस्तरो मया ॥ ४० ॥",
+      "transliteration": "nānto ’sti mama divyānāṁ\nvibhūtīnāṁ paran-tapa\neṣa tūddeśataḥ prokto\nvibhūter vistaro mayā"
+    },
+    {
+      "verse_number": 41,
+      "range_end": null,
+      "sanskrit": "यद्यद्विभूतिमत्सत्त्वं श्रीमदूर्जितमेव वा ।\nतत्तदेवावगच्छ त्वं मम तेजोऽशसम्भवम् ॥ ४१ ॥",
+      "transliteration": "yad yad vibhūtimat sattvaṁ\nśrīmad ūrjitam eva vā\ntat tad evāvagaccha tvaṁ\nmama tejo-’ṁśa-sambhavam"
+    },
+    {
+      "verse_number": 42,
+      "range_end": null,
+      "sanskrit": "अथवा बहुनैतेन किं ज्ञातेन तवार्जुन ।\nविष्टभ्याहमिदं कृत्स्नमेकांशेन स्थितो जगत् ॥ ४२ ॥",
+      "transliteration": "atha vā bahunaitena\nkiṁ jñātena tavārjuna\nviṣṭabhyāham idaṁ kṛtsnam\nekāṁśena sthito jagat"
+    }
+  ]
+}

@@ -1,0 +1,431 @@
+package com.example.gitayatharoop.ui.components
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.MenuBook
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.example.gitayatharoop.core.common.format
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import com.example.gitayatharoop.R
+import com.example.gitayatharoop.domain.model.Chapter
+import com.example.gitayatharoop.ui.theme.AppColors
+import com.example.gitayatharoop.ui.theme.AppPalette
+import com.example.gitayatharoop.ui.viewmodel.GitaViewModel
+import com.example.gitayatharoop.core.common.rememberAppHaptics
+import androidx.compose.ui.text.font.FontStyle
+
+@Composable
+fun ChapterGridCard(
+    chapter: Chapter,
+    currentLanguage: String,
+    viewModel: GitaViewModel,
+    onChapterClick: (Chapter) -> Unit,
+    onImageClick: (Int) -> Unit, // keeping parameter for compatibility but not using for expansion
+) {
+    val progress by viewModel.getReadingProgress(chapter.number).collectAsState(initial = 0)
+    val colors = AppColors.current
+    val haptics = rememberAppHaptics()
+
+    Card(
+        onClick = { haptics.performClick(); onChapterClick(chapter) },
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(260.dp),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 6.dp),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.15f))
+    ) {
+        Box(modifier = Modifier.fillMaxSize()) {
+            val artwork = getChapterArtwork(chapter.number)
+
+            // Full Background Image
+            Image(
+                painter = painterResource(id = artwork),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
+
+            // Scrim / Gradient for text readability at bottom
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.verticalGradient(
+                            colors = listOf(AppPalette.Transparent, AppPalette.Black.copy(alpha = 0.7f)),
+                            startY = 400f
+                        )
+                    )
+            )
+
+            // Chapter Number with Circular Progress Boundary (Top Left)
+            Box(
+                modifier = Modifier
+                    .padding(8.dp)
+                    .size(32.dp) // Larger to accommodate broad boundary
+                    .align(Alignment.TopStart),
+                contentAlignment = Alignment.Center
+            ) {
+                // Background Circle for boundary track
+                Surface(
+                    modifier = Modifier.fillMaxSize(),
+                    shape = CircleShape,
+                    color = AppPalette.Black.copy(alpha = 0.2f),
+                    border = BorderStroke(1.dp, AppPalette.White.copy(alpha = 0.1f))
+                ) {}
+
+                // Progress Boundary (Broad)
+                if (progress > 0) {
+                    CircularProgressIndicator(
+                        progress = { progress / 100f },
+                        modifier = Modifier.fillMaxSize(),
+                        color = if (progress >= 100) AppPalette.White else colors.incompleteProgress,
+                        strokeWidth = 3.5.dp, // Broad boundary
+                        trackColor = AppPalette.Transparent,
+                        strokeCap = androidx.compose.ui.graphics.StrokeCap.Round
+                    )
+                }
+
+                // Inner Circle with Number (Dark Brown)
+                Surface(
+                    modifier = Modifier.size(22.dp), // Slightly smaller inner circle
+                    shape = CircleShape,
+                    color = colors.chapterNumberCircle,
+                ) {
+                    Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
+                        Text(
+                            text = chapter.number.format(currentLanguage),
+                            color = AppPalette.White,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            textAlign = TextAlign.Center
+                        )
+                    }
+                }
+            }
+
+            // Titles (Bottom)
+            Column(
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .padding(12.dp)
+                    .fillMaxWidth()
+            ) {
+                Text(
+                    text = chapter.name,
+                    color = AppPalette.White,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 2, // Allow wrapping for full visibility
+                    overflow = TextOverflow.Visible
+                )
+                if (chapter.subtitle.isNotEmpty()) {
+                    Text(
+                        text = chapter.subtitle,
+                        color = AppPalette.White.copy(alpha = 0.8f),
+                        style = MaterialTheme.typography.bodySmall,
+                        fontSize = 12.sp,
+                        maxLines = 2,
+                        overflow = TextOverflow.Visible
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun ChapterListCard(
+    chapter: Chapter,
+    currentLanguage: String,
+    viewModel: GitaViewModel,
+    onChapterClick: (Chapter) -> Unit,
+    onImageClick: (Int) -> Unit,
+) {
+    val progress by viewModel.getReadingProgress(chapter.number).collectAsState(initial = 0)
+    val keyPoints = chapter.tags
+    val haptics = rememberAppHaptics()
+
+    Card(
+        onClick = { haptics.performClick(); onChapterClick(chapter) },
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        elevation = CardDefaults.cardElevation(
+            defaultElevation = 8.dp,
+            pressedElevation = 2.dp
+        ),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.15f))
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            // TitlesSection (Top)
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                // Chapter Number Circle (Fix: Centered)
+                Box(
+                    modifier = Modifier
+                        .size(26.dp)
+                        .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.6f), CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = chapter.number.format(currentLanguage),
+                        color = MaterialTheme.colorScheme.primary,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        lineHeight = 12.sp,
+                        textAlign = TextAlign.Center
+                    )
+                }
+
+                Spacer(modifier = Modifier.width(10.dp))
+
+                // Primary Title (Chapter Name from metadata)
+                Text(
+                    text = chapter.name,
+                    color = MaterialTheme.colorScheme.primary,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+
+            // Secondary Title (Subtitle from metadata) - Spans full width
+            if (chapter.subtitle.isNotEmpty()) {
+                Text(
+                    text = chapter.subtitle,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Normal,
+                    fontStyle = FontStyle.Italic,
+                    modifier = Modifier.padding(top = 2.dp),
+                    lineHeight = 24.sp
+                )
+            }
+
+            // Compact Spacing
+            Spacer(modifier = Modifier.height(10.dp))
+
+            // Content Section (Image left, Meta right)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.Bottom
+            ) {
+                // Image pushed down to align with bottom meta
+                Box(
+                    modifier = Modifier
+                        .size(width = 110.dp, height = 110.dp)
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(MaterialTheme.colorScheme.surfaceVariant)
+                        .clickable { haptics.performClick(); onImageClick(chapter.number) }
+                ) {
+                    val artwork = getChapterArtwork(chapter.number)
+                    Image(
+                        painter = painterResource(id = artwork),
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+
+                Spacer(modifier = Modifier.width(16.dp))
+
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.Bottom
+                ) {
+                    // 1. Shlokas count (Moved Up)
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.padding(bottom = 6.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.MenuBook,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f),
+                            modifier = Modifier.size(14.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = "${chapter.verseCount.format(currentLanguage)} ${if (currentLanguage == "en") "Shlokas" else "श्लोक"}",
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium
+                        )
+                    }
+
+                    // 2. Key Points (Moved Down & Horizontally Scrollable)
+                    val chipColor = AppColors.getChapterCategoryColor(chapter.number)
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(bottom = 10.dp)
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        keyPoints.forEach { point ->
+                            KeyPointChip(point, chipColor)
+                        }
+                    }
+
+                    // 3. Progress Indicator
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        val progressLabel = if (progress > 0) {
+                            if (currentLanguage == "en") "Continue" else "सुरू ठेवा"
+                        } else {
+                            when (currentLanguage) {
+                                "hi" -> "प्रारंभ नहीं"
+                                "mr" -> "सुरू केलेले नाही"
+                                else -> "Not Started"
+                            }
+                        }
+
+                        Text(
+                            text = progressLabel,
+                            color = if (progress > 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f),
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                        
+                        LinearProgressIndicator(
+                            progress = { progress / 100f },
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(horizontal = 8.dp)
+                                .height(4.dp)
+                                .clip(CircleShape),
+                            color = if (progress > 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.primary.copy(alpha = 0.2f),
+                            trackColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f)
+                        )
+                        
+                        Text(
+                            text = "${progress.format(currentLanguage)}%",
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f),
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun KeyPointChip(
+    text: String,
+    chipColor: Color,
+) {
+    Surface(
+        shape = RoundedCornerShape(50),
+        color = chipColor.copy(alpha = 0.12f),
+    ) {
+        Text(
+            text = text,
+            color = chipColor.copy(alpha = 0.95f),
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Medium,
+            modifier = Modifier.padding(
+                horizontal = 8.dp,
+            )
+        )
+    }
+}
+
+@Composable
+fun ImageExpandDialog(imageRes: Int, onDismiss: () -> Unit) {
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(AppPalette.Black.copy(alpha = 0.9f))
+                .clickable { onDismiss() },
+            contentAlignment = Alignment.Center
+        ) {
+            Image(
+                painter = painterResource(id = imageRes),
+                contentDescription = "Expanded Chapter Image",
+                modifier = Modifier
+                    .fillMaxWidth(0.95f)
+                    .clip(RoundedCornerShape(16.dp)),
+                contentScale = ContentScale.Fit
+            )
+            
+            IconButton(
+                onClick = { onDismiss() },
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(16.dp)
+                    .statusBarsPadding()
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Close,
+                    contentDescription = "Close",
+                    tint = AppPalette.White
+                )
+            }
+        }
+    }
+}
+
+fun getChapterArtwork(chapterNumber: Int): Int {
+    return when (chapterNumber) {
+        1 -> R.drawable.chapter_1
+        2 -> R.drawable.chapter_2
+        3 -> R.drawable.chapter_3
+        4 -> R.drawable.chapter_4
+        5 -> R.drawable.chapter_5
+        6 -> R.drawable.chapter_6
+        7 -> R.drawable.chapter_7
+        8 -> R.drawable.chapter_8
+        9 -> R.drawable.chapter_9
+        10 -> R.drawable.chapter_10
+        11 -> R.drawable.chapter_11
+        12 -> R.drawable.chapter_12
+        13 -> R.drawable.chapter_13
+        14 -> R.drawable.chapter_14
+        15 -> R.drawable.chapter_15
+        16 -> R.drawable.chapter_16
+        17 -> R.drawable.chapter_17
+        18 -> R.drawable.chapter_18
+        else -> R.drawable.gita_book_cover_get_started_scaled
+    }
+}

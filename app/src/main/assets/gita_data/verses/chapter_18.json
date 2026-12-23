@@ -1,0 +1,461 @@
+{
+  "chapter_id": 18,
+  "verses": [
+    {
+      "verse_number": 1,
+      "range_end": null,
+      "sanskrit": "सन्न्यासस्य महाबाहो तत्त्वमिच्छामि वेदितुम् ।\nत्यागस्य च हृषीकेश पृथक्केशिनिषूदन ॥ १ ॥",
+      "transliteration": "arjuna uvāca\nsannyāsasya mahā-bāho\ntattvam icchāmi veditum\ntyāgasya ca hṛṣīkeśa\npṛthak keśi-niṣūdana"
+    },
+    {
+      "verse_number": 2,
+      "range_end": null,
+      "sanskrit": "श्रीभगवानुवाच ।\nकाम्यानां कर्मणां न्यासं सन्न्यासं कवयो विदु: ।\nसर्वकर्मफलत्यागं प्राहुस्त्यागं विचक्षणा: ॥ २ ॥",
+      "transliteration": "śrī-bhagavān uvāca\nkāmyānāṁ karmaṇāṁ nyāsaṁ\nsannyāsaṁ kavayo viduḥ\nsarva-karma-phala-tyāgaṁ\nprāhus tyāgaṁ vicakṣaṇāḥ"
+    },
+    {
+      "verse_number": 3,
+      "range_end": null,
+      "sanskrit": "त्याज्यं दोषवदित्येके कर्म प्राहुर्मनीषिण: ।\nयज्ञदानतप:कर्म न त्याज्यमिति चापरे ॥ ३ ॥",
+      "transliteration": "tyājyaṁ doṣa-vad ity eke\nkarma prāhur manīṣiṇaḥ\nyajña-dāna-tapaḥ-karma\nna tyājyam iti cāpare"
+    },
+    {
+      "verse_number": 4,
+      "range_end": null,
+      "sanskrit": "निश्चयं श‍ृणु मे तत्र त्यागे भरतसत्तम ।\nत्यागो हि पुरुषव्याघ्र त्रिविध: सम्प्रकीर्तित: ॥ ४ ॥",
+      "transliteration": "niścayaṁ śṛṇu me tatra\ntyāge bharata-sattama\ntyāgo hi puruṣa-vyāghra\ntri-vidhaḥ samprakīrtitaḥ"
+    },
+    {
+      "verse_number": 5,
+      "range_end": null,
+      "sanskrit": "यज्ञदानतप:कर्म न त्याज्यं कार्यमेव तत् ।\nयज्ञो दानं तपश्चैव पावनानि मनीषिणाम् ॥ ५ ॥",
+      "transliteration": "yajña-dāna-tapaḥ-karma\nna tyājyaṁ kāryam eva tat\nyajño dānaṁ tapaś caiva\npāvanāni manīṣiṇām"
+    },
+    {
+      "verse_number": 6,
+      "range_end": null,
+      "sanskrit": "एतान्यपि तु कर्माणि सङ्गं त्यक्त्वा फलानि च ।\nकर्तव्यानीति मे पार्थ निश्चितं मतमुत्तमम् ॥ ६ ॥",
+      "transliteration": "etāny api tu karmāṇi\nsaṅgaṁ tyaktvā phalāni ca\nkartavyānīti me pārtha\nniścitaṁ matam uttamam"
+    },
+    {
+      "verse_number": 7,
+      "range_end": null,
+      "sanskrit": "नियतस्य तु सन्न्यास: कर्मणो नोपपद्यते ।\nमोहात्तस्य परित्यागस्तामस: परिकीर्तित: ॥ ७ ॥",
+      "transliteration": "niyatasya tu sannyāsaḥ\nkarmaṇo nopapadyate\nmohāt tasya parityāgas\ntāmasaḥ parikīrtitaḥ"
+    },
+    {
+      "verse_number": 8,
+      "range_end": null,
+      "sanskrit": "दु:खमित्येव यत्कर्म कायक्ल‍ेशभयात्त्यजेत् ।\nस कृत्वा राजसं त्यागं नैव त्यागफलं लभेत् ॥ ८ ॥",
+      "transliteration": "duḥkham ity eva yat karma\nkāya-kleśa-bhayāt tyajet\nsa kṛtvā rājasaṁ tyāgaṁ\nnaiva tyāga-phalaṁ labhet"
+    },
+    {
+      "verse_number": 9,
+      "range_end": null,
+      "sanskrit": "कार्यमित्येव यत्कर्म नियतं क्रियतेऽर्जुन ।\nसङ्गं त्यक्त्वा फलं चैव स त्याग: सात्त्विको मत: ॥ ९ ॥",
+      "transliteration": "kāryam ity eva yat karma\nniyataṁ kriyate ’rjuna\nsaṅgaṁ tyaktvā phalaṁ caiva\nsa tyāgaḥ sāttviko mataḥ"
+    },
+    {
+      "verse_number": 10,
+      "range_end": null,
+      "sanskrit": "न द्वेष्ट्यकुशलं कर्म कुशले नानुषज्ज‍ते ।\nत्यागी सत्त्वसमाविष्टो मेधावी छिन्नसंशय: ॥ १० ॥",
+      "transliteration": "na dveṣṭy akuśalaṁ karma\nkuśale nānuṣajjate\ntyāgī sattva-samāviṣṭo\nmedhāvī chinna-saṁśayaḥ"
+    },
+    {
+      "verse_number": 11,
+      "range_end": null,
+      "sanskrit": "न हि देहभृता शक्यं त्यक्तुं कर्माण्यशेषत: ।\nयस्तु कर्मफलत्यागी स त्यागीत्यभिधीयते ॥ ११ ॥",
+      "transliteration": "na hi deha-bhṛtā śakyaṁ\ntyaktuṁ karmāṇy aśeṣataḥ\nyas tu karma-phala-tyāgī\nsa tyāgīty abhidhīyate"
+    },
+    {
+      "verse_number": 12,
+      "range_end": null,
+      "sanskrit": "अनिष्टमिष्टं मिश्रं च त्रिविधं कर्मण: फलम् ।\nभवत्यत्यागिनां प्रेत्य न तु सन्न्यासिनां क्‍वचित् ॥ १२ ॥",
+      "transliteration": "aniṣṭam iṣṭaṁ miśraṁ ca\ntri-vidhaṁ karmaṇaḥ phalam\nbhavaty atyāgināṁ pretya\nna tu sannyāsināṁ kvacit"
+    },
+    {
+      "verse_number": 13,
+      "range_end": null,
+      "sanskrit": "पञ्चैतानि महाबाहो कारणानि निबोध मे ।\nसांख्ये कृतान्ते प्रोक्तानि सिद्धये सर्वकर्मणाम् ॥ १३ ॥",
+      "transliteration": "pañcaitāni mahā-bāho\nkāraṇāni nibodha me\nsāṅkhye kṛtānte proktāni\nsiddhaye sarva-karmaṇām"
+    },
+    {
+      "verse_number": 14,
+      "range_end": null,
+      "sanskrit": "अधिष्ठानं तथा कर्ता करणं च पृथग्विधम् ।\nविविधाश्च पृथक्‍चेष्टा दैवं चैवात्र पञ्चमम् ॥ १४ ॥",
+      "transliteration": "adhiṣṭhānaṁ tathā kartā\nkaraṇaṁ ca pṛthag-vidham\nvividhāś ca pṛthak ceṣṭā\ndaivaṁ caivātra pañcamam"
+    },
+    {
+      "verse_number": 15,
+      "range_end": null,
+      "sanskrit": "शरीरवाङ्‍मनोभिर्यत्कर्म प्रारभते नर: ।\nन्याय्यं वा विपरीतं वा पञ्चैते तस्य हेतव: ॥ १५ ॥",
+      "transliteration": "śarīra-vāṅ-manobhir yat\nkarma prārabhate naraḥ\nnyāyyaṁ vā viparītaṁ vā\npañcaite tasya hetavaḥ"
+    },
+    {
+      "verse_number": 16,
+      "range_end": null,
+      "sanskrit": "तत्रैवं सति कर्तारमात्मानं केवलं तु य: ।\nपश्यत्यकृतबुद्धित्वान्न स पश्यति दुर्मति: ॥ १६ ॥",
+      "transliteration": "tatraivaṁ sati kartāram\nātmānaṁ kevalaṁ tu yaḥ\npaśyaty akṛta-buddhitvān\nna sa paśyati durmatiḥ"
+    },
+    {
+      "verse_number": 17,
+      "range_end": null,
+      "sanskrit": "यस्य नाहंकृतो भावो बुद्धिर्यस्य न लिप्यते ।\nहत्वापि स इमाँल्ल‍ोकान्न हन्ति न निबध्यते ॥ १७ ॥",
+      "transliteration": "yasya nāhaṅkṛto bhāvo\nbuddhir yasya na lipyate\nhatvāpi sa imāḻ lokān\nna hanti na nibadhyate"
+    },
+    {
+      "verse_number": 18,
+      "range_end": null,
+      "sanskrit": "ज्ञानं ज्ञेयं परिज्ञाता त्रिविधा कर्मचोदना ।\nकरणं कर्म कर्तेति त्रिविध: कर्मसङ्‍ग्रह: ॥ १८ ॥",
+      "transliteration": "jñānaṁ jñeyaṁ parijñātā\ntri-vidhā karma-codanā\nkaraṇaṁ karma karteti\ntri-vidhaḥ karma-saṅgrahaḥ"
+    },
+    {
+      "verse_number": 19,
+      "range_end": null,
+      "sanskrit": "ज्ञानं कर्म च कर्ता च त्रिधैव गुणभेदत: ।\nप्रोच्यते गुणसंख्याने यथावच्छृणु तान्यपि ॥ १९ ॥",
+      "transliteration": "jñānaṁ karma ca kartā ca\ntridhaiva guṇa-bhedataḥ\nprocyate guṇa-saṅkhyāne\nyathāvac chṛṇu tāny api"
+    },
+    {
+      "verse_number": 20,
+      "range_end": null,
+      "sanskrit": "सर्वभूतेषु येनैकं भावमव्ययमीक्षते ।\nअविभक्तं विभक्तेषु तज्ज्ञानं विद्धि सात्त्विकम् ॥ २० ॥",
+      "transliteration": "sarva-bhūteṣu yenaikaṁ\nbhāvam avyayam īkṣate\navibhaktaṁ vibhakteṣu\ntaj jñānaṁ viddhi sāttvikam"
+    },
+    {
+      "verse_number": 21,
+      "range_end": null,
+      "sanskrit": "पृथक्त्वेन तु यज्ज्ञानं नानाभावान्पृथग्विधान् ।\nवेत्ति सर्वेषु भूतेषु तज्ज्ञानं विद्धि राजसम् ॥ २१ ॥",
+      "transliteration": "pṛthaktvena tu yaj jñānaṁ\nnānā-bhāvān pṛthag-vidhān\nvetti sarveṣu bhūteṣu\ntaj jñānaṁ viddhi rājasam"
+    },
+    {
+      "verse_number": 22,
+      "range_end": null,
+      "sanskrit": "यत्तु कृत्स्नवदेकस्मिन्कार्ये सक्तमहैतुकम् ।\nअतत्त्वार्थवदल्पं च तत्तामसमुदाहृतम् ॥ २२ ॥",
+      "transliteration": "yat tu kṛtsna-vad ekasmin\nkārye saktam ahaitukam\natattvārtha-vad alpaṁ ca\ntat tāmasam udāhṛtam"
+    },
+    {
+      "verse_number": 23,
+      "range_end": null,
+      "sanskrit": "नियतं सङ्गरहितमरागद्वेषत: कृतम् ।\nअफलप्रेप्सुना कर्म यत्तत्सात्त्विकमुच्यते ॥ २३ ॥",
+      "transliteration": "niyataṁ saṅga-rahitam\narāga-dveṣataḥ kṛtam\naphala-prepsunā karma\nyat tat sāttvikam ucyate"
+    },
+    {
+      "verse_number": 24,
+      "range_end": null,
+      "sanskrit": "यत्तु कामेप्सुना कर्म साहङ्कारेण वा पुन: ।\nक्रियते बहुलायासं तद्राजसमुदाहृतम् ॥ २४ ॥",
+      "transliteration": "yat tu kāmepsunā karma\nsāhaṅkāreṇa vā punaḥ\nkriyate bahulāyāsaṁ\ntad rājasam udāhṛtam"
+    },
+    {
+      "verse_number": 25,
+      "range_end": null,
+      "sanskrit": "अनुबन्धं क्षयं हिंसामनपेक्ष्य च पौरुषम् ।\nमोहादारभ्यते कर्म यत्तत्तामसमुच्यते ॥ २५ ॥",
+      "transliteration": "anubandhaṁ kṣayaṁ hiṁsām\nanapekṣya ca pauruṣam\nmohād ārabhyate karma\nyat tat tāmasam ucyate"
+    },
+    {
+      "verse_number": 26,
+      "range_end": null,
+      "sanskrit": "मुक्तसङ्गोऽनहंवादी धृत्युत्साहसमन्वित: ।\nसिद्ध्यसिद्ध्योर्निर्विकार: कर्ता सात्त्विक उच्यते ॥ २६ ॥",
+      "transliteration": "mukta-saṅgo ’nahaṁ-vādī\ndhṛty-utsāha-samanvitaḥ\nsiddhy-asiddhyor nirvikāraḥ\nkartā sāttvika ucyate"
+    },
+    {
+      "verse_number": 27,
+      "range_end": null,
+      "sanskrit": "रागी कर्मफलप्रेप्सुर्लुब्धो हिंसात्मकोऽश‍ुचि: ।\nहर्षशोकान्वित: कर्ता राजस: परिकीर्तित: ॥ २७ ॥",
+      "transliteration": "rāgī karma-phala-prepsur\nlubdho hiṁsātmako ’śuciḥ\nharṣa-śokānvitaḥ kartā\nrājasaḥ parikīrtitaḥ"
+    },
+    {
+      "verse_number": 28,
+      "range_end": null,
+      "sanskrit": "अयुक्त: प्राकृत: स्तब्ध: शठो नैष्कृतिकोऽलस: ।\nविषादी दीर्घसूत्री च कर्ता तामस उच्यते ॥ २८ ॥",
+      "transliteration": "ayuktaḥ prākṛtaḥ stabdhaḥ\nśaṭho naiṣkṛtiko ’lasaḥ\nviṣādī dīrgha-sūtrī ca\nkartā tāmasa ucyate"
+    },
+    {
+      "verse_number": 29,
+      "range_end": null,
+      "sanskrit": "बुद्धेर्भेदं धृतेश्चैव गुणतस्त्रिविधं श‍ृणु ।\nप्रोच्यमानमशेषेण पृथक्त्वेन धनञ्जय ॥ २९ ॥",
+      "transliteration": "buddher bhedaṁ dhṛteś caiva\nguṇatas tri-vidhaṁ śṛṇu\nprocyamānam aśeṣeṇa\npṛthaktvena dhanañ-jaya"
+    },
+    {
+      "verse_number": 30,
+      "range_end": null,
+      "sanskrit": "प्रवृत्तिं च निवृत्तिं च कार्याकार्ये भयाभये ।\nबन्धं मोक्षं च या वेत्ति बुद्धि: सा पार्थ सात्त्विकी ॥ ३० ॥",
+      "transliteration": "pravṛttiṁ ca nivṛttiṁ ca\nkāryākārye bhayābhaye\nbandhaṁ mokṣaṁ ca yā vetti\nbuddhiḥ sā pārtha sāttvikī"
+    },
+    {
+      "verse_number": 31,
+      "range_end": null,
+      "sanskrit": "यया धर्ममधर्मं च कार्यं चाकार्यमेव च ।\nअयथावत्प्रजानाति बुद्धि: सा पार्थ राजसी ॥ ३१ ॥",
+      "transliteration": "yayā dharmam adharmaṁ ca\nkāryaṁ cākāryam eva ca\nayathāvat prajānāti\nbuddhiḥ sā pārtha rājasī"
+    },
+    {
+      "verse_number": 32,
+      "range_end": null,
+      "sanskrit": "अधर्मं धर्ममिति या मन्यते तमसावृता ।\nसर्वार्थान्विपरीतांश्च बुद्धि: सा पार्थ तामसी ॥ ३२ ॥",
+      "transliteration": "adharmaṁ dharmam iti yā\nmanyate tamasāvṛtā\nsarvārthān viparītāṁś ca\nbuddhiḥ sā pārtha tāmasī"
+    },
+    {
+      "verse_number": 33,
+      "range_end": null,
+      "sanskrit": "धृत्या यया धारयते मन:प्राणेन्द्रियक्रिया: ।\nयोगेनाव्यभिचारिण्या धृति: सा पार्थ सात्त्विकी ॥ ३३ ॥",
+      "transliteration": "dhṛtyā yayā dhārayate\nmanaḥ-prāṇendriya-kriyāḥ\nyogenāvyabhicāriṇyā\ndhṛtiḥ sā pārtha sāttvikī"
+    },
+    {
+      "verse_number": 34,
+      "range_end": null,
+      "sanskrit": "यया तु धर्मकामार्थान्धृत्या धारयतेऽर्जुन ।\nप्रसङ्गेन फलाकाङ्क्षी धृति: सा पार्थ राजसी ॥ ३४ ॥",
+      "transliteration": "yayā tu dharma-kāmārthān\ndhṛtyā dhārayate ’rjuna\nprasaṅgena phalākāṅkṣī\ndhṛtiḥ sā pārtha rājasī"
+    },
+    {
+      "verse_number": 35,
+      "range_end": null,
+      "sanskrit": "यया स्वप्‍नं भयं शोकं विषादं मदमेव च ।\nन विमुञ्चति दुर्मेधा धृति: सा पार्थ तामसी ॥ ३५ ॥",
+      "transliteration": "yayā svapnaṁ bhayaṁ śokaṁ\nviṣādaṁ madam eva ca\nna vimuñcati durmedhā\ndhṛtiḥ sā pārtha tāmasī"
+    },
+    {
+      "verse_number": 36,
+      "range_end": null,
+      "sanskrit": "सुखं त्विदानीं त्रिविधं श‍ृणु मे भरतर्षभ ।\nअभ्यासाद्रमते यत्र दु:खान्तं च निगच्छति ॥ ३६ ॥",
+      "transliteration": "sukhaṁ tv idānīṁ tri-vidhaṁ\nśṛṇu me bharatarṣabha\nabhyāsād ramate yatra\nduḥkhāntaṁ ca nigacchati"
+    },
+    {
+      "verse_number": 37,
+      "range_end": null,
+      "sanskrit": "यत्तदग्रे विषमिव परिणामेऽमृतोपमम् ।\nतत्सुखं सात्त्विकं प्रोक्तमात्मबुद्धिप्रसादजम् ॥ ३७ ॥",
+      "transliteration": "yat tad agre viṣam iva\npariṇāme ’mṛtopamam\ntat sukhaṁ sāttvikaṁ proktam\nātma-buddhi-prasāda-jam"
+    },
+    {
+      "verse_number": 38,
+      "range_end": null,
+      "sanskrit": "विषयेन्द्रियसंयोगाद्यत्तदग्रेऽमृतोपमम् ।\nपरिणामे विषमिव तत्सुखं राजसं स्मृतम् ॥ ३८ ॥",
+      "transliteration": "viṣayendriya-saṁyogād\nyat tad agre ’mṛtopamam\npariṇāme viṣam iva\ntat sukhaṁ rājasaṁ smṛtam"
+    },
+    {
+      "verse_number": 39,
+      "range_end": null,
+      "sanskrit": "यदग्रे चानुबन्धे च सुखं मोहनमात्मन: ।\nनिद्रालस्यप्रमादोत्थं तत्तामसमुदाहृतम् ॥ ३९ ॥",
+      "transliteration": "yad agre cānubandhe ca\nsukhaṁ mohanam ātmanaḥ\nnidrālasya-pramādotthaṁ\ntat tāmasam udāhṛtam"
+    },
+    {
+      "verse_number": 40,
+      "range_end": null,
+      "sanskrit": "न तदस्ति पृथिव्यां वा दिवि देवेषु वा पुन: ।\nसत्त्वं प्रकृतिजैर्मुक्तं यदेभि: स्यात्‍त्रिभिर्गुणै: ॥ ४० ॥",
+      "transliteration": "na tad asti pṛthivyāṁ vā\ndivi deveṣu vā punaḥ\nsattvaṁ prakṛti-jair muktaṁ\nyad ebhiḥ syāt tribhir guṇaiḥ"
+    },
+    {
+      "verse_number": 41,
+      "range_end": null,
+      "sanskrit": "ब्राह्मणक्षत्रियविशां श‍ूद्राणां च परन्तप ।\nकर्माणि प्रविभक्तानि स्वभावप्रभवैर्गुणै: ॥ ४१ ॥",
+      "transliteration": "brāhmaṇa-kṣatriya-viśāṁ\nśūdrāṇāṁ ca paran-tapa\nkarmāṇi pravibhaktāni\nsvabhāva-prabhavair guṇaiḥ"
+    },
+    {
+      "verse_number": 42,
+      "range_end": null,
+      "sanskrit": "शमो दमस्तप: शौचं क्षान्तिरार्जवमेव च ।\nज्ञानं विज्ञानमास्तिक्यं ब्रह्मकर्म स्वभावजम् ॥ ४२ ॥",
+      "transliteration": "śamo damas tapaḥ śaucaṁ\nkṣāntir ārjavam eva ca\njñānaṁ vijñānam āstikyaṁ\nbrahma-karma svabhāva-jam"
+    },
+    {
+      "verse_number": 43,
+      "range_end": null,
+      "sanskrit": "शौर्यं तेजो धृतिर्दाक्ष्यं युद्धे चाप्यपलायनम् ।\nदानमीश्वरभावश्च क्षात्रं कर्म स्वभावजम् ॥ ४३ ॥",
+      "transliteration": "śauryaṁ tejo dhṛtir dākṣyaṁ\nyuddhe cāpy apalāyanam\ndānam īśvara-bhāvaś ca\nkṣātraṁ karma svabhāva-jam"
+    },
+    {
+      "verse_number": 44,
+      "range_end": null,
+      "sanskrit": "कृषिगोरक्ष्यवाणिज्यं वैश्यकर्म स्वभावजम् ।\nपरिचर्यात्मकं कर्म श‍ूद्रस्यापि स्वभावजम् ॥ ४४ ॥",
+      "transliteration": "kṛṣi-go-rakṣya-vāṇijyaṁ\nvaiśya-karma svabhāva-jam\nparicaryātmakaṁ karma\nśūdrasyāpi svabhāva-jam"
+    },
+    {
+      "verse_number": 45,
+      "range_end": null,
+      "sanskrit": "स्वे स्वे कर्मण्यभिरत: संसिद्धिं लभते नर\nस्वकर्मनिरत: सिद्धिं यथा विन्दति तच्‍छृणु ॥ ४५ ॥",
+      "transliteration": "sve sve karmaṇy abhirataḥ\nsaṁsiddhiṁ labhate naraḥ\nsva-karma-nirataḥ siddhiṁ\nyathā vindati tac chṛṇu"
+    },
+    {
+      "verse_number": 46,
+      "range_end": null,
+      "sanskrit": "यत: प्रवृत्तिर्भूतानां येन सर्वमिदं ततम् ।\nस्वकर्मणा तमभ्यर्च्य सिद्धिं विन्दति मानव: ॥ ४६ ॥",
+      "transliteration": "yataḥ pravṛttir bhūtānāṁ\nyena sarvam idaṁ tatam\nsva-karmaṇā tam abhyarcya\nsiddhiṁ vindati mānavaḥ"
+    },
+    {
+      "verse_number": 47,
+      "range_end": null,
+      "sanskrit": "श्रेयान्स्वधर्मो विगुण: परधर्मात्स्वनुष्ठितात् ।\nस्वभावनियतं कर्म कुर्वन्नाप्‍नोति किल्बिषम् ॥ ४७ ॥",
+      "transliteration": "śreyān sva-dharmo viguṇaḥ\npara-dharmāt sv-anuṣṭhitāt\nsvabhāva-niyataṁ karma\nkurvan nāpnoti kilbiṣam"
+    },
+    {
+      "verse_number": 48,
+      "range_end": null,
+      "sanskrit": "सहजं कर्म कौन्तेय सदोषमपि न त्यजेत् ।\nसर्वारम्भा हि दोषेण धूमेनाग्न‍िरिवावृता: ॥ ४८ ॥",
+      "transliteration": "saha-jaṁ karma kaunteya\nsa-doṣam api na tyajet\nsarvārambhā hi doṣeṇa\ndhūmenāgnir ivāvṛtāḥ"
+    },
+    {
+      "verse_number": 49,
+      "range_end": null,
+      "sanskrit": "असक्तबुद्धि: सर्वत्र जितात्मा विगतस्पृह: ।\nनैष्कर्म्यसिद्धिं परमां सन्न्यासेनाधिगच्छति ॥ ४९ ॥",
+      "transliteration": "asakta-buddhiḥ sarvatra\njitātmā vigata-spṛhaḥ\nnaiṣkarmya-siddhiṁ paramāṁ\nsannyāsenādhigacchati"
+    },
+    {
+      "verse_number": 50,
+      "range_end": null,
+      "sanskrit": "सिद्धिं प्राप्‍तो यथा ब्रह्म तथाप्‍नोति निबोध मे ।\nसमासेनैव कौन्तेय निष्ठा ज्ञानस्य या परा ॥ ५० ॥",
+      "transliteration": "siddhiṁ prāpto yathā brahma\ntathāpnoti nibodha me\nsamāsenaiva kaunteya\nniṣṭhā jñānasya yā parā"
+    },
+    {
+      "verse_number": 51,
+      "range_end": 53,
+      "sanskrit": "बुद्ध्या विश‍ुद्धया युक्तो धृत्यात्मानं नियम्य च ।\nशब्दादीन्विषयांस्त्यक्त्वा रागद्वेषौ व्युदस्य च ॥ ५१ ॥\nविविक्तसेवी लघ्वाशी यतवाक्कायमानस: ।\nध्यानयोगपरो नित्यं वैराग्यं समुपाश्रित: ॥ ५२ ॥\nअहङ्कारं बलं दर्पं कामं क्रोधं परिग्रहम् ।\nविमुच्य निर्मम: शान्तो ब्रह्मभूयाय कल्पते ॥ ५३ ॥",
+      "transliteration": "buddhyā viśuddhayā yukto\ndhṛtyātmānaṁ niyamya ca\nśabdādīn viṣayāṁs tyaktvā\nrāga-dveṣau vyudasya ca\nvivikta-sevī laghv-āśī\nyata-vāk-kāya-mānasaḥ\ndhyāna-yoga-paro nityaṁ\nvairāgyaṁ samupāśritaḥ\nahaṅkāraṁ balaṁ darpaṁ\nkāmaṁ krodhaṁ parigraham\nvimucya nirmamaḥ śānto\nbrahma-bhūyāya kalpate"
+    },
+    {
+      "verse_number": 54,
+      "range_end": null,
+      "sanskrit": "ब्रह्मभूत: प्रसन्नात्मा न शोचति न काङ्क्षति ।\nसम: सर्वेषु भूतेषु मद्भ‍‍क्तिं लभते पराम् ॥ ५४ ॥",
+      "transliteration": "brahma-bhūtaḥ prasannātmā\nna śocati na kāṅkṣati\nsamaḥ sarveṣu bhūteṣu\nmad-bhaktiṁ labhate parām"
+    },
+    {
+      "verse_number": 55,
+      "range_end": null,
+      "sanskrit": "भक्त्य‍ा मामभिजानाति यावान्यश्चास्मि तत्त्वत: ।\nततो मां तत्त्वतो ज्ञात्वा विशते तदनन्तरम् ॥ ५५ ॥",
+      "transliteration": "bhaktyā mām abhijānāti\nyāvān yaś cāsmi tattvataḥ\ntato māṁ tattvato jñātvā\nviśate tad-anantaram"
+    },
+    {
+      "verse_number": 56,
+      "range_end": null,
+      "sanskrit": "सर्वकर्माण्यपि सदा कुर्वाणो मद्‍व्यपाश्रय: ।\nमत्प्रसादादवाप्‍नोति शाश्वतं पदमव्ययम् ॥ ५६ ॥",
+      "transliteration": "sarva-karmāṇy api sadā\nkurvāṇo mad-vyapāśrayaḥ\nmat-prasādād avāpnoti\nśāśvataṁ padam avyayam"
+    },
+    {
+      "verse_number": 57,
+      "range_end": null,
+      "sanskrit": "चेतसा सर्वकर्माणि मयि सन्न्यस्य मत्पर: ।\nबुद्धियोगमुपाश्रित्य मच्च‍ित्त: सततं भव ॥ ५७ ॥",
+      "transliteration": "cetasā sarva-karmāṇi\nmayi sannyasya mat-paraḥ\nbuddhi-yogam upāśritya\nmac-cittaḥ satataṁ bhava"
+    },
+    {
+      "verse_number": 58,
+      "range_end": null,
+      "sanskrit": "मच्च‍ित्त: सर्वदुर्गाणि मत्प्रसादात्तरिष्यसि ।\nअथ चेत्त्वमहङ्कारान्न श्रोष्यसि विनङ्‍क्ष्यसि ॥ ५८ ॥",
+      "transliteration": "mac-cittaḥ sarva-durgāṇi\nmat-prasādāt tariṣyasi\natha cet tvam ahaṅkārān\nna śroṣyasi vinaṅkṣyasi"
+    },
+    {
+      "verse_number": 59,
+      "range_end": null,
+      "sanskrit": "यदहङ्कारमाश्रित्य न योत्स्य इति मन्यसे ।\nमिथ्यैष व्यवसायस्ते प्रकृतिस्त्वां नियोक्ष्यति ॥ ५९ ॥",
+      "transliteration": "yad ahaṅkāram āśritya\nna yotsya iti manyase\nmithyaiṣa vyavasāyas te\nprakṛtis tvāṁ niyokṣyati"
+    },
+    {
+      "verse_number": 60,
+      "range_end": null,
+      "sanskrit": "स्वभावजेन कौन्तेय निबद्ध: स्वेन कर्मणा ।\nकर्तुं नेच्छसि यन्मोहात्करिष्यस्यवशोऽपि तत् ॥ ६० ॥",
+      "transliteration": "svabhāva-jena kaunteya\nnibaddhaḥ svena karmaṇā\nkartuṁ necchasi yan mohāt\nkariṣyasy avaśo ’pi tat"
+    },
+    {
+      "verse_number": 61,
+      "range_end": null,
+      "sanskrit": "ईश्वर: सर्वभूतानां हृद्देशेऽर्जुन तिष्ठति ।\nभ्रामयन्सर्वभूतानि यन्‍त्रारूढानि मायया ॥ ६१ ॥",
+      "transliteration": "īśvaraḥ sarva-bhūtānāṁ\nhṛd-deśe ’rjuna tiṣṭhati\nbhrāmayan sarva-bhūtāni\nyantrārūḍhāni māyayā"
+    },
+    {
+      "verse_number": 62,
+      "range_end": null,
+      "sanskrit": "तमेव शरणं गच्छ सर्वभावेन भारत ।\nतत्प्रसादात्परां शान्तिं स्थानं प्राप्स्यसि शाश्वतम् ॥ ६२ ॥",
+      "transliteration": "tam eva śaraṇaṁ gaccha\nsarva-bhāvena bhārata\ntat-prasādāt parāṁ śāntiṁ\nsthānaṁ prāpsyasi śāśvatam"
+    },
+    {
+      "verse_number": 63,
+      "range_end": null,
+      "sanskrit": "इति ते ज्ञानमाख्यातं गुह्याद्‍‍गुह्यतरं मया ।\nविमृश्यैतदशेषेण यथेच्छसि तथा कुरु ॥ ६३ ॥",
+      "transliteration": "iti te jñānam ākhyātaṁ\nguhyād guhya-taraṁ mayā\nvimṛśyaitad aśeṣeṇa\nyathecchasi tathā kuru"
+    },
+    {
+      "verse_number": 64,
+      "range_end": null,
+      "sanskrit": "सर्वगुह्यतमं भूय: श‍ृणु मे परमं वच: ।\nइष्टोऽसि मे दृढमिति ततो वक्ष्यामि ते हितम् ॥ ६४ ॥",
+      "transliteration": "sarva-guhyatamaṁ bhūyaḥ\nśṛṇu me paramaṁ vacaḥ\niṣṭo ’si me dṛḍham iti\ntato vakṣyāmi te hitam"
+    },
+    {
+      "verse_number": 65,
+      "range_end": null,
+      "sanskrit": "मन्मना भव मद्भ‍क्तो मद्याजी मां नमस्कुरु ।\nमामेवैष्यसि सत्यं ते प्रतिजाने प्रियोऽसि मे ॥ ६५ ॥",
+      "transliteration": "man-manā bhava mad-bhakto\nmad-yājī māṁ namaskuru\nmām evaiṣyasi satyaṁ te\npratijāne priyo ’si me"
+    },
+    {
+      "verse_number": 66,
+      "range_end": null,
+      "sanskrit": "सर्वधर्मान्परित्यज्य मामेकं शरणं व्रज ।\nअहं त्वां सर्वपापेभ्यो मोक्षयिष्यामि मा श‍ुच: ॥ ६६ ॥",
+      "transliteration": "sarva-dharmān parityajya\nmām ekaṁ śaraṇaṁ vraja\nahaṁ tvāṁ sarva-pāpebhyo\nmokṣayiṣyāmi mā śucaḥ"
+    },
+    {
+      "verse_number": 67,
+      "range_end": null,
+      "sanskrit": "इदं ते नातपस्काय नाभक्ताय कदाचन ।\nन चाश‍ुश्रूषवे वाच्यं न च मां योऽभ्यसूयति ॥ ६७ ॥",
+      "transliteration": "idaṁ te nātapaskāya\nnābhaktāya kadācana\nna cāśuśrūṣave vācyaṁ\nna ca māṁ yo ’bhyasūyati"
+    },
+    {
+      "verse_number": 68,
+      "range_end": null,
+      "sanskrit": "य इदं परमं गुह्यं मद्भ‍क्तेष्वभिधास्यति ।\nभक्तिं मयि परां कृत्वा मामेवैष्यत्यसंशय: ॥ ६८ ॥",
+      "transliteration": "ya idaṁ paramaṁ guhyaṁ\nmad-bhakteṣv abhidhāsyati\nbhaktiṁ mayi parāṁ kṛtvā\nmām evaiṣyaty asaṁśayaḥ"
+    },
+    {
+      "verse_number": 69,
+      "range_end": null,
+      "sanskrit": "न च तस्मान्मनुष्येषु कश्चिन्मे प्रियकृत्तम: ।\nभविता न च मे तस्मादन्य: प्रियतरो भुवि ॥ ६९ ॥",
+      "transliteration": "na ca tasmān manuṣyeṣu\nkaścin me priya-kṛttamaḥ\nbhavitā na ca me tasmād\nanyaḥ priya-taro bhuvi"
+    },
+    {
+      "verse_number": 70,
+      "range_end": null,
+      "sanskrit": "अध्येष्यते च य इमं धर्म्यं संवादमावयो: ।\nज्ञानयज्ञेन तेनाहमिष्ट: स्यामिति मे मति: ॥ ७० ॥",
+      "transliteration": "adhyeṣyate ca ya imaṁ\ndharmyaṁ saṁvādam āvayoḥ\njñāna-yajñena tenāham\niṣṭaḥ syām iti me matiḥ"
+    },
+    {
+      "verse_number": 71,
+      "range_end": null,
+      "sanskrit": "श्रद्धावाननसूयश्च श‍ृणुयादपि यो नर: ।\nसोऽपि मुक्त: शुभाँल्ल‍ोकान्प्राप्‍नुयात्पुण्यकर्मणाम् ॥ ७१ ॥",
+      "transliteration": "śraddhāvān anasūyaś ca\nśṛṇuyād api yo naraḥ\nso ’pi muktaḥ śubhāḻ lokān\nprāpnuyāt puṇya-karmaṇām"
+    },
+    {
+      "verse_number": 72,
+      "range_end": null,
+      "sanskrit": "कच्च‍िदेतच्छ्रुतं पार्थ त्वयैकाग्रेण चेतसा ।\nकच्च‍िदज्ञानसम्मोह: प्रणष्टस्ते धनञ्जय ॥ ७२ ॥",
+      "transliteration": "kaccid etac chrutaṁ pārtha\ntvayaikāgreṇa cetasā\nkaccid ajñāna-sammohaḥ\npraṇaṣṭas te dhanañ-jaya"
+    },
+    {
+      "verse_number": 73,
+      "range_end": null,
+      "sanskrit": "नष्टो मोह: स्मृतिर्लब्धा त्वत्प्रसादान्मयाच्युत ।\nस्थितोऽस्मि गतसन्देह: करिष्ये वचनं तव ॥ ७३ ॥",
+      "transliteration": "arjuna uvāca\nnaṣṭo mohaḥ smṛtir labdhā\ntvat-prasādān mayācyuta\nsthito ’smi gata-sandehaḥ\nkariṣye vacanaṁ tava"
+    },
+    {
+      "verse_number": 74,
+      "range_end": null,
+      "sanskrit": "इत्यहं वासुदेवस्य पार्थस्य च महात्मन: ।\nसंवादमिममश्रौषमद्भुतं रोमहर्षणम् ॥ ७४ ॥",
+      "transliteration": "sañjaya uvāca\nity ahaṁ vāsudevasya\npārthasya ca mahātmanaḥ\nsaṁvādam imam aśrauṣam\nadbhutaṁ roma-harṣaṇam"
+    },
+    {
+      "verse_number": 75,
+      "range_end": null,
+      "sanskrit": "व्यासप्रसादाच्छ्रुतवानेतद्‍गुह्यमहं परम् ।\nयोगं योगेश्वरात्कृष्णात्साक्षात्कथयत: स्वयम् ॥ ७५ ॥",
+      "transliteration": "vyāsa-prasādāc chrutavān\netad guhyam ahaṁ param\nyogaṁ yogeśvarāt kṛṣṇāt\nsākṣāt kathayataḥ svayam"
+    },
+    {
+      "verse_number": 76,
+      "range_end": null,
+      "sanskrit": "राजन्संस्मृत्य संस्मृत्य संवादमिममद्भुतम् ।\nकेशवार्जुनयो: पुण्यं हृष्यामि च मुहुर्मुहु: ॥ ७६ ॥",
+      "transliteration": "rājan saṁsmṛtya saṁsmṛtya\nsaṁvādam imam adbhutam\nkeśavārjunayoḥ puṇyaṁ\nhṛṣyāmi ca muhur muhuḥ"
+    },
+    {
+      "verse_number": 77,
+      "range_end": null,
+      "sanskrit": "तच्च‍ संस्मृत्य संस्मृत्य रूपमत्यद्भुतं हरे: ।\nविस्मयो मे महान्‍राजन्हृष्यामि च पुन: पुन: ॥ ७७ ॥",
+      "transliteration": "tac ca saṁsmṛtya saṁsmṛtya\nrūpam aty-adbhutaṁ hareḥ\nvismayo me mahān rājan\nhṛṣyāmi ca punaḥ punaḥ"
+    },
+    {
+      "verse_number": 78,
+      "range_end": null,
+      "sanskrit": "यत्र योगेश्वर: कृष्णो यत्र पार्थो धनुर्धर: ।\nतत्र श्रीर्विजयो भूतिर्ध्रुवा नीतिर्मतिर्मम ॥ ७८ ॥",
+      "transliteration": "yatra yogeśvaraḥ kṛṣṇo\nyatra pārtho dhanur-dharaḥ\ntatra śrīr vijayo bhūtir\ndhruvā nītir matir mama"
+    }
+  ]
+}

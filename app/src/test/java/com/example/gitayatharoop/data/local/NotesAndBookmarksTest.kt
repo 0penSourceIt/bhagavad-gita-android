@@ -1,0 +1,196 @@
+package com.example.gitayatharoop.data.local
+
+import android.content.Context
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
+import com.example.gitayatharoop.core.common.LanguageManager
+import com.example.gitayatharoop.data.local.dao.GitaDao
+import com.example.gitayatharoop.data.repository.GitaRepositoryImpl
+import com.example.gitayatharoop.ui.viewmodel.GitaViewModel
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.*
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
+class NotesAndBookmarksTest {
+
+    private lateinit var db: AppDatabase
+    private lateinit var gitaDao: GitaDao
+    private lateinit var repository: GitaRepositoryImpl
+    private lateinit var context: Context
+
+    @Before
+    fun setup() {
+        context = ApplicationProvider.getApplicationContext<Context>()
+        db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        gitaDao = db.gitaDao()
+        repository = GitaRepositoryImpl(gitaDao, db.searchDao())
+    }
+
+    @After
+    fun tearDown() {
+        db.close()
+    }
+
+    @Test
+    fun `test bookmark save, toggle removal, and duplicate prevention`() = runBlocking {
+        // Initially not bookmarked
+        assertFalse(repository.isBookmarked(2, 47).first())
+
+        // Save bookmark
+        repository.toggleBookmark(2, 47)
+        assertTrue(repository.isBookmarked(2, 47).first())
+
+        // Toggle again to remove
+        repository.toggleBookmark(2, 47)
+        assertFalse(repository.isBookmarked(2, 47).first())
+    }
+
+    @Test
+    fun `test bookmarks ordering latest saved first`() = runBlocking {
+        repository.toggleBookmark(1, 1)
+        Thread.sleep(10)
+        repository.toggleBookmark(2, 47)
+
+        val bookmarks = repository.getAllBookmarks().first()
+        assertEquals(2, bookmarks.size)
+        // Latest saved (2.47) must be first
+        assertEquals(2, bookmarks[0].chapterId)
+        assertEquals(47, bookmarks[0].verseNumber)
+        assertEquals(1, bookmarks[1].chapterId)
+        assertEquals(1, bookmarks[1].verseNumber)
+    }
+
+    @Test
+    fun `test bookmark chapter filtering`() = runBlocking {
+        repository.toggleBookmark(1, 1)
+        repository.toggleBookmark(2, 47)
+        repository.toggleBookmark(2, 48)
+
+        val ch1Bookmarks = repository.getBookmarksForChapter(1).first()
+        assertEquals(1, ch1Bookmarks.size)
+        assertEquals(1, ch1Bookmarks[0].verseNumber)
+
+        val ch2Bookmarks = repository.getBookmarksForChapter(2).first()
+        assertEquals(2, ch2Bookmarks.size)
+
+        val allBookmarks = repository.getAllBookmarks().first()
+        assertEquals(3, allBookmarks.size)
+    }
+
+    @Test
+    fun `test multi-chapter bookmark filtering in ViewModel`() = runBlocking {
+        repository.toggleBookmark(1, 1)
+        repository.toggleBookmark(2, 47)
+        repository.toggleBookmark(3, 10)
+
+        val viewModel = GitaViewModel(repository, LanguageManager(context))
+
+        // Default: no chapter selected -> returns all 3 bookmarks
+        assertEquals(3, viewModel.filteredBookmarks.first { it.size == 3 }.size)
+
+        // Select Chapter 1
+        viewModel.toggleBookmarkChapterFilter(1)
+        var filtered = viewModel.filteredBookmarks.first { it.size == 1 }
+        assertEquals(1, filtered.size)
+        assertEquals(1, filtered[0].chapterId)
+
+        // Multi-select: Add Chapter 3 (Chapters 1 & 3 selected)
+        viewModel.toggleBookmarkChapterFilter(3)
+        filtered = viewModel.filteredBookmarks.first { it.size == 2 }
+        assertEquals(2, filtered.size)
+        assertTrue(filtered.any { it.chapterId == 1 })
+        assertTrue(filtered.any { it.chapterId == 3 })
+
+        // Deselect Chapter 1 (only Chapter 3 selected)
+        viewModel.toggleBookmarkChapterFilter(1)
+        filtered = viewModel.filteredBookmarks.first { it.size == 1 }
+        assertEquals(1, filtered.size)
+        assertEquals(3, filtered[0].chapterId)
+
+        // Reset to All Chapters by passing 0
+        viewModel.toggleBookmarkChapterFilter(0)
+        assertEquals(3, viewModel.filteredBookmarks.first { it.size == 3 }.size)
+    }
+
+    @Test
+    fun `test note create, update, one-note-per-verse, and delete`() = runBlocking {
+        // 1. Create note
+        repository.saveNote(2, 47, "Initial reflection on Karma Yoga.")
+        var note = repository.getNoteForVerse(2, 47).first()
+        assertNotNull(note)
+        assertEquals("Initial reflection on Karma Yoga.", note?.content)
+
+        // 2. Update note (same verse) - should update content without creating second record
+        repository.saveNote(2, 47, "Updated reflection: You have a right to perform duty.")
+        val allNotes = repository.getAllNotes().first()
+        assertEquals(1, allNotes.size) // Enforces one note per verse
+        assertEquals("Updated reflection: You have a right to perform duty.", allNotes[0].content)
+
+        // 3. Delete note
+        repository.deleteNote(2, 47)
+        note = repository.getNoteForVerse(2, 47).first()
+        assertNull(note)
+        assertTrue(repository.getAllNotes().first().isEmpty())
+    }
+
+    @Test
+    fun `test note latest modified ordering and chapter filtering`() = runBlocking {
+        repository.saveNote(1, 1, "First note on Ch 1 V 1")
+        Thread.sleep(20)
+        repository.saveNote(2, 47, "Second note on Ch 2 V 47")
+        Thread.sleep(20)
+        // Modify Ch 1 V 1 note - should move it to the top of latest modified
+        repository.saveNote(1, 1, "Updated note on Ch 1 V 1")
+
+        val notes = repository.getAllNotes().first()
+        assertEquals(2, notes.size)
+        // Ch 1 V 1 was modified last, so it must be first
+        assertEquals(1, notes[0].chapterId)
+        assertEquals(1, notes[0].verseNumber)
+        assertEquals("Updated note on Ch 1 V 1", notes[0].content)
+
+        // Filter by chapter
+        val ch2Notes = repository.getNotesForChapter(2).first()
+        assertEquals(1, ch2Notes.size)
+        assertEquals(47, ch2Notes[0].verseNumber)
+    }
+
+    @Test
+    fun `test multi-chapter note filtering in ViewModel`() = runBlocking {
+        repository.saveNote(1, 1, "Note 1")
+        repository.saveNote(2, 47, "Note 2")
+        repository.saveNote(3, 10, "Note 3")
+
+        val viewModel = GitaViewModel(repository, LanguageManager(context))
+
+        // Default: no chapter selected -> returns all 3 notes
+        assertEquals(3, viewModel.filteredNotes.first { it.size == 3 }.size)
+
+        // Select Chapter 2
+        viewModel.toggleNoteChapterFilter(2)
+        var filtered = viewModel.filteredNotes.first { it.size == 1 }
+        assertEquals(1, filtered.size)
+        assertEquals(2, filtered[0].chapterId)
+
+        // Multi-select: Add Chapter 3 (Chapters 2 & 3 selected)
+        viewModel.toggleNoteChapterFilter(3)
+        filtered = viewModel.filteredNotes.first { it.size == 2 }
+        assertEquals(2, filtered.size)
+        assertTrue(filtered.any { it.chapterId == 2 })
+        assertTrue(filtered.any { it.chapterId == 3 })
+
+        // Reset to All Chapters by passing 0
+        viewModel.toggleNoteChapterFilter(0)
+        assertEquals(3, viewModel.filteredNotes.first { it.size == 3 }.size)
+    }
+}

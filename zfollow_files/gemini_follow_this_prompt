@@ -1,0 +1,66 @@
+**GITA YATHAROOP — TARGETED SEARCH BAR NAVIGATION FIX**
+
+Implement **ONLY** this specific fix.
+
+### Goal
+
+`VerseReaderScreen` aur `VerseListScreen` mein jo existing Search Bar hai, usko **Main Search Screen** se properly connect karo.
+
+### Required Behavior
+
+1. **VerseReaderScreen Search Bar**
+
+   * User Search Bar par tap kare → **Main Search Screen open ho**.
+   * Search Bar ko khud ek separate search implementation/source-of-truth mat banao.
+   * Main Search Screen hi actual search destination rahe.
+
+2. **VerseListScreen Search Bar**
+
+   * User Search Bar par tap kare → **same Main Search Screen open ho**.
+   * Duplicate Search Screen/route create mat karo.
+
+3. **Navigation**
+
+   * `VerseListScreen → Main Search → VerseReaderScreen`
+   * Back from Reader → Main Search
+   * Back from Main Search → VerseListScreen
+
+   Similarly:
+
+   * `VerseReaderScreen → Main Search → VerseReaderScreen`
+   * Back from Reader → Main Search
+   * Back from Main Search → previous caller.
+
+4. **SSOT**
+
+   * Main Search Screen existing centralized Search UI/logic ka **single source of truth** rahe.
+   * VerseReaderScreen/VerseListScreen mein duplicate search logic, duplicate filtering, duplicate Search ViewModel ya duplicate Search route mat create karo.
+
+5. **Existing Search Bar**
+
+   * Existing Search Bar ka visual design preserve karo.
+   * Agar woh currently actual search perform karta hai, us behavior ko Main Search navigation ke saath replace karo.
+   * Unrelated UI/architecture ko touch mat karo.
+
+### Constraints
+
+* No unrelated refactoring.
+* No database/repository/reading-progress changes.
+* No new Search system.
+* No duplicate navigation destination.
+* Existing Main Search implementation ko reuse karo.
+* Smallest possible surgical change karo.
+
+### Verification
+
+Explicitly verify:
+
+`VerseList → Search Bar → Main Search`
+
+`VerseReader → Search Bar → Main Search`
+
+and:
+
+`Caller → Main Search → Reader → Back → Main Search → Back → Caller`
+
+Final report mein **exact files changed + navigation flow + tests/build result** provide karo.
