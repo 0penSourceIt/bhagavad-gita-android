@@ -22,7 +22,7 @@ import com.example.gitayatharoop.data.local.entities.*
         SearchIndexMetadataEntity::class
     ],
     version = 21,
-    exportSchema = false
+    exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun gitaDao(): GitaDao

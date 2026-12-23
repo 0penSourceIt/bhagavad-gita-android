@@ -75,4 +75,7 @@
     <string name="cancel">रद्द करें</string>
     <string name="edit">संपादित करें</string>
     <string name="save_note">सहेजें</string>
+    <string name="data_load_error_title">सामग्री लोड नहीं हो सकी</string>
+    <string name="data_load_error_message">गीता सामग्री लोड करने में समस्या आई। कृपया पुनः प्रयास करें।</string>
+    <string name="retry">पुनः प्रयास करें</string>
 </resources>

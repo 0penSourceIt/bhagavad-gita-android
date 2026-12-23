@@ -1,5 +1,6 @@
 package com.example.gitayatharoop.data.repository
 
+import android.util.Log
 import com.example.gitayatharoop.core.search.normalization.SearchField
 import com.example.gitayatharoop.core.search.normalization.SearchNormalizationEngine
 import com.example.gitayatharoop.core.search.retrieval.*
@@ -13,6 +14,7 @@ import com.example.gitayatharoop.data.local.entities.SearchIndexFtsEntity
 import com.example.gitayatharoop.domain.model.Chapter
 import com.example.gitayatharoop.domain.model.Verse
 import com.example.gitayatharoop.domain.repository.GitaRepository
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -63,8 +65,10 @@ class GitaRepositoryImpl @Inject constructor(
                     }
                 }
             }
-        } catch (_: Exception) {
-            // Non-destructive safe fallback
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w("GitaRepositoryImpl", "Historical reading backfill failed: ${e.message}", e)
         }
     }
 

@@ -26,3 +26,18 @@
     public static *** d(...);
     public static *** i(...);
 }
+
+# Gson reflection safety for release (R8 minified) builds
+-keepattributes Signature
+-keepattributes *Annotation*
+-keepclassmembers,allowobfuscation class * {
+    @com.google.gson.annotations.SerializedName <fields>;
+}
+-keep class com.example.gitayatharoop.data.local.MetadataChapterJson { *; }
+-keep class com.example.gitayatharoop.data.local.MetadataTranslationJson { *; }
+-keep class com.example.gitayatharoop.data.local.CommonVersesJson { *; }
+-keep class com.example.gitayatharoop.data.local.CommonVerseRecord { *; }
+-keep class com.example.gitayatharoop.data.local.LanguageContentJson { *; }
+-keep class com.example.gitayatharoop.data.local.LanguageVerseRecord { *; }
+-keep class com.google.gson.reflect.TypeToken { *; }
+-keep class * extends com.google.gson.reflect.TypeToken

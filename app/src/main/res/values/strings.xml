@@ -76,4 +76,7 @@
     <string name="cancel">Cancel</string>
     <string name="edit">Edit</string>
     <string name="save_note">Save Note</string>
+    <string name="data_load_error_title">Could Not Load Content</string>
+    <string name="data_load_error_message">There was a problem loading scripture data. Please try again.</string>
+    <string name="retry">Retry</string>
 </resources>

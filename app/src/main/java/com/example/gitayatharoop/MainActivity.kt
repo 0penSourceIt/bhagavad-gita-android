@@ -6,19 +6,27 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.ui.Modifier
-import com.example.gitayatharoop.data.local.JsonDataLoader
-import com.example.gitayatharoop.ui.navigation.NavGraph
-import com.example.gitayatharoop.ui.theme.GITAYatharoopTheme
-import dagger.hilt.android.AndroidEntryPoint
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.example.gitayatharoop.core.common.stringResource
+import com.example.gitayatharoop.data.local.DataLoadState
+import com.example.gitayatharoop.data.local.JsonDataLoader
+import com.example.gitayatharoop.ui.navigation.NavGraph
+import com.example.gitayatharoop.ui.theme.GITAYatharoopTheme
 import com.example.gitayatharoop.ui.viewmodel.GitaViewModel
+import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 
 @AndroidEntryPoint
@@ -33,6 +41,9 @@ class MainActivity : ComponentActivity() {
         setContent {
             val viewModel: GitaViewModel = hiltViewModel()
             val isDarkTheme by viewModel.isDarkTheme.collectAsState()
+            val currentLanguage by viewModel.currentLanguage.collectAsState()
+            val dataLoadState by jsonDataLoader.loadState.collectAsState()
+            var loadRetryTrigger by remember { mutableIntStateOf(0) }
 
             // Update status bar and navigation bar icons based on theme
             LaunchedEffect(isDarkTheme) {
@@ -49,7 +60,7 @@ class MainActivity : ComponentActivity() {
             }
 
             GITAYatharoopTheme(darkTheme = isDarkTheme) {
-                LaunchedEffect(Unit) {
+                LaunchedEffect(loadRetryTrigger) {
                     jsonDataLoader.loadInitialData()
                 }
                 // Surface uses the background color from theme (LightCream or BackgroundDark)
@@ -58,6 +69,19 @@ class MainActivity : ComponentActivity() {
                     color = MaterialTheme.colorScheme.background
                 ) {
                     NavGraph()
+
+                    if (dataLoadState is DataLoadState.Error) {
+                        AlertDialog(
+                            onDismissRequest = {},
+                            title = { Text(stringResource(R.string.data_load_error_title, currentLanguage)) },
+                            text = { Text(stringResource(R.string.data_load_error_message, currentLanguage)) },
+                            confirmButton = {
+                                TextButton(onClick = { loadRetryTrigger++ }) {
+                                    Text(stringResource(R.string.retry, currentLanguage))
+                                }
+                            }
+                        )
+                    }
                 }
             }
         }

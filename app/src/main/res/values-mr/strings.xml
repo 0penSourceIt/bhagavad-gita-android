@@ -75,4 +75,7 @@
     <string name="cancel">रद्द करा</string>
     <string name="edit">संपादित करा</string>
     <string name="save_note">साठवा</string>
+    <string name="data_load_error_title">मजकूर लोड होऊ शकला नाही</string>
+    <string name="data_load_error_message">गीता मजकूर लोड करताना अडचण आली. कृपया पुन्हा प्रयत्न करा.</string>
+    <string name="retry">पुन्हा प्रयत्न करा</string>
 </resources>

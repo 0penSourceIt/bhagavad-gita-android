@@ -55,9 +55,6 @@ class GitaViewModel @Inject constructor(
             initialValue = null
         )
 
-    private val _isLoading = MutableStateFlow(false)
-    val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
-
     private val _isChapterGridView = MutableStateFlow(false)
     val isChapterGridView: StateFlow<Boolean> = _isChapterGridView.asStateFlow()
 
@@ -119,17 +116,20 @@ class GitaViewModel @Inject constructor(
         }
     }
 
+    private fun toggleChapterFilter(target: MutableStateFlow<Set<Int>>, chapterId: Int) {
+        if (chapterId == 0) {
+            target.value = emptySet()
+        } else {
+            val current = target.value
+            target.value = if (current.contains(chapterId)) current - chapterId else current + chapterId
+        }
+    }
+
     // Bookmarks
     val selectedBookmarkChapters = MutableStateFlow<Set<Int>>(emptySet())
 
     fun toggleBookmarkChapterFilter(chapterId: Int) {
-        if (chapterId == 0) {
-            selectedBookmarkChapters.value = emptySet()
-        } else {
-            val current = selectedBookmarkChapters.value
-            val newSet = if (current.contains(chapterId)) current - chapterId else current + chapterId
-            selectedBookmarkChapters.value = newSet
-        }
+        toggleChapterFilter(selectedBookmarkChapters, chapterId)
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -185,13 +185,7 @@ class GitaViewModel @Inject constructor(
     val selectedNoteChapters = MutableStateFlow<Set<Int>>(emptySet())
 
     fun toggleNoteChapterFilter(chapterId: Int) {
-        if (chapterId == 0) {
-            selectedNoteChapters.value = emptySet()
-        } else {
-            val current = selectedNoteChapters.value
-            val newSet = if (current.contains(chapterId)) current - chapterId else current + chapterId
-            selectedNoteChapters.value = newSet
-        }
+        toggleChapterFilter(selectedNoteChapters, chapterId)
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)
