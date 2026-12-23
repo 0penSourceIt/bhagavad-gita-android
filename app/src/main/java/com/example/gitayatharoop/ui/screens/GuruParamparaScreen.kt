@@ -27,9 +27,12 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.gitayatharoop.R
+import com.example.gitayatharoop.core.common.AppLanguage
+import com.example.gitayatharoop.core.common.rememberAppHaptics
+import com.example.gitayatharoop.core.common.stringResource
+import com.example.gitayatharoop.ui.components.LanguageCycleButton
 import com.example.gitayatharoop.ui.theme.AppPalette
 import com.example.gitayatharoop.ui.viewmodel.GitaViewModel
-import com.example.gitayatharoop.core.common.rememberAppHaptics
 import java.util.SortedMap
 
 data class Guru(
@@ -53,46 +56,26 @@ fun GuruParamparaScreen(viewModel: GitaViewModel, onBack: () -> Unit) {
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
-                title = { 
+                title = {
                     Text(
-                        if (currentLanguage == "en") "Guru Parampara" else "गुरु परंपरा", 
+                        stringResource(R.string.guru_parampara_title, currentLanguage),
                         fontWeight = FontWeight.Bold
-                    ) 
+                    )
                 },
                 navigationIcon = {
                     IconButton(onClick = { haptics.performClick(); onBack() }) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(
+                            Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(R.string.back, currentLanguage)
+                        )
                     }
                 },
                 actions = {
-                    // Language Toggle Button
-                    Surface(
-                        onClick = {
-                            haptics.performClick()
-                            val nextLang = when (currentLanguage) {
-                                "hi" -> "mr"
-                                "mr" -> "en"
-                                else -> "hi"
-                            }
-                            viewModel.setLanguage(nextLang)
-                        },
-                        shape = RoundedCornerShape(12.dp),
-                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.1f),
-                        modifier = Modifier.padding(end = 8.dp).size(52.dp, 40.dp)
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Text(
-                                text = when (currentLanguage) {
-                                    "hi" -> "हिं"
-                                    "mr" -> "म"
-                                    else -> "EN"
-                                },
-                                fontSize = 14.sp,
-                                color = MaterialTheme.colorScheme.primary,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                    }
+                    LanguageCycleButton(
+                        currentLanguage = currentLanguage,
+                        onLanguageChange = { viewModel.setLanguage(it) },
+                        modifier = Modifier.padding(end = 8.dp)
+                    )
                 },
                 colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
                     containerColor = MaterialTheme.colorScheme.background
@@ -112,11 +95,11 @@ fun GuruParamparaScreen(viewModel: GitaViewModel, onBack: () -> Unit) {
             ) {
                 orders.forEach { order ->
                     if (order == 1) {
-                        item { 
+                        item {
                             ParamparaSectionHeader(
-                                if (currentLanguage == "en") "Mool Tatva" else "मूल तत्व", 
+                                stringResource(R.string.parampara_mool_tatva, currentLanguage),
                                 isFirst = true
-                            ) 
+                            )
                         }
                     }
 
@@ -131,18 +114,18 @@ fun GuruParamparaScreen(viewModel: GitaViewModel, onBack: () -> Unit) {
                     }
 
                     if (order == 1) {
-                        item { 
-                            ParamparaSectionHeader(if (currentLanguage == "en") "2-10: Prachin Rishi" else "प्राचीन ऋषि")
+                        item {
+                            ParamparaSectionHeader(stringResource(R.string.parampara_section_rishis, currentLanguage))
                         }
                     } else if (order == 10) {
                         item { TimelineSpacer(32.dp) }
-                        item { 
-                            ParamparaSectionHeader(if (currentLanguage == "en") "11-20: Madhva Parampara ke Acharya" else "मध्व परंपरा के आचार्य")
+                        item {
+                            ParamparaSectionHeader(stringResource(R.string.parampara_section_madhva, currentLanguage))
                         }
                     } else if (order == 20) {
                         item { TimelineSpacer(32.dp) }
-                        item { 
-                            ParamparaSectionHeader(if (currentLanguage == "en") "Mahaprabhu aur Gaudiya Vaishnava Acharya" else "महाप्रभु और गौड़ीय वैष्णव आचार्य")
+                        item {
+                            ParamparaSectionHeader(stringResource(R.string.parampara_section_gaudiya, currentLanguage))
                         }
                     }
                 }
@@ -308,8 +291,8 @@ fun TimelineRow(
                 .padding(bottom = 16.dp)
         ) {
             gurus.forEachIndexed { index, guru ->
-                val name = if (currentLanguage == "en") guru.nameEn else guru.nameHi
-                val title = if (currentLanguage == "en") guru.titleEn else guru.titleHi
+                val name = if (currentLanguage == AppLanguage.ENGLISH.code) guru.nameEn else guru.nameHi
+                val title = if (currentLanguage == AppLanguage.ENGLISH.code) guru.titleEn else guru.titleHi
                 val currentImageSize = if (guru.order == 32) 100.dp else 70.dp
 
                 Row(

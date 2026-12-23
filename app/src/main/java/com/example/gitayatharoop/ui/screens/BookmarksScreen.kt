@@ -2,31 +2,28 @@ package com.example.gitayatharoop.ui.screens
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BookmarkBorder
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.gitayatharoop.R
 import com.example.gitayatharoop.core.common.format
+import com.example.gitayatharoop.core.common.rememberAppHaptics
 import com.example.gitayatharoop.core.common.stringResource
 import com.example.gitayatharoop.data.local.entities.BookmarkEntity
+import com.example.gitayatharoop.ui.components.DeleteConfirmationDialog
 import com.example.gitayatharoop.ui.components.EmptyState
 import com.example.gitayatharoop.ui.components.GitaAppScaffold
-import com.example.gitayatharoop.ui.theme.AppPalette
+import com.example.gitayatharoop.ui.components.MultiChapterFilterRow
+import com.example.gitayatharoop.ui.components.SavedVerseCardHeader
 import com.example.gitayatharoop.ui.theme.getContentFontFamily
 import com.example.gitayatharoop.ui.viewmodel.GitaViewModel
-import com.example.gitayatharoop.core.common.rememberAppHaptics
 
 @Composable
 fun BookmarksScreen(
@@ -54,7 +51,6 @@ fun BookmarksScreen(
                 .fillMaxSize()
                 .padding(padding)
         ) {
-            // Multi-Selection Chapter Filter Bar
             MultiChapterFilterRow(
                 selectedChapters = selectedChapters,
                 currentLanguage = currentLanguage,
@@ -94,95 +90,23 @@ fun BookmarksScreen(
         }
     }
 
-    // Delete Confirmation Dialog
     bookmarkToDelete?.let { bookmark ->
-        AlertDialog(
-            onDismissRequest = { bookmarkToDelete = null },
-            title = {
-                Text(stringResource(R.string.delete_bookmark, currentLanguage))
+        DeleteConfirmationDialog(
+            title = stringResource(R.string.delete_bookmark, currentLanguage),
+            message = stringResource(
+                R.string.delete_bookmark_confirm_msg,
+                currentLanguage,
+                bookmark.chapterId.format(currentLanguage),
+                bookmark.verseNumber.format(currentLanguage)
+            ),
+            confirmLabel = stringResource(R.string.delete, currentLanguage),
+            cancelLabel = stringResource(R.string.cancel, currentLanguage),
+            onConfirm = {
+                viewModel.toggleBookmark(bookmark.chapterId, bookmark.verseNumber)
+                bookmarkToDelete = null
             },
-            text = {
-                Text(
-                    stringResource(
-                        R.string.delete_bookmark_confirm_msg,
-                        currentLanguage,
-                        bookmark.chapterId.format(currentLanguage),
-                        bookmark.verseNumber.format(currentLanguage)
-                    )
-                )
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        viewModel.toggleBookmark(bookmark.chapterId, bookmark.verseNumber)
-                        bookmarkToDelete = null
-                    }
-                ) {
-                    Text(
-                        stringResource(R.string.delete, currentLanguage),
-                        color = MaterialTheme.colorScheme.error
-                    )
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { bookmarkToDelete = null }) {
-                    Text(stringResource(R.string.cancel, currentLanguage))
-                }
-            }
+            onDismiss = { bookmarkToDelete = null }
         )
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun MultiChapterFilterRow(
-    selectedChapters: Set<Int>,
-    currentLanguage: String,
-    onChapterToggle: (Int) -> Unit
-) {
-    val allLabel = stringResource(R.string.all_chapters, currentLanguage)
-    val chapterPrefix = stringResource(R.string.chapter, currentLanguage)
-    val haptics = rememberAppHaptics()
-
-    LazyRow(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        item {
-            val isAllSelected = selectedChapters.isEmpty()
-            FilterChip(
-                selected = isAllSelected,
-                onClick = { haptics.performLightClick(); onChapterToggle(0) },
-                label = { Text(allLabel, fontSize = 12.sp, fontWeight = FontWeight.Bold) },
-                leadingIcon = if (isAllSelected) {
-                    { Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(16.dp)) }
-                } else null,
-                colors = FilterChipDefaults.filterChipColors(
-                    selectedContainerColor = MaterialTheme.colorScheme.primary,
-                    selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
-                    selectedLeadingIconColor = MaterialTheme.colorScheme.onPrimary
-                )
-            )
-        }
-        items(18) { index ->
-            val chNum = index + 1
-            val isSelected = selectedChapters.contains(chNum)
-            FilterChip(
-                selected = isSelected,
-                onClick = { haptics.performLightClick(); onChapterToggle(chNum) },
-                label = { Text("$chapterPrefix ${chNum.format(currentLanguage)}", fontSize = 12.sp, fontWeight = FontWeight.Bold) },
-                leadingIcon = if (isSelected) {
-                    { Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(16.dp)) }
-                } else null,
-                colors = FilterChipDefaults.filterChipColors(
-                    selectedContainerColor = MaterialTheme.colorScheme.primary,
-                    selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
-                    selectedLeadingIconColor = MaterialTheme.colorScheme.onPrimary
-                )
-            )
-        }
     }
 }
 
@@ -207,29 +131,13 @@ fun BookmarkCard(
         )
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "${stringResource(R.string.chapter, currentLanguage)} ${bookmark.chapterId.format(currentLanguage)}, ${stringResource(R.string.verse, currentLanguage)} ${bookmark.verseNumber.format(currentLanguage)}",
-                    fontSize = 12.sp,
-                    color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.Bold
-                )
-                IconButton(
-                    onClick = { haptics.performHeavyClick(); onDelete() },
-                    modifier = Modifier.size(28.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.DeleteOutline,
-                        contentDescription = stringResource(R.string.delete_bookmark, currentLanguage),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
-            }
+            SavedVerseCardHeader(
+                chapterId = bookmark.chapterId,
+                verseNumber = bookmark.verseNumber,
+                currentLanguage = currentLanguage,
+                deleteContentDescription = stringResource(R.string.delete_bookmark, currentLanguage),
+                onDelete = onDelete
+            )
             Spacer(modifier = Modifier.height(8.dp))
             val shlokText = verse?.sanskrit?.ifBlank { verse.transliteration } ?: "..."
             Text(

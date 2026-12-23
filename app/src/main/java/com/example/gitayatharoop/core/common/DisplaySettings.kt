@@ -6,10 +6,21 @@ import com.example.gitayatharoop.R
 /**
  * Supported display languages for Gita content.
  */
-enum class AppLanguage(val code: String, val label: String) {
-    ENGLISH("en", "English"),
-    HINDI("hi", "हिन्दी"),
-    MARATHI("mr", "मराठी")
+enum class AppLanguage(val code: String, val label: String, val shortBadge: String) {
+    ENGLISH("en", "English", "EN"),
+    HINDI("hi", "हिन्दी", "हिं"),
+    MARATHI("mr", "मराठी", "म");
+
+    fun next(): AppLanguage = when (this) {
+        ENGLISH -> HINDI
+        HINDI -> MARATHI
+        MARATHI -> ENGLISH
+    }
+
+    companion object {
+        fun fromCode(code: String): AppLanguage =
+            entries.firstOrNull { it.code == code } ?: ENGLISH
+    }
 }
 
 /**

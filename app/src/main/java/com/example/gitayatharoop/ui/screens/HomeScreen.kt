@@ -35,6 +35,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.gitayatharoop.core.common.AppLanguage
 import com.example.gitayatharoop.core.common.format
 import com.example.gitayatharoop.core.common.stringResource
 import com.example.gitayatharoop.R
@@ -481,7 +482,7 @@ fun SectionHeader(
     iconRes: Int? = null,
     iconTint: Color = MaterialTheme.colorScheme.primary,
     onSeeAllClick: (() -> Unit)? = null,
-    currentLanguage: String = "en"
+    currentLanguage: String = AppLanguage.ENGLISH.code
 ) {
     val haptics = rememberAppHaptics()
 

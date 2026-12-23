@@ -22,7 +22,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.gitayatharoop.R
+import com.example.gitayatharoop.core.common.AppLanguage
 import com.example.gitayatharoop.core.common.format
+import com.example.gitayatharoop.core.common.stringResource
 import com.example.gitayatharoop.domain.model.Verse
 import com.example.gitayatharoop.ui.components.GitaAppScaffold
 import com.example.gitayatharoop.ui.components.ShlokText
@@ -67,7 +70,7 @@ fun VerseListScreen(
 
     GitaAppScaffold(
         viewModel = viewModel,
-        title = if(currentLanguage == "en") "Chapter ${chapterId.format(currentLanguage)}" else "अध्याय ${chapterId.format(currentLanguage)}",
+        title = "${stringResource(R.string.chapter, currentLanguage)} ${chapterId.format(currentLanguage)}",
         onBackClick = onBack,
         isGridView = isGridView,
         onToggleView = { viewModel.toggleVerseViewMode() },
@@ -180,7 +183,7 @@ fun VerseListCard(verse: Verse, isBookmarked: Boolean, currentLanguage: String, 
                 Spacer(modifier = Modifier.width(16.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     ShlokText(
-                        sanskrit = if (currentLanguage == "en") verse.transliteration else verse.sanskrit,
+                        sanskrit = if (currentLanguage == AppLanguage.ENGLISH.code) verse.transliteration else verse.sanskrit,
                         verseNumber = verse.verseNumber,
                         lang = currentLanguage,
                         fontSize = 16f,
@@ -198,7 +201,7 @@ fun VerseListCard(verse: Verse, isBookmarked: Boolean, currentLanguage: String, 
                         )
                     } else {
                         Text(
-                            text = if (currentLanguage == "en") "Translation not available." else "अनुवाद उपलब्ध नहीं है।",
+                            text = stringResource(R.string.translation_not_available, currentLanguage),
                             fontSize = 12.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
                             fontStyle = androidx.compose.ui.text.font.FontStyle.Italic
@@ -219,7 +222,7 @@ fun VerseListCard(verse: Verse, isBookmarked: Boolean, currentLanguage: String, 
                     )
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
-                        text = if (currentLanguage == "en") "Bookmarked" else "बुकमार्क किया गया",
+                        text = stringResource(R.string.bookmarked, currentLanguage),
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.primary
@@ -269,7 +272,7 @@ fun CombinedVerseListCard(
                 Column(modifier = Modifier.weight(1f)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         ShlokText(
-                            sanskrit = if (currentLanguage == "en") verse.transliteration else verse.sanskrit,
+                            sanskrit = if (currentLanguage == AppLanguage.ENGLISH.code) verse.transliteration else verse.sanskrit,
                             verseNumber = verse.verseNumber,
                             rangeEnd = verse.rangeEnd,
                             lang = currentLanguage,
@@ -281,7 +284,7 @@ fun CombinedVerseListCard(
                         Spacer(modifier = Modifier.width(8.dp))
                         Surface(color = MaterialTheme.colorScheme.primary.copy(alpha = 0.2f), shape = RoundedCornerShape(4.dp)) {
                             Text(
-                                text = "संयुक्त",
+                                text = stringResource(R.string.joint, currentLanguage),
                                 fontSize = 10.sp,
                                 modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
                                 color = MaterialTheme.colorScheme.primary
@@ -299,7 +302,7 @@ fun CombinedVerseListCard(
                         )
                     } else {
                         Text(
-                            text = if (currentLanguage == "en") "Translation not available." else "अनुवाद उपलब्ध नहीं है।",
+                            text = stringResource(R.string.translation_not_available, currentLanguage),
                             fontSize = 12.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
                             fontStyle = androidx.compose.ui.text.font.FontStyle.Italic
@@ -320,7 +323,7 @@ fun CombinedVerseListCard(
                     )
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
-                        text = if (currentLanguage == "en") "Bookmarked" else "बुकमार्क किया गया",
+                        text = stringResource(R.string.bookmarked, currentLanguage),
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.primary

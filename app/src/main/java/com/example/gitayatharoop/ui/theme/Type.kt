@@ -1,5 +1,7 @@
 package com.example.gitayatharoop.ui.theme
 
+import com.example.gitayatharoop.core.common.AppLanguage
+
 import androidx.compose.material3.Typography
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
@@ -35,7 +37,7 @@ val NotoSerifFontFamily = FontFamily(
  * Selects scripture/content font family based on language and script content.
  */
 fun getContentFontFamily(lang: String, isDevanagari: Boolean = false): FontFamily {
-    return if (lang == "hi" || lang == "mr" || isDevanagari) {
+    return if (lang == AppLanguage.HINDI.code || lang == AppLanguage.MARATHI.code || isDevanagari) {
         NotoSerifDevanagariFontFamily
     } else {
         NotoSerifFontFamily

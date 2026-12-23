@@ -25,7 +25,7 @@ class LanguageManager @Inject constructor(
     val baseFontSize: StateFlow<Float> = _baseFontSize.asStateFlow()
 
     fun getSelectedLanguage(): String {
-        return prefs.getString("language", "hi") ?: "hi"
+        return prefs.getString("language", AppLanguage.HINDI.code) ?: AppLanguage.HINDI.code
     }
 
     fun setLanguage(lang: String) {

@@ -1,5 +1,7 @@
 package com.example.gitayatharoop.ui.navigation
 
+import com.example.gitayatharoop.core.common.AppLanguage
+
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -234,9 +236,9 @@ fun MainPagerScreen(viewModel: GitaViewModel, navController: NavController) {
     HorizontalPager(
         state = pagerState,
         modifier = Modifier.fillMaxSize(),
-        userScrollEnabled = currentLanguage != "mr" // Disable swiping if Marathi to focus on Coming Soon
+        userScrollEnabled = currentLanguage != AppLanguage.MARATHI.code // Disable swiping if Marathi to focus on Coming Soon
     ) { page ->
-        if (currentLanguage == "mr") {
+        if (currentLanguage == AppLanguage.MARATHI.code) {
             GitaAppScaffold(
                 viewModel = viewModel,
                 title = "Gita Yatharoop",
@@ -255,7 +257,7 @@ fun MainPagerScreen(viewModel: GitaViewModel, navController: NavController) {
                 showSearch = false
             ) { padding ->
                 Box(modifier = Modifier.padding(padding)) {
-                    ComingSoonScreen(currentLanguage = "mr")
+                    ComingSoonScreen(currentLanguage = AppLanguage.MARATHI.code)
                 }
             }
         } else {

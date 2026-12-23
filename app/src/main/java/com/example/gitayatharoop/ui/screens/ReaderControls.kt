@@ -1,0 +1,320 @@
+package com.example.gitayatharoop.ui.screens
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.NavigateBefore
+import androidx.compose.material.icons.automirrored.filled.NavigateNext
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Fullscreen
+import androidx.compose.material.icons.filled.Remove
+import androidx.compose.material.icons.filled.ScreenRotation
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.example.gitayatharoop.R
+import com.example.gitayatharoop.core.common.AppLanguage
+import com.example.gitayatharoop.core.common.format
+import com.example.gitayatharoop.core.common.rememberAppHaptics
+import com.example.gitayatharoop.core.common.stringResource
+import com.example.gitayatharoop.domain.model.Verse
+import com.example.gitayatharoop.ui.theme.AppColors
+import com.example.gitayatharoop.ui.theme.AppPalette
+
+@Composable
+fun ReaderBottomBar(
+    modifier: Modifier = Modifier,
+    displayVerse: String,
+    totalVerses: Int,
+    onPrevClick: () -> Unit,
+    onNextClick: () -> Unit,
+    onSettingsClick: () -> Unit,
+    onVerseSelectionClick: () -> Unit,
+    onRotateClick: () -> Unit,
+    onFullScreenClick: () -> Unit,
+    lang: String = AppLanguage.ENGLISH.code
+) {
+    val colors = AppColors.current
+    val surfaceColor = colors.readerControlSurface
+    val borderColor = colors.readerBorder
+    val contentColor = colors.speakerText
+
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        color = surfaceColor,
+        shadowElevation = 0.dp
+    ) {
+        Column {
+            HorizontalDivider(thickness = 1.dp, color = borderColor)
+            Row(
+                modifier = Modifier
+                    .navigationBarsPadding()
+                    .padding(horizontal = 16.dp, vertical = 2.dp)
+                    .fillMaxWidth()
+                    .height(52.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                CircularNavButton(icon = Icons.AutoMirrored.Filled.NavigateBefore, onClick = onPrevClick)
+                CircularNavButton(icon = Icons.Default.Settings, onClick = onSettingsClick)
+                CircularNavButton(icon = Icons.Default.ScreenRotation, onClick = onRotateClick)
+                CircularNavButton(icon = Icons.Default.Fullscreen, onClick = onFullScreenClick)
+
+                Surface(
+                    onClick = onVerseSelectionClick,
+                    color = colors.readerButtonSurface,
+                    shape = RoundedCornerShape(24.dp),
+                    border = BorderStroke(1.dp, borderColor),
+                    modifier = Modifier.height(40.dp).width(110.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text(
+                            text = "$displayVerse / ${totalVerses.format(lang)}",
+                            color = contentColor,
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+
+                CircularNavButton(icon = Icons.AutoMirrored.Filled.NavigateNext, onClick = onNextClick)
+            }
+        }
+    }
+}
+
+@Composable
+fun CircularNavButton(icon: ImageVector, onClick: () -> Unit) {
+    val colors = AppColors.current
+    val haptics = rememberAppHaptics()
+    Surface(
+        onClick = { haptics.performClick(); onClick() },
+        shape = CircleShape,
+        color = colors.readerButtonSurface,
+        border = BorderStroke(1.dp, colors.readerBorder),
+        modifier = Modifier.size(40.dp)
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(
+                icon,
+                null,
+                tint = colors.speakerText,
+                modifier = Modifier.size(22.dp)
+            )
+        }
+    }
+}
+
+@Composable
+fun AppearanceSheetContent(
+    fontSize: Float,
+    onFontSizeChange: (Float) -> Unit,
+    selectedLanguage: String,
+    onLanguageChange: (String) -> Unit
+) {
+    val colors = AppColors.current
+    val headingColor = colors.synonymHeading
+    val haptics = rememberAppHaptics()
+
+    Column(
+        modifier = Modifier
+            .padding(24.dp)
+            .fillMaxWidth()
+    ) {
+        Text(
+            text = stringResource(R.string.reading_appearance, selectedLanguage),
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Bold,
+            color = colors.speakerText
+        )
+
+        Spacer(modifier = Modifier.height(24.dp))
+
+        Text(stringResource(R.string.font_size, selectedLanguage), style = MaterialTheme.typography.labelSmall, color = headingColor)
+        Spacer(modifier = Modifier.height(16.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            IconButton(
+                onClick = { haptics.performClick(); if (fontSize > 8f) onFontSizeChange(fontSize - 2f) },
+                modifier = Modifier.background(colors.readerButtonSurface, CircleShape)
+            ) {
+                Icon(Icons.Default.Remove, null, tint = colors.speakerText)
+            }
+
+            Text(
+                text = fontSize.toInt().toString(),
+                modifier = Modifier.padding(horizontal = 32.dp),
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Bold,
+                color = colors.speakerText
+            )
+
+            IconButton(
+                onClick = { haptics.performClick(); if (fontSize < 40f) onFontSizeChange(fontSize + 2f) },
+                modifier = Modifier.background(colors.readerButtonSurface, CircleShape)
+            ) {
+                Icon(Icons.Default.Add, null, tint = colors.speakerText)
+            }
+        }
+
+        Spacer(modifier = Modifier.height(32.dp))
+
+        Text(stringResource(R.string.language, selectedLanguage), style = MaterialTheme.typography.labelSmall, color = headingColor)
+        Spacer(modifier = Modifier.height(16.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            AppLanguage.entries.reversed().forEach { language ->
+                LanguageButton(
+                    modifier = Modifier.weight(1f),
+                    label = language.label,
+                    isSelected = selectedLanguage == language.code,
+                    onClick = { onLanguageChange(language.code) }
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(48.dp))
+    }
+}
+
+@Composable
+fun LanguageButton(modifier: Modifier = Modifier, label: String, isSelected: Boolean, onClick: () -> Unit) {
+    val colors = AppColors.current
+    val accentColor = colors.synonymHeading
+    val haptics = rememberAppHaptics()
+
+    Surface(
+        modifier = modifier,
+        onClick = { haptics.performClick(); onClick() },
+        shape = RoundedCornerShape(12.dp),
+        color = if (isSelected) accentColor else colors.readerButtonSurface,
+    ) {
+        Box(modifier = Modifier.padding(12.dp), contentAlignment = Alignment.Center) {
+            Text(label, color = if (isSelected) AppPalette.White else AppPalette.Gray, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+        }
+    }
+}
+
+@Composable
+fun VerseSelectionSheetContent(
+    currentVerse: Int,
+    verses: List<Verse>,
+    chapterId: Int,
+    onVerseSelect: (Int) -> Unit,
+    onDismiss: () -> Unit,
+    lang: String
+) {
+    val colors = AppColors.current
+    val accentColor = colors.synonymHeading
+    val surfaceColor = colors.readerButtonSurface
+    val borderColor = colors.readerBorder
+    val haptics = rememberAppHaptics()
+
+    Column(
+        modifier = Modifier
+            .padding(24.dp)
+            .fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column {
+                Text(stringResource(R.string.select_verse, lang), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = colors.speakerText)
+                Text("${stringResource(R.string.canto, lang)} ${1.format(lang)} • ${stringResource(R.string.chapter, lang)} ${chapterId.format(lang)}", style = MaterialTheme.typography.labelSmall, color = AppPalette.Gray)
+            }
+            IconButton(onClick = { haptics.performClick(); onDismiss() }) {
+                Icon(Icons.Default.Close, null, tint = colors.speakerText)
+            }
+        }
+
+        Spacer(modifier = Modifier.height(24.dp))
+
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(5),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.heightIn(max = 450.dp)
+        ) {
+            items(
+                items = verses,
+                span = { v ->
+                    if (v.rangeEnd != null) GridItemSpan(3) else GridItemSpan(1)
+                }
+            ) { v ->
+                val isSelected = if (v.rangeEnd != null) {
+                    currentVerse in v.verseNumber..v.rangeEnd
+                } else {
+                    v.verseNumber == currentVerse
+                }
+                val isRange = v.rangeEnd != null
+
+                Surface(
+                    onClick = { haptics.performClick(); onVerseSelect(v.verseNumber) },
+                    shape = RoundedCornerShape(12.dp),
+                    color = if (isSelected) accentColor else surfaceColor,
+                    modifier = if (isRange) Modifier.height(64.dp) else Modifier.aspectRatio(1f),
+                    border = if (isSelected) null else BorderStroke(1.dp, borderColor)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(
+                                text = if (isRange) {
+                                    "${v.verseNumber.format(lang)} - ${v.rangeEnd?.format(lang)}"
+                                } else {
+                                    v.verseNumber.format(lang)
+                                },
+                                color = if (isSelected) AppPalette.White else colors.speakerText,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = if (isRange) 14.sp else 16.sp
+                            )
+                            if (isRange) {
+                                Text(
+                                    stringResource(R.string.joint_verse, lang),
+                                    fontSize = 10.sp,
+                                    color = (if (isSelected) AppPalette.White else MaterialTheme.colorScheme.primary).copy(alpha = 0.8f),
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        Spacer(modifier = Modifier.height(48.dp))
+    }
+}

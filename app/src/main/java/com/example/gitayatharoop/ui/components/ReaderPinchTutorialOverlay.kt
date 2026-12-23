@@ -19,8 +19,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.gitayatharoop.ui.theme.AppPalette
+import com.example.gitayatharoop.R
 import com.example.gitayatharoop.core.common.rememberAppHaptics
+import com.example.gitayatharoop.core.common.stringResource
+import com.example.gitayatharoop.ui.theme.AppPalette
 
 /**
  * Animated gesture overlay showing TWO finger touch points animating PINCH-OUT (zooming in)
@@ -109,11 +111,7 @@ fun ReaderPinchTutorialOverlay(
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
-                        text = when (currentLanguage) {
-                            "hi" -> "पिंच करके ज़ूम करें"
-                            "mr" -> "पिंच करून झूम करा"
-                            else -> "Pinch to Zoom"
-                        },
+                        text = stringResource(R.string.tutorial_pinch_title, currentLanguage),
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.primary
@@ -122,11 +120,7 @@ fun ReaderPinchTutorialOverlay(
                     Spacer(modifier = Modifier.height(8.dp))
 
                     Text(
-                        text = when (currentLanguage) {
-                            "hi" -> "श्लोक और अर्थ का फ़ॉन्ट आकार बढ़ाने या घटाने के लिए दो उंगलियों से पिंच करें।"
-                            "mr" -> "श्लोक आणि अर्थाचा फॉन्ट आकार वाढवण्यासाठी किंवा कमी करण्यासाठी दोन बोटांनी पिंच करा."
-                            else -> "Pinch with two fingers anywhere on text to increase or decrease font size."
-                        },
+                        text = stringResource(R.string.tutorial_pinch_desc, currentLanguage),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurface,
                         textAlign = TextAlign.Center,
@@ -146,11 +140,7 @@ fun ReaderPinchTutorialOverlay(
                             Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
-                                text = when (currentLanguage) {
-                                    "hi" -> "समझ गया"
-                                    "mr" -> "समजले"
-                                    else -> "Got It"
-                                },
+                                text = stringResource(R.string.tutorial_got_it, currentLanguage),
                                 fontWeight = FontWeight.Bold
                             )
                         }

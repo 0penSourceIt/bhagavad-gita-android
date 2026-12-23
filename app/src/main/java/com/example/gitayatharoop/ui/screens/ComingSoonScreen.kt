@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.gitayatharoop.ui.theme.AppColors
 import com.example.gitayatharoop.ui.viewmodel.GitaViewModel
+import com.example.gitayatharoop.core.common.AppLanguage
 import com.example.gitayatharoop.core.common.stringResource
 import com.example.gitayatharoop.R
 
@@ -26,7 +27,7 @@ import com.example.gitayatharoop.R
 fun ComingSoonScreen(
     title: String = "Coming Soon",
     message: String = "We are working hard to bring this feature to you soon!",
-    currentLanguage: String = "en"
+    currentLanguage: String = AppLanguage.ENGLISH.code
 ) {
     val displayTitle = stringResource(R.string.coming_soon_title, currentLanguage)
     val displayMessage = stringResource(R.string.coming_soon_msg, currentLanguage)

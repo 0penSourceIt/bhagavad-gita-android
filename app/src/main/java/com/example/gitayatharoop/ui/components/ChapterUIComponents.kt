@@ -30,6 +30,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.gitayatharoop.core.common.format
+import com.example.gitayatharoop.core.common.stringResource
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.example.gitayatharoop.R
@@ -278,7 +279,7 @@ fun ChapterListCard(
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = "${chapter.verseCount.format(currentLanguage)} ${if (currentLanguage == "en") "Shlokas" else "श्लोक"}",
+                            text = "${chapter.verseCount.format(currentLanguage)} ${stringResource(R.string.shlokas_label, currentLanguage)}",
                             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Medium
@@ -305,15 +306,10 @@ fun ChapterListCard(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        val progressLabel = if (progress > 0) {
-                            if (currentLanguage == "en") "Continue" else "सुरू ठेवा"
-                        } else {
-                            when (currentLanguage) {
-                                "hi" -> "प्रारंभ नहीं"
-                                "mr" -> "सुरू केलेले नाही"
-                                else -> "Not Started"
-                            }
-                        }
+                        val progressLabel = stringResource(
+                            if (progress > 0) R.string.continue_label else R.string.not_started_label,
+                            currentLanguage
+                        )
 
                         Text(
                             text = progressLabel,

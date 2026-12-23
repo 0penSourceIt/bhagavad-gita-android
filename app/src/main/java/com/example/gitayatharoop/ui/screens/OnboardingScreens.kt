@@ -229,7 +229,11 @@ fun WelcomeCoverScreen(
                 .offset(x = textOffset)
         ) {
             Text(
-                text = if(currentLanguage == "mr" || currentLanguage == "hi") stringResource(R.string.shlok_shrimad, currentLanguage) else stringResource(R.string.shlok_bhagavad_gita, currentLanguage),
+                text = if (currentLanguage == AppLanguage.ENGLISH.code) {
+                    stringResource(R.string.shlok_bhagavad_gita, currentLanguage)
+                } else {
+                    stringResource(R.string.shlok_shrimad, currentLanguage)
+                },
                 style = MaterialTheme.typography.displayMedium.copy(fontSize = 64.sp, shadow = WelcomeTextShadow),
                 fontWeight = FontWeight.Black,
                 color = AppPalette.White
@@ -262,12 +266,9 @@ fun WelcomeCoverScreen(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    val languages = listOf(
-                        "en" to "English",
-                        "hi" to if(currentLanguage == "en") "Hindi" else "हिन्दी",
-                        "mr" to if(currentLanguage == "en") "Marathi" else "मराठी"
-                    )
-                    languages.forEach { (code, name) ->
+                    AppLanguage.entries.forEach { language ->
+                        val code = language.code
+                        val name = language.label
                         Surface(
                             onClick = { onLanguageSelect(code) },
                             modifier = Modifier.weight(1f),
@@ -378,16 +379,8 @@ fun ThankYouPrabhupadaScreen(
         label = "pillAlpha"
     )
 
-    val shloka = when(currentLanguage) {
-        "en" -> "vāñchā-kalpatarubhyaś ca kṛpā-sindhubhya eva ca ।\npatitānāṁ pāvanebhyo vaiṣṇavebhyo namo namaḥ ॥"
-        else -> "वाञ्छा-कल्पतरुभ्यश्च कृपा-सिन्धुभ्य एव च ।\nपतितानां पावनेभ्यो वैष्णवेभ्यो नमो नमः ॥"
-    }
-
-    val shlokaMeaning = when(currentLanguage) {
-        "hi" -> "अर्थात्: मैं उन वैष्णव भक्तों को बार-बार प्रणाम करता हूँ, जो कल्पवृक्ष के समान सभी शुभ इच्छाओं को पूर्ण करने वाले, कृपा के अथाह सागर और पतित (गिरे हुए) लोगों को पवित्र करने वाले हैं।"
-        "mr" -> "अर्थात्: सर्व शुभ इच्छा पूर्ण करणाऱ्या कल्पवृक्षासारख्या, करुणा व कृपेचे अथांग सागर असलेल्या आणि पतित जीवांना पावन करणाऱ्या वैष्णव भक्तांना मी वारंवार नमस्कार करतो।"
-        else -> "Shlok Meaning: Repeated obeisances unto the Vaiṣṇavas, who are like wish-fulfilling trees and oceans of mercy, and who purify the fallen souls."
-    }
+    val shloka = stringResource(R.string.vaishnava_pranam_shlok, currentLanguage)
+    val shlokaMeaning = stringResource(R.string.vaishnava_pranam_meaning, currentLanguage)
 
     val buttonText = stringResource(R.string.hari_bol, currentLanguage)
     val titleText = stringResource(R.string.thank_you, currentLanguage)

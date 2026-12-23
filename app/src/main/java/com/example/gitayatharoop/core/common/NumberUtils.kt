@@ -22,7 +22,7 @@ object NumberUtils {
      * Also handles ranges like "8-12" -> "८-१२".
      */
     fun format(text: String, lang: String): String {
-        if (lang == "en") {
+        if (lang == AppLanguage.ENGLISH.code) {
             // Ensure any Devanagari digits are converted back to English if in English mode
             return text.map { char -> devanagariToEnglish[char] ?: char }.joinToString("")
         }

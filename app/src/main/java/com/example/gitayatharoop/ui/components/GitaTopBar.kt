@@ -15,6 +15,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.gitayatharoop.core.common.AppLanguage
 import com.example.gitayatharoop.core.common.stringResource
 import com.example.gitayatharoop.core.common.format
 import com.example.gitayatharoop.core.common.rememberAppHaptics
@@ -118,7 +119,7 @@ fun GitaTopBar(
                     ) {
                         Icon(
                             imageVector = if (isDarkTheme) Icons.Default.LightMode else Icons.Default.Nightlight,
-                            contentDescription = "Toggle Theme",
+                            contentDescription = stringResource(R.string.toggle_theme, currentLanguage),
                             tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(22.dp)
                         )
@@ -126,33 +127,10 @@ fun GitaTopBar(
                 }
 
                 if (showLanguage) {
-                    Surface(
-                        onClick = {
-                            haptics.performClick()
-                            val nextLang = when (currentLanguage) {
-                                "hi" -> "mr"
-                                "mr" -> "en"
-                                else -> "hi"
-                            }
-                            onLanguageChange(nextLang)
-                        },
-                        shape = RoundedCornerShape(12.dp),
-                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.1f),
-                        modifier = Modifier.size(52.dp, 40.dp)
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Text(
-                                text = when (currentLanguage) {
-                                    "hi" -> "हिं"
-                                    "mr" -> "म"
-                                    else -> "EN"
-                                },
-                                fontSize = 14.sp,
-                                color = MaterialTheme.colorScheme.primary,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                    }
+                    LanguageCycleButton(
+                        currentLanguage = currentLanguage,
+                        onLanguageChange = onLanguageChange
+                    )
                     Spacer(modifier = Modifier.width(4.dp))
                 }
 
@@ -221,6 +199,34 @@ fun GitaTopBar(
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+fun LanguageCycleButton(
+    currentLanguage: String,
+    onLanguageChange: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val haptics = rememberAppHaptics()
+    val current = AppLanguage.fromCode(currentLanguage)
+    Surface(
+        onClick = {
+            haptics.performClick()
+            onLanguageChange(current.next().code)
+        },
+        shape = RoundedCornerShape(12.dp),
+        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.1f),
+        modifier = modifier.size(52.dp, 40.dp)
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Text(
+                text = current.shortBadge,
+                fontSize = 14.sp,
+                color = MaterialTheme.colorScheme.primary,
+                fontWeight = FontWeight.Bold
+            )
         }
     }
 }

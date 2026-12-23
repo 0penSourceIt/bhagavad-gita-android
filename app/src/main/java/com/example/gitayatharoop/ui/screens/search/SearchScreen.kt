@@ -42,7 +42,7 @@ fun SearchScreen(
     selectedLanguage: AppLanguage,
     selectedContentTypes: Set<DisplayContentType>,
     bookmarks: Set<String> = emptySet(),
-    currentLanguage: String = "en",
+    currentLanguage: String = AppLanguage.ENGLISH.code,
     isDarkTheme: Boolean = false,
     onQueryChange: (String) -> Unit,
     onLanguageChange: (AppLanguage) -> Unit,
@@ -260,7 +260,7 @@ fun SearchMatchItem(
                             )
                         }
                         val contentFontFamily = if (type == DisplayContentType.SHLOK) {
-                            if (langCode == "en" && !content.any { it in '\u0900'..'\u097F' }) {
+                            if (langCode == AppLanguage.ENGLISH.code && !content.any { it in '\u0900'..'\u097F' }) {
                                 com.example.gitayatharoop.ui.theme.NotoSerifFontFamily
                             } else {
                                 com.example.gitayatharoop.ui.theme.NotoSerifDevanagariFontFamily

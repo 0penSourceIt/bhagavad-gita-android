@@ -23,8 +23,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.gitayatharoop.ui.theme.AppPalette
+import com.example.gitayatharoop.R
+import com.example.gitayatharoop.core.common.AppLanguage
 import com.example.gitayatharoop.core.common.rememberAppHaptics
+import com.example.gitayatharoop.core.common.stringResource
+import com.example.gitayatharoop.ui.theme.AppPalette
 
 /**
  * Polished, non-blocking coach-mark tutorial for top-bar key controls.
@@ -85,11 +88,7 @@ fun TopBarTutorialOverlay(
                     isActive = currentStep == 3,
                     pulseScale = pulseScale,
                     icon = Icons.Default.LightMode,
-                    label = when (currentLanguage) {
-                        "hi" -> "थीम"
-                        "mr" -> "थीम"
-                        else -> "Theme"
-                    }
+                    label = stringResource(R.string.theme_label, currentLanguage)
                 )
 
                 Spacer(modifier = Modifier.width(8.dp))
@@ -98,16 +97,8 @@ fun TopBarTutorialOverlay(
                 SpotlightTargetRing(
                     isActive = currentStep == 2,
                     pulseScale = pulseScale,
-                    textLabel = when (currentLanguage) {
-                        "hi" -> "हिं"
-                        "mr" -> "म"
-                        else -> "EN"
-                    },
-                    label = when (currentLanguage) {
-                        "hi" -> "भाषा"
-                        "mr" -> "भाषा"
-                        else -> "Language"
-                    }
+                    textLabel = AppLanguage.fromCode(currentLanguage).shortBadge,
+                    label = stringResource(R.string.language_label, currentLanguage)
                 )
 
                 Spacer(modifier = Modifier.width(8.dp))
@@ -117,11 +108,7 @@ fun TopBarTutorialOverlay(
                     isActive = currentStep == 1,
                     pulseScale = pulseScale,
                     icon = Icons.Default.GridView,
-                    label = when (currentLanguage) {
-                        "hi" -> "ग्रिड / सूची"
-                        "mr" -> "ग्रिड / यादी"
-                        else -> "List / Grid"
-                    }
+                    label = stringResource(R.string.list_grid_label, currentLanguage)
                 )
             }
         }
@@ -145,39 +132,15 @@ fun TopBarTutorialOverlay(
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     val stepTitle = when (currentStep) {
-                        1 -> when (currentLanguage) {
-                            "hi" -> "1/3: लेआउट बदलें (List / Grid)"
-                            "mr" -> "1/3: लेआउट बदला (List / Grid)"
-                            else -> "1/3: List / Grid Layout"
-                        }
-                        2 -> when (currentLanguage) {
-                            "hi" -> "2/3: भाषा बदलें (Language)"
-                            "mr" -> "2/3: भाषा निवडा (Language)"
-                            else -> "2/3: Change Language"
-                        }
-                        else -> when (currentLanguage) {
-                            "hi" -> "3/3: रीडिंग थीम (Theme)"
-                            "mr" -> "3/3: रीडिंग थीम (Theme)"
-                            else -> "3/3: Light / Dark Theme"
-                        }
+                        1 -> stringResource(R.string.tutorial_step1_title, currentLanguage)
+                        2 -> stringResource(R.string.tutorial_step2_title, currentLanguage)
+                        else -> stringResource(R.string.tutorial_step3_title, currentLanguage)
                     }
 
                     val stepDesc = when (currentStep) {
-                        1 -> when (currentLanguage) {
-                            "hi" -> "अध्यायों को ग्रिड या सूची के रूप में देखने के लिए इस बटन पर टैप करें।"
-                            "mr" -> "अध्याय ग्रिड किंवा यादी स्वरूपात पाहण्यासाठी येथे टॅप करा."
-                            else -> "Tap this button to toggle chapter display between Grid and List view."
-                        }
-                        2 -> when (currentLanguage) {
-                            "hi" -> "हिन्दी, मराठी और अंग्रेजी भाषाओं के बीच तुरंत स्विच करें।"
-                            "mr" -> "मराठी, हिंदी आणि इंग्रजी भाषांमध्ये त्वरित बदला."
-                            else -> "Tap to instantly switch reading language between Hindi, Marathi & English."
-                        }
-                        else -> when (currentLanguage) {
-                            "hi" -> "दिन और रात में पढ़ने के लिए लाइट या डार्क मोड बदलें।"
-                            "mr" -> "दिवसा आणि रात्री वाचण्यासाठी लाइट किंवा डार्क मोड बदला."
-                            else -> "Tap to toggle between Light Mode and Dark Mode for comfortable reading."
-                        }
+                        1 -> stringResource(R.string.tutorial_step1_desc, currentLanguage)
+                        2 -> stringResource(R.string.tutorial_step2_desc, currentLanguage)
+                        else -> stringResource(R.string.tutorial_step3_desc, currentLanguage)
                     }
 
                     Text(
@@ -210,11 +173,7 @@ fun TopBarTutorialOverlay(
                             }
                         ) {
                             Text(
-                                text = when (currentLanguage) {
-                                    "hi" -> "छोड़ें"
-                                    "mr" -> "वगळा"
-                                    else -> "Skip"
-                                },
+                                text = stringResource(R.string.tutorial_skip, currentLanguage),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
@@ -232,19 +191,10 @@ fun TopBarTutorialOverlay(
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(
-                                    text = if (currentStep < 3) {
-                                        when (currentLanguage) {
-                                            "hi" -> "आगे"
-                                            "mr" -> "पुढे"
-                                            else -> "Next"
-                                        }
-                                    } else {
-                                        when (currentLanguage) {
-                                            "hi" -> "समझ गया"
-                                            "mr" -> "समजले"
-                                            else -> "Got It"
-                                        }
-                                    },
+                                    text = stringResource(
+                                        if (currentStep < 3) R.string.tutorial_next else R.string.tutorial_got_it,
+                                        currentLanguage
+                                    ),
                                     fontWeight = FontWeight.Bold
                                 )
                                 Spacer(modifier = Modifier.width(4.dp))

@@ -29,6 +29,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.gitayatharoop.core.common.AppLanguage
 import com.example.gitayatharoop.core.common.format
 import com.example.gitayatharoop.domain.model.Verse
 import com.example.gitayatharoop.domain.model.Chapter
@@ -91,7 +92,7 @@ fun ChapterDetailScreen(
                 CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
             }
         } else {
-            val primaryTitle = if (currentLanguage == "en") chapter.transliteration ?: "" else chapter.sanskritName
+            val primaryTitle = if (currentLanguage == AppLanguage.ENGLISH.code) chapter.transliteration ?: "" else chapter.sanskritName
 
             Column(
                 modifier = Modifier
@@ -271,7 +272,7 @@ fun ChapterVerseListCard(verse: Verse, isBookmarked: Boolean, currentLanguage: S
     val haptics = rememberAppHaptics()
     
     // Fallback: If current language is English but transliteration is missing, show Sanskrit
-    val displayText = if (currentLanguage == "en" && !verse.transliteration.isNullOrBlank()) {
+    val displayText = if (currentLanguage == AppLanguage.ENGLISH.code && !verse.transliteration.isNullOrBlank()) {
         verse.transliteration
     } else {
         verse.sanskrit

@@ -10,6 +10,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.gitayatharoop.core.common.AppLanguage
 import com.example.gitayatharoop.core.common.NumberUtils
 import com.example.gitayatharoop.core.common.format
 import com.example.gitayatharoop.core.common.formatNumbers
@@ -61,7 +62,7 @@ fun ShlokText(
         val finalLineHeight = lineHeight ?: (finalFontSize * 1.4f)
 
         val hasDevanagari = displayText.any { it in '\u0900'..'\u097F' }
-        val shlokFontFamily = if (hasDevanagari || lang != "en") {
+        val shlokFontFamily = if (hasDevanagari || lang != AppLanguage.ENGLISH.code) {
             com.example.gitayatharoop.ui.theme.NotoSerifDevanagariFontFamily
         } else {
             com.example.gitayatharoop.ui.theme.NotoSerifFontFamily
