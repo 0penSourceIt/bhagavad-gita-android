@@ -1,7 +1,13 @@
 package com.example.gitayatharoop.ui.viewmodel
 
+import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.gitayatharoop.core.common.AppThemeMode
+import com.example.gitayatharoop.core.common.CustomFontInfo
+import com.example.gitayatharoop.core.common.CustomFontSlot
+import com.example.gitayatharoop.core.common.DevanagariFontOption
+import com.example.gitayatharoop.core.common.EnglishFontOption
 import com.example.gitayatharoop.core.common.LanguageManager
 import com.example.gitayatharoop.data.local.entities.BookmarkEntity
 import com.example.gitayatharoop.data.local.entities.NoteEntity
@@ -64,9 +70,16 @@ class GitaViewModel @Inject constructor(
     private val _gridColumns = MutableStateFlow(2)
     val gridColumns: StateFlow<Int> = _gridColumns.asStateFlow()
 
-    // Current Language state for UI
+    // Current Language & Appearance state for UI
     val currentLanguage = languageManager.currentLanguage
+    val themeMode = languageManager.themeMode
     val isDarkTheme = languageManager.isDarkTheme
+    val dynamicColor = languageManager.dynamicColor
+    val devanagariFont = languageManager.devanagariFont
+    val englishFont = languageManager.englishFont
+    val customDevFontInfo = languageManager.customDevFontInfo
+    val customEnFontInfo = languageManager.customEnFontInfo
+    val boldShlok = languageManager.boldShlok
     val baseFontSize = languageManager.baseFontSize
 
     fun toggleChapterViewMode() {
@@ -84,6 +97,34 @@ class GitaViewModel @Inject constructor(
 
     fun toggleTheme() {
         languageManager.setThemePreference(!isDarkTheme.value)
+    }
+
+    fun setThemeMode(mode: AppThemeMode) {
+        languageManager.setThemeMode(mode)
+    }
+
+    fun setDynamicColor(enabled: Boolean) {
+        languageManager.setDynamicColorEnabled(enabled)
+    }
+
+    fun setDevanagariFont(option: DevanagariFontOption) {
+        languageManager.setDevanagariFont(option)
+    }
+
+    fun setEnglishFont(option: EnglishFontOption) {
+        languageManager.setEnglishFont(option)
+    }
+
+    fun setBoldShlok(enabled: Boolean) {
+        languageManager.setBoldShlokEnabled(enabled)
+    }
+
+    fun importCustomFont(uri: Uri, slot: CustomFontSlot): Result<CustomFontInfo> {
+        return languageManager.importCustomFont(uri, slot)
+    }
+
+    fun clearCustomFont(slot: CustomFontSlot) {
+        languageManager.clearCustomFont(slot)
     }
 
     fun setLanguage(lang: String) {

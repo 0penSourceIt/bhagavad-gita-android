@@ -3,81 +3,99 @@ package com.example.gitayatharoop.ui.theme
 import androidx.compose.ui.graphics.Color
 
 /**
- * Raw Palette - The Single Source of Truth for all color literals.
- * These are descriptive of the color itself, not its role in the UI.
+ * Raw Palette - Single Source of Truth for all color literals.
+ * Curated for serene, WCAG-friendly long-form scripture reading.
  */
 object AppPalette {
-    // Brand & Sacred Colors
-    val Saffron = Color(0xFFD97706)
-    val SaffronDark = Color(0xFFC26A00)
-    val SaffronWarm = Color(0xFFE88024)
-    val GoldAccent = Color(0xFFF0A929)
-    val GoldVibrant = Color(0xFFF6B73C)
-    
-    // Light Theme Neutrals
-    val WhiteSacred = Color(0xFFFAF7F1)
-    val WhiteSurface = Color(0xFFFFFDF8)
+    // Brand & Sacred Accents (refined terracotta-saffron + muted antique gold)
+    val Saffron = Color(0xFFB3541E)       // Primary in Light (WCAG AA+ on ivory)
+    val SaffronDark = Color(0xFF8F3F14)   // Deep accent in Light
+    val SaffronWarm = Color(0xFFE5A158)   // Primary in Dark / AMOLED
+    val GoldAccent = Color(0xFFC58A2B)    // Muted sacred gold
+    val GoldVibrant = Color(0xFFE5B454)
+
+    // Light Theme Neutrals (Warm Sacred Ivory)
+    val WhiteSacred = Color(0xFFFAF6EF)
+    val WhiteSurface = Color(0xFFFFFDF9)
     val WhitePure = Color(0xFFFFFFFF)
-    val CreamTranslation = Color(0xFFFFF9EF)
-    val BeigeBorder = Color(0xFFE8DCC6)
-    val BeigeBorderDark = Color(0xFFF1DFC1)
-    
-    // Dark Theme Neutrals
-    val DeepBlack = Color(0xFF0F0F0F)
-    val DarkGraySurface = Color(0xFF151515)
-    val DarkGrayElevated = Color(0xFF1C1C1C)
-    val DarkGrayReader = Color(0xFF181818)
-    val DarkGrayButton = Color(0xFF222222)
-    
+    val CreamTranslation = Color(0xFFF4EDE0)
+    val BeigeBorder = Color(0xFFE6DACA)
+    val BeigeBorderDark = Color(0xFFDCCBB4)
+    val NavContainerLight = Color(0xFFFFFBF4)
+
+    // Sepia Theme Neutrals (Warm Book Paper)
+    val SepiaBackground = Color(0xFFF3E9D2)
+    val SepiaSurface = Color(0xFFFAF2E1)
+    val SepiaElevated = Color(0xFFEBE0C6)
+    val SepiaBorder = Color(0xFFD5C4A1)
+    val SepiaInk = Color(0xFF2B2118)
+    val SepiaSecondary = Color(0xFF5E4E3E)
+    val SepiaAccent = Color(0xFF9C4A1A)
+
+    // Dark Theme Neutrals (Warm Charcoal — elevated depth without harshness)
+    val DeepBlack = Color(0xFF141210)
+    val DarkGraySurface = Color(0xFF1C1916)
+    val DarkGrayElevated = Color(0xFF25211D)
+    val DarkGrayReader = Color(0xFF191613)
+    val DarkGrayButton = Color(0xFF2B2621)
+    val NavContainerDark = Color(0xFF26221E)
+
+    // AMOLED Pure Black Neutrals
+    val AmoledBlack = Color(0xFF000000)
+    val AmoledSurface = Color(0xFF0F0E0D)
+    val AmoledElevated = Color(0xFF1A1816)
+
     // Borders
-    val BrownBorder = Color(0xFF2C241B)
-    val BronzeBorder = Color(0xFF40311C)
-    val CharcoalBorder = Color(0xFF382E24)
-    val DividerDark = Color(0xFF3A3125)
+    val BrownBorder = Color(0xFF2E2720)
+    val BronzeBorder = Color(0xFF3E3328)
+    val CharcoalBorder = Color(0xFF342D26)
+    val DividerDark = Color(0xFF2E2822)
 
-    // Text - Light
-    val TextPrimaryLight = Color(0xFF222222)
-    val TextSecondaryLight = Color(0xFF5F5F5F)
-    val TextMutedLight = Color(0xFF777777)
-    
-    // Text - Dark
-    val TextPrimaryDark = Color(0xFFF3F3F3)
-    val TextSecondaryDark = Color(0xFFB8B8B8)
-    val TextMutedDark = Color(0xFF8A8A8A)
+    // Text - Light (Deep Warm Espresso Ink — WCAG AAA readability)
+    val TextPrimaryLight = Color(0xFF1F1A14)
+    val TextSecondaryLight = Color(0xFF594E43)
+    val TextMutedLight = Color(0xFF7B6F63)
 
-    // Functional & Hardcoded specifics
-    val SacredGreen = Color(0xFF10B981)
-    val IncompleteRed = Color(0xFFFF3131)
-    val ChapterCircleBrown = Color(0xFF3E2723)
-    val NavContainerLight = Color(0xFF1D1B20) // For inverted BottomNav in Light mode
-    
+    // Text - Dark (Soft Warm Cream — zero glare)
+    val TextPrimaryDark = Color(0xFFF3ECE1)
+    val TextSecondaryDark = Color(0xFFBFB4A4)
+    val TextMutedDark = Color(0xFF8C8275)
+
+    // Functional
+    val SacredGreen = Color(0xFF2E7D5B)
+    val IncompleteRed = Color(0xFFC2413B) // Soft muted crimson (no harsh neon)
+    val ChapterCircleBrown = Color(0xFF3E2C1F)
+
     // System/Standard
     val Black = Color(0xFF000000)
     val White = Color(0xFFFFFFFF)
-    val Gray = Color(0xFF808080)
+    val Gray = Color(0xFF8A8076)
     val Transparent = Color(0x00000000)
 
-    /**
-     * Categorical palette for the 18 chapters.
-     */
+    // 4 Serene Yoga Category Accents (replaces jarring 18 rainbow colors)
+    private val YogaKarma = Color(0xFFB3541E)   // Terracotta Saffron (Ch 1–3, 5)
+    private val YogaJnana = Color(0xFF3F5E78)   // Slate Indigo (Ch 4, 13–15)
+    private val YogaDhyana = Color(0xFF4F6F52)  // Sacred Sage (Ch 6, 8, 16–17)
+    private val YogaBhakti = Color(0xFF8E5A2B)  // Antique Bronze-Gold (Ch 7, 9–12, 18)
+
     val ChapterCategorical = listOf(
-        Color(0xFFD68A1F), // saffron
-        Color(0xFF4E63C9), // indigo
-        Color(0xFF557A3E), // olive green
-        Color(0xFF6B4FA3), // royal purple
-        Color(0xFFA5642A), // burnt orange
-        Color(0xFF4D7C7A), // teal
-        Color(0xFF8E4B88), // magenta
-        Color(0xFFB37A24), // ochre
-        Color(0xFF3D6AA8), // cerulean
-        Color(0xFF8D5B36), // sienna
-        Color(0xFF6A7F2A), // lime-olive
-        Color(0xFFB06A32), // copper
-        Color(0xFF6070A8), // slate-blue
-        Color(0xFFC17324), // amber
-        Color(0xFFE03E8A), // rose
-        Color(0xFFD4C71E), // citron
-        Color(0xFFB85A1F), // rust
-        Color(0xFFD68A1F)  // saffron repeat
+        YogaKarma,  // 1
+        YogaJnana,  // 2
+        YogaKarma,  // 3
+        YogaJnana,  // 4
+        YogaKarma,  // 5
+        YogaDhyana, // 6
+        YogaBhakti, // 7
+        YogaDhyana, // 8
+        YogaBhakti, // 9
+        YogaBhakti, // 10
+        YogaBhakti, // 11
+        YogaBhakti, // 12
+        YogaJnana,  // 13
+        YogaJnana,  // 14
+        YogaJnana,  // 15
+        YogaDhyana, // 16
+        YogaDhyana, // 17
+        YogaBhakti  // 18
     )
 }

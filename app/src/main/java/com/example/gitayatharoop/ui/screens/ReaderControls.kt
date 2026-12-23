@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -37,6 +39,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -49,8 +53,12 @@ import com.example.gitayatharoop.core.common.format
 import com.example.gitayatharoop.core.common.rememberAppHaptics
 import com.example.gitayatharoop.core.common.stringResource
 import com.example.gitayatharoop.domain.model.Verse
+import com.example.gitayatharoop.ui.components.FontSettingsSection
+import com.example.gitayatharoop.ui.components.ThemeModePicker
 import com.example.gitayatharoop.ui.theme.AppColors
 import com.example.gitayatharoop.ui.theme.AppPalette
+import com.example.gitayatharoop.ui.theme.PillShape
+import com.example.gitayatharoop.ui.viewmodel.GitaViewModel
 
 @Composable
 fun ReaderBottomBar(
@@ -138,6 +146,7 @@ fun CircularNavButton(icon: ImageVector, onClick: () -> Unit) {
 
 @Composable
 fun AppearanceSheetContent(
+    viewModel: GitaViewModel,
     fontSize: Float,
     onFontSizeChange: (Float) -> Unit,
     selectedLanguage: String,
@@ -146,9 +155,11 @@ fun AppearanceSheetContent(
     val colors = AppColors.current
     val headingColor = colors.synonymHeading
     val haptics = rememberAppHaptics()
+    val themeMode by viewModel.themeMode.collectAsState()
 
     Column(
         modifier = Modifier
+            .verticalScroll(rememberScrollState())
             .padding(24.dp)
             .fillMaxWidth()
     ) {
@@ -159,10 +170,10 @@ fun AppearanceSheetContent(
             color = colors.speakerText
         )
 
-        Spacer(modifier = Modifier.height(24.dp))
+        Spacer(modifier = Modifier.height(20.dp))
 
         Text(stringResource(R.string.font_size, selectedLanguage), style = MaterialTheme.typography.labelSmall, color = headingColor)
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(12.dp))
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.Center,
@@ -172,7 +183,7 @@ fun AppearanceSheetContent(
                 onClick = { haptics.performClick(); if (fontSize > 8f) onFontSizeChange(fontSize - 2f) },
                 modifier = Modifier.background(colors.readerButtonSurface, CircleShape)
             ) {
-                Icon(Icons.Default.Remove, null, tint = colors.speakerText)
+                Icon(Icons.Default.Remove, null, tint = MaterialTheme.colorScheme.onSurface)
             }
 
             Text(
@@ -180,21 +191,21 @@ fun AppearanceSheetContent(
                 modifier = Modifier.padding(horizontal = 32.dp),
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold,
-                color = colors.speakerText
+                color = MaterialTheme.colorScheme.onSurface
             )
 
             IconButton(
                 onClick = { haptics.performClick(); if (fontSize < 40f) onFontSizeChange(fontSize + 2f) },
                 modifier = Modifier.background(colors.readerButtonSurface, CircleShape)
             ) {
-                Icon(Icons.Default.Add, null, tint = colors.speakerText)
+                Icon(Icons.Default.Add, null, tint = MaterialTheme.colorScheme.onSurface)
             }
         }
 
-        Spacer(modifier = Modifier.height(32.dp))
+        Spacer(modifier = Modifier.height(24.dp))
 
         Text(stringResource(R.string.language, selectedLanguage), style = MaterialTheme.typography.labelSmall, color = headingColor)
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(12.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             AppLanguage.entries.reversed().forEach { language ->
                 LanguageButton(
@@ -206,24 +217,47 @@ fun AppearanceSheetContent(
             }
         }
 
-        Spacer(modifier = Modifier.height(48.dp))
+        Spacer(modifier = Modifier.height(24.dp))
+
+        Text(stringResource(R.string.reading_theme, selectedLanguage), style = MaterialTheme.typography.labelSmall, color = headingColor)
+        Spacer(modifier = Modifier.height(12.dp))
+        ThemeModePicker(
+            selectedMode = themeMode,
+            currentLanguage = selectedLanguage,
+            onModeSelect = { viewModel.setThemeMode(it) }
+        )
+
+        Spacer(modifier = Modifier.height(24.dp))
+
+        Text(stringResource(R.string.fonts_section_title, selectedLanguage), style = MaterialTheme.typography.labelSmall, color = headingColor)
+        Spacer(modifier = Modifier.height(12.dp))
+        FontSettingsSection(
+            viewModel = viewModel,
+            currentLanguage = selectedLanguage
+        )
+
+        Spacer(modifier = Modifier.height(36.dp))
     }
 }
 
 @Composable
 fun LanguageButton(modifier: Modifier = Modifier, label: String, isSelected: Boolean, onClick: () -> Unit) {
-    val colors = AppColors.current
-    val accentColor = colors.synonymHeading
     val haptics = rememberAppHaptics()
 
     Surface(
         modifier = modifier,
         onClick = { haptics.performClick(); onClick() },
-        shape = RoundedCornerShape(12.dp),
-        color = if (isSelected) accentColor else colors.readerButtonSurface,
+        shape = PillShape,
+        color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
+        border = if (isSelected) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))
     ) {
         Box(modifier = Modifier.padding(12.dp), contentAlignment = Alignment.Center) {
-            Text(label, color = if (isSelected) AppPalette.White else AppPalette.Gray, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+            Text(
+                text = label,
+                color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                fontWeight = FontWeight.Bold,
+                fontSize = 12.sp
+            )
         }
     }
 }

@@ -20,11 +20,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.example.gitayatharoop.core.common.CustomFontManager
 import com.example.gitayatharoop.core.common.stringResource
 import com.example.gitayatharoop.data.local.DataLoadState
 import com.example.gitayatharoop.data.local.JsonDataLoader
 import com.example.gitayatharoop.ui.navigation.NavGraph
+import com.example.gitayatharoop.ui.theme.FontConfig
 import com.example.gitayatharoop.ui.theme.GITAYatharoopTheme
+import com.example.gitayatharoop.ui.theme.resolveDevanagariFontFamily
+import com.example.gitayatharoop.ui.theme.resolveEnglishFontFamily
 import com.example.gitayatharoop.ui.viewmodel.GitaViewModel
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
@@ -40,10 +44,29 @@ class MainActivity : ComponentActivity() {
         
         setContent {
             val viewModel: GitaViewModel = hiltViewModel()
+            val themeMode by viewModel.themeMode.collectAsState()
             val isDarkTheme by viewModel.isDarkTheme.collectAsState()
+            val dynamicColor by viewModel.dynamicColor.collectAsState()
+            val devanagariFontOpt by viewModel.devanagariFont.collectAsState()
+            val englishFontOpt by viewModel.englishFont.collectAsState()
+            val customDevInfo by viewModel.customDevFontInfo.collectAsState()
+            val customEnInfo by viewModel.customEnFontInfo.collectAsState()
+            val boldShlok by viewModel.boldShlok.collectAsState()
             val currentLanguage by viewModel.currentLanguage.collectAsState()
             val dataLoadState by jsonDataLoader.loadState.collectAsState()
             var loadRetryTrigger by remember { mutableIntStateOf(0) }
+
+            val fontConfig = remember(devanagariFontOpt, englishFontOpt, customDevInfo, customEnInfo, boldShlok) {
+                val customDev = CustomFontManager.loadFontFamily(customDevInfo?.path)
+                val customEn = CustomFontManager.loadFontFamily(customEnInfo?.path)
+                FontConfig(
+                    devanagariFont = resolveDevanagariFontFamily(devanagariFontOpt, customDev),
+                    englishFont = resolveEnglishFontFamily(englishFontOpt, customEn),
+                    devanagariOption = devanagariFontOpt,
+                    englishOption = englishFontOpt,
+                    boldShlok = boldShlok
+                )
+            }
 
             // Update status bar and navigation bar icons based on theme
             LaunchedEffect(isDarkTheme) {
@@ -59,7 +82,11 @@ class MainActivity : ComponentActivity() {
                 )
             }
 
-            GITAYatharoopTheme(darkTheme = isDarkTheme) {
+            GITAYatharoopTheme(
+                themeMode = themeMode,
+                dynamicColor = dynamicColor,
+                fontConfig = fontConfig
+            ) {
                 LaunchedEffect(loadRetryTrigger) {
                     jsonDataLoader.loadInitialData()
                 }

@@ -2,6 +2,7 @@ package com.example.gitayatharoop.core.common
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.net.Uri
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -14,12 +15,33 @@ class LanguageManager @Inject constructor(
     @ApplicationContext private val context: Context
 ) {
     private val prefs: SharedPreferences = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
-    
+
     private val _currentLanguage = MutableStateFlow(getSelectedLanguage())
     val currentLanguage: StateFlow<String> = _currentLanguage.asStateFlow()
 
-    private val _isDarkTheme = MutableStateFlow(getThemePreference())
+    private val _themeMode = MutableStateFlow(getThemeMode())
+    val themeMode: StateFlow<AppThemeMode> = _themeMode.asStateFlow()
+
+    private val _isDarkTheme = MutableStateFlow(_themeMode.value.isDark)
     val isDarkTheme: StateFlow<Boolean> = _isDarkTheme.asStateFlow()
+
+    private val _dynamicColor = MutableStateFlow(isDynamicColorEnabled())
+    val dynamicColor: StateFlow<Boolean> = _dynamicColor.asStateFlow()
+
+    private val _devanagariFont = MutableStateFlow(getDevanagariFont())
+    val devanagariFont: StateFlow<DevanagariFontOption> = _devanagariFont.asStateFlow()
+
+    private val _englishFont = MutableStateFlow(getEnglishFont())
+    val englishFont: StateFlow<EnglishFontOption> = _englishFont.asStateFlow()
+
+    private val _customDevFontInfo = MutableStateFlow(getCustomFontInfo(CustomFontSlot.DEVANAGARI))
+    val customDevFontInfo: StateFlow<CustomFontInfo?> = _customDevFontInfo.asStateFlow()
+
+    private val _customEnFontInfo = MutableStateFlow(getCustomFontInfo(CustomFontSlot.ENGLISH))
+    val customEnFontInfo: StateFlow<CustomFontInfo?> = _customEnFontInfo.asStateFlow()
+
+    private val _boldShlok = MutableStateFlow(isBoldShlokEnabled())
+    val boldShlok: StateFlow<Boolean> = _boldShlok.asStateFlow()
 
     private val _baseFontSize = MutableStateFlow(getFontSize())
     val baseFontSize: StateFlow<Float> = _baseFontSize.asStateFlow()
@@ -33,13 +55,104 @@ class LanguageManager @Inject constructor(
         _currentLanguage.value = lang
     }
 
-    fun getThemePreference(): Boolean {
-        return prefs.getBoolean("is_dark_theme", false)
-    }
+    fun getThemePreference(): Boolean = getThemeMode().isDark
 
     fun setThemePreference(isDark: Boolean) {
-        prefs.edit().putBoolean("is_dark_theme", isDark).apply()
-        _isDarkTheme.value = isDark
+        setThemeMode(if (isDark) AppThemeMode.DARK else AppThemeMode.LIGHT)
+    }
+
+    fun getThemeMode(): AppThemeMode {
+        val legacyDark = prefs.getBoolean("is_dark_theme", false)
+        return AppThemeMode.fromCode(prefs.getString("theme_mode", null), legacyDark)
+    }
+
+    fun setThemeMode(mode: AppThemeMode) {
+        prefs.edit()
+            .putString("theme_mode", mode.code)
+            .putBoolean("is_dark_theme", mode.isDark)
+            .apply()
+        _themeMode.value = mode
+        _isDarkTheme.value = mode.isDark
+    }
+
+    fun isDynamicColorEnabled(): Boolean = prefs.getBoolean("dynamic_color", false)
+
+    fun setDynamicColorEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean("dynamic_color", enabled).apply()
+        _dynamicColor.value = enabled
+    }
+
+    fun getDevanagariFont(): DevanagariFontOption =
+        DevanagariFontOption.fromCode(prefs.getString("devanagari_font", null))
+
+    fun setDevanagariFont(option: DevanagariFontOption) {
+        prefs.edit().putString("devanagari_font", option.code).apply()
+        _devanagariFont.value = option
+    }
+
+    fun getEnglishFont(): EnglishFontOption =
+        EnglishFontOption.fromCode(prefs.getString("english_font", null))
+
+    fun setEnglishFont(option: EnglishFontOption) {
+        prefs.edit().putString("english_font", option.code).apply()
+        _englishFont.value = option
+    }
+
+    fun isBoldShlokEnabled(): Boolean = prefs.getBoolean("bold_shlok", true)
+
+    fun setBoldShlokEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean("bold_shlok", enabled).apply()
+        _boldShlok.value = enabled
+    }
+
+    fun getCustomFontInfo(slot: CustomFontSlot): CustomFontInfo? {
+        val path = prefs.getString("custom_font_path_${slot.key}", null) ?: return null
+        val name = prefs.getString("custom_font_name_${slot.key}", null) ?: return null
+        if (CustomFontManager.loadFontFamily(path) == null) return null
+        return CustomFontInfo(path = path, displayName = name)
+    }
+
+    fun importCustomFont(uri: Uri, slot: CustomFontSlot): Result<CustomFontInfo> {
+        val result = CustomFontManager.importFont(context, uri, slot)
+        result.onSuccess { info ->
+            prefs.edit()
+                .putString("custom_font_path_${slot.key}", info.path)
+                .putString("custom_font_name_${slot.key}", info.displayName)
+                .apply()
+            when (slot) {
+                CustomFontSlot.DEVANAGARI -> {
+                    _customDevFontInfo.value = info
+                    setDevanagariFont(DevanagariFontOption.CUSTOM)
+                }
+                CustomFontSlot.ENGLISH -> {
+                    _customEnFontInfo.value = info
+                    setEnglishFont(EnglishFontOption.CUSTOM)
+                }
+            }
+        }
+        return result
+    }
+
+    fun clearCustomFont(slot: CustomFontSlot) {
+        CustomFontManager.clearCustomFont(context, slot)
+        prefs.edit()
+            .remove("custom_font_path_${slot.key}")
+            .remove("custom_font_name_${slot.key}")
+            .apply()
+        when (slot) {
+            CustomFontSlot.DEVANAGARI -> {
+                _customDevFontInfo.value = null
+                if (_devanagariFont.value == DevanagariFontOption.CUSTOM) {
+                    setDevanagariFont(DevanagariFontOption.NOTO_SANS)
+                }
+            }
+            CustomFontSlot.ENGLISH -> {
+                _customEnFontInfo.value = null
+                if (_englishFont.value == EnglishFontOption.CUSTOM) {
+                    setEnglishFont(EnglishFontOption.INTER)
+                }
+            }
+        }
     }
 
     fun getFontSize(): Float {

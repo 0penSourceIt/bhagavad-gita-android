@@ -1,0 +1,552 @@
+package com.example.gitayatharoop.ui.components
+
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.DarkMode
+import androidx.compose.material.icons.filled.DeleteOutline
+import androidx.compose.material.icons.filled.FormatBold
+import androidx.compose.material.icons.filled.LightMode
+import androidx.compose.material.icons.filled.MenuBook
+import androidx.compose.material.icons.filled.Nightlight
+import androidx.compose.material.icons.filled.UploadFile
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.example.gitayatharoop.R
+import com.example.gitayatharoop.core.common.AppThemeMode
+import com.example.gitayatharoop.core.common.CustomFontManager
+import com.example.gitayatharoop.core.common.CustomFontSlot
+import com.example.gitayatharoop.core.common.DevanagariFontOption
+import com.example.gitayatharoop.core.common.EnglishFontOption
+import com.example.gitayatharoop.core.common.rememberAppHaptics
+import com.example.gitayatharoop.core.common.stringResource
+import com.example.gitayatharoop.ui.theme.AppPalette
+import com.example.gitayatharoop.ui.theme.InterFontFamily
+import com.example.gitayatharoop.ui.theme.LiterataFontFamily
+import com.example.gitayatharoop.ui.theme.NotoSansDevanagariFontFamily
+import com.example.gitayatharoop.ui.theme.NotoSerifDevanagariFontFamily
+import com.example.gitayatharoop.ui.theme.NotoSerifFontFamily
+import com.example.gitayatharoop.ui.theme.PillShape
+import com.example.gitayatharoop.ui.viewmodel.GitaViewModel
+
+@Composable
+fun ThemeModePicker(
+    selectedMode: AppThemeMode,
+    currentLanguage: String,
+    onModeSelect: (AppThemeMode) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val options = listOf(
+        Triple(AppThemeMode.LIGHT, R.string.light_mode, Icons.Default.LightMode),
+        Triple(AppThemeMode.SEPIA, R.string.theme_sepia, Icons.Default.MenuBook),
+        Triple(AppThemeMode.DARK, R.string.theme_dark, Icons.Default.Nightlight),
+        Triple(AppThemeMode.AMOLED, R.string.theme_amoled, Icons.Default.DarkMode)
+    )
+    val swatches = mapOf(
+        AppThemeMode.LIGHT to AppPalette.WhiteSacred,
+        AppThemeMode.SEPIA to AppPalette.SepiaBackground,
+        AppThemeMode.DARK to AppPalette.DeepBlack,
+        AppThemeMode.AMOLED to AppPalette.AmoledBlack
+    )
+
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        options.forEach { (mode, labelRes, _) ->
+            val isSelected = selectedMode == mode
+            val bgColor by animateColorAsState(
+                targetValue = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
+                label = "themeBg"
+            )
+            val borderColor by animateColorAsState(
+                targetValue = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline.copy(alpha = 0.25f),
+                label = "themeBorder"
+            )
+            val haptics = rememberAppHaptics()
+
+            Surface(
+                onClick = {
+                    haptics.performClick()
+                    onModeSelect(mode)
+                },
+                modifier = Modifier.weight(1f),
+                shape = MaterialTheme.shapes.medium,
+                color = bgColor,
+                border = BorderStroke(if (isSelected) 1.5.dp else 1.dp, borderColor)
+            ) {
+                Column(
+                    modifier = Modifier.padding(vertical = 12.dp, horizontal = 4.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(22.dp)
+                            .clip(CircleShape)
+                            .background(swatches[mode] ?: Color.Gray)
+                    ) {
+                        Surface(
+                            modifier = Modifier.matchParentSize(),
+                            shape = CircleShape,
+                            color = Color.Transparent,
+                            border = BorderStroke(
+                                width = if (isSelected) 2.dp else 1.dp,
+                                color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline.copy(alpha = 0.6f)
+                            )
+                        ) {}
+                    }
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = stringResource(labelRes, currentLanguage),
+                        fontSize = 11.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                        color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun FontSettingsSection(
+    viewModel: GitaViewModel,
+    currentLanguage: String,
+    modifier: Modifier = Modifier
+) {
+    val devFont by viewModel.devanagariFont.collectAsState()
+    val enFont by viewModel.englishFont.collectAsState()
+    val customDevInfo by viewModel.customDevFontInfo.collectAsState()
+    val customEnInfo by viewModel.customEnFontInfo.collectAsState()
+    val boldShlok by viewModel.boldShlok.collectAsState()
+    val dynamicColor by viewModel.dynamicColor.collectAsState()
+
+    var devFeedback by remember { mutableStateOf<Pair<Boolean, String>?>(null) }
+    var enFeedback by remember { mutableStateOf<Pair<Boolean, String>?>(null) }
+
+    val loadedTemplate = stringResource(R.string.custom_font_loaded, currentLanguage, "%s")
+    val removedText = stringResource(R.string.custom_font_removed, currentLanguage)
+    val failedTemplate = stringResource(R.string.custom_font_failed, currentLanguage, "%s")
+
+    val devPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            val result = viewModel.importCustomFont(uri, CustomFontSlot.DEVANAGARI)
+            devFeedback = result.fold(
+                onSuccess = { true to loadedTemplate.replace("%s", it.displayName) },
+                onFailure = { false to failedTemplate.replace("%s", it.message ?: "invalid file") }
+            )
+        }
+    }
+
+    val enPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            val result = viewModel.importCustomFont(uri, CustomFontSlot.ENGLISH)
+            enFeedback = result.fold(
+                onSuccess = { true to loadedTemplate.replace("%s", it.displayName) },
+                onFailure = { false to failedTemplate.replace("%s", it.message ?: "invalid file") }
+            )
+        }
+    }
+
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        // Bold Shloks & Material You switches in one clean tonal card
+        Surface(
+            shape = MaterialTheme.shapes.medium,
+            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
+        ) {
+            Column {
+                SettingsToggleRow(
+                    icon = Icons.Default.FormatBold,
+                    title = stringResource(R.string.bold_shloks_title, currentLanguage),
+                    subtitle = stringResource(R.string.bold_shloks_desc, currentLanguage),
+                    checked = boldShlok,
+                    onCheckedChange = { viewModel.setBoldShlok(it) }
+                )
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    HorizontalDivider(
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                        color = MaterialTheme.colorScheme.outline.copy(alpha = 0.15f)
+                    )
+                    SettingsToggleRow(
+                        icon = Icons.Default.AutoAwesome,
+                        title = stringResource(R.string.dynamic_color_title, currentLanguage),
+                        subtitle = stringResource(R.string.dynamic_color_desc, currentLanguage),
+                        checked = dynamicColor,
+                        onCheckedChange = { viewModel.setDynamicColor(it) }
+                    )
+                }
+            }
+        }
+
+        // Devanagari Font Card
+        FontPickerCard(
+            title = stringResource(R.string.devanagari_font_label, currentLanguage),
+            previewText = stringResource(R.string.preview_devanagari, currentLanguage),
+            previewWeight = if (boldShlok) FontWeight.Bold else FontWeight.Medium,
+            options = buildList {
+                add(
+                    FontChipData(
+                        id = DevanagariFontOption.NOTO_SANS.code,
+                        label = stringResource(R.string.font_noto_sans, currentLanguage),
+                        tag = stringResource(R.string.font_sans_tag, currentLanguage),
+                        family = NotoSansDevanagariFontFamily,
+                        isSelected = devFont == DevanagariFontOption.NOTO_SANS
+                    )
+                )
+                add(
+                    FontChipData(
+                        id = DevanagariFontOption.NOTO_SERIF.code,
+                        label = stringResource(R.string.font_noto_serif, currentLanguage),
+                        tag = stringResource(R.string.font_serif_tag, currentLanguage),
+                        family = NotoSerifDevanagariFontFamily,
+                        isSelected = devFont == DevanagariFontOption.NOTO_SERIF
+                    )
+                )
+                customDevInfo?.let { info ->
+                    val customFamily = CustomFontManager.loadFontFamily(info.path) ?: NotoSansDevanagariFontFamily
+                    add(
+                        FontChipData(
+                            id = DevanagariFontOption.CUSTOM.code,
+                            label = stringResource(R.string.font_custom, currentLanguage),
+                            tag = info.displayName.substringBeforeLast('.').take(10),
+                            family = customFamily,
+                            isSelected = devFont == DevanagariFontOption.CUSTOM
+                        )
+                    )
+                }
+            },
+            selectedPreviewFamily = when (devFont) {
+                DevanagariFontOption.NOTO_SANS -> NotoSansDevanagariFontFamily
+                DevanagariFontOption.NOTO_SERIF -> NotoSerifDevanagariFontFamily
+                DevanagariFontOption.CUSTOM -> CustomFontManager.loadFontFamily(customDevInfo?.path) ?: NotoSansDevanagariFontFamily
+            },
+            customFontName = customDevInfo?.displayName,
+            feedback = devFeedback,
+            currentLanguage = currentLanguage,
+            onOptionClick = { id -> viewModel.setDevanagariFont(DevanagariFontOption.fromCode(id)) },
+            onLoadCustomClick = { devPicker.launch(arrayOf("*/*")) },
+            onRemoveCustomClick = {
+                viewModel.clearCustomFont(CustomFontSlot.DEVANAGARI)
+                devFeedback = true to removedText
+            }
+        )
+
+        // English Font Card
+        FontPickerCard(
+            title = stringResource(R.string.english_font_label, currentLanguage),
+            previewText = stringResource(R.string.preview_english, currentLanguage),
+            previewWeight = FontWeight.Normal,
+            options = buildList {
+                add(
+                    FontChipData(
+                        id = EnglishFontOption.INTER.code,
+                        label = stringResource(R.string.font_inter, currentLanguage),
+                        tag = stringResource(R.string.font_sans_tag, currentLanguage),
+                        family = InterFontFamily,
+                        isSelected = enFont == EnglishFontOption.INTER
+                    )
+                )
+                add(
+                    FontChipData(
+                        id = EnglishFontOption.LITERATA.code,
+                        label = stringResource(R.string.font_literata, currentLanguage),
+                        tag = stringResource(R.string.font_serif_tag, currentLanguage),
+                        family = LiterataFontFamily,
+                        isSelected = enFont == EnglishFontOption.LITERATA
+                    )
+                )
+                add(
+                    FontChipData(
+                        id = EnglishFontOption.NOTO_SERIF.code,
+                        label = stringResource(R.string.font_noto_serif, currentLanguage),
+                        tag = stringResource(R.string.font_serif_tag, currentLanguage),
+                        family = NotoSerifFontFamily,
+                        isSelected = enFont == EnglishFontOption.NOTO_SERIF
+                    )
+                )
+                customEnInfo?.let { info ->
+                    val customFamily = CustomFontManager.loadFontFamily(info.path) ?: InterFontFamily
+                    add(
+                        FontChipData(
+                            id = EnglishFontOption.CUSTOM.code,
+                            label = stringResource(R.string.font_custom, currentLanguage),
+                            tag = info.displayName.substringBeforeLast('.').take(10),
+                            family = customFamily,
+                            isSelected = enFont == EnglishFontOption.CUSTOM
+                        )
+                    )
+                }
+            },
+            selectedPreviewFamily = when (enFont) {
+                EnglishFontOption.INTER -> InterFontFamily
+                EnglishFontOption.LITERATA -> LiterataFontFamily
+                EnglishFontOption.NOTO_SERIF -> NotoSerifFontFamily
+                EnglishFontOption.CUSTOM -> CustomFontManager.loadFontFamily(customEnInfo?.path) ?: InterFontFamily
+            },
+            customFontName = customEnInfo?.displayName,
+            feedback = enFeedback,
+            currentLanguage = currentLanguage,
+            onOptionClick = { id -> viewModel.setEnglishFont(EnglishFontOption.fromCode(id)) },
+            onLoadCustomClick = { enPicker.launch(arrayOf("*/*")) },
+            onRemoveCustomClick = {
+                viewModel.clearCustomFont(CustomFontSlot.ENGLISH)
+                enFeedback = true to removedText
+            }
+        )
+    }
+}
+
+private data class FontChipData(
+    val id: String,
+    val label: String,
+    val tag: String,
+    val family: FontFamily,
+    val isSelected: Boolean
+)
+
+@Composable
+private fun FontPickerCard(
+    title: String,
+    previewText: String,
+    previewWeight: FontWeight,
+    options: List<FontChipData>,
+    selectedPreviewFamily: FontFamily,
+    customFontName: String?,
+    feedback: Pair<Boolean, String>?,
+    currentLanguage: String,
+    onOptionClick: (String) -> Unit,
+    onLoadCustomClick: () -> Unit,
+    onRemoveCustomClick: () -> Unit
+) {
+    val haptics = rememberAppHaptics()
+
+    Surface(
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            // Live Preview Box
+            Surface(
+                shape = MaterialTheme.shapes.small,
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.25f)),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    text = previewText,
+                    fontFamily = selectedPreviewFamily,
+                    fontWeight = previewWeight,
+                    fontSize = 15.sp,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)
+                )
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            // Font Choice Pills
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                options.forEach { opt ->
+                    val bg by animateColorAsState(
+                        targetValue = if (opt.isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
+                        label = "fontChipBg"
+                    )
+                    val fg by animateColorAsState(
+                        targetValue = if (opt.isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+                        label = "fontChipFg"
+                    )
+                    Surface(
+                        onClick = {
+                            haptics.performClick()
+                            onOptionClick(opt.id)
+                        },
+                        modifier = Modifier.weight(1f),
+                        shape = PillShape,
+                        color = bg,
+                        border = if (opt.isSelected) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(vertical = 8.dp, horizontal = 6.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Text(
+                                text = opt.label,
+                                fontFamily = opt.family,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = fg,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = opt.tag,
+                                fontSize = 9.sp,
+                                color = fg.copy(alpha = 0.78f),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            // Load / Replace / Remove Custom Font
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                OutlinedButton(
+                    onClick = {
+                        haptics.performClick()
+                        onLoadCustomClick()
+                    },
+                    shape = PillShape,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Icon(Icons.Default.UploadFile, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = stringResource(
+                            if (customFontName != null) R.string.replace_custom_font else R.string.load_custom_font,
+                            currentLanguage
+                        ),
+                        fontSize = 12.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+
+                if (customFontName != null) {
+                    TextButton(
+                        onClick = {
+                            haptics.performClick()
+                            onRemoveCustomClick()
+                        },
+                        shape = PillShape
+                    ) {
+                        Icon(
+                            Icons.Default.DeleteOutline,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(
+                            text = stringResource(R.string.remove_custom_font, currentLanguage),
+                            fontSize = 12.sp,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
+                }
+            }
+
+            if (feedback != null) {
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = feedback.second,
+                    fontSize = 11.sp,
+                    color = if (feedback.first) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SettingsToggleRow(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(22.dp)
+        )
+        Spacer(modifier = Modifier.width(14.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Text(
+                text = subtitle,
+                fontSize = 12.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        Spacer(modifier = Modifier.width(8.dp))
+        Switch(checked = checked, onCheckedChange = onCheckedChange)
+    }
+}

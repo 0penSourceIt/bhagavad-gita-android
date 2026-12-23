@@ -5,8 +5,8 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 
 /**
- * App-specific semantic color roles that don't map directly to Material3 roles
- * or need specialized theme-aware logic (like inversions).
+ * App-specific semantic color roles tailored for comfortable scripture reading
+ * across Light, Sepia, Dark, and AMOLED themes.
  */
 @Immutable
 data class GitaColors(
@@ -30,38 +30,14 @@ data class GitaColors(
 )
 
 val LocalGitaColors = staticCompositionLocalOf {
-    GitaColors(
-        shlokText = Color.Unspecified,
-        speakerText = Color.Unspecified,
-        transliterationText = Color.Unspecified,
-        translationSurface = Color.Unspecified,
-        translationBorder = Color.Unspecified,
-        synonymHeading = Color.Unspecified,
-        synonymTerm = Color.Unspecified,
-        synonymDefinition = Color.Unspecified,
-        divider = Color.Unspecified,
-        readerControlSurface = Color.Unspecified,
-        readerButtonSurface = Color.Unspecified,
-        readerBorder = Color.Unspecified,
-        bottomNavContainer = Color.Unspecified,
-        bottomNavContent = Color.Unspecified,
-        bottomNavUnselected = Color.Unspecified,
-        incompleteProgress = Color.Unspecified,
-        chapterNumberCircle = Color.Unspecified
-    )
+    GitaColorsLight
 }
 
-/**
- * Utility for easy access to App-specific colors.
- */
 object AppColors {
     val current: GitaColors
         @androidx.compose.runtime.Composable
         get() = LocalGitaColors.current
-        
-    /**
-     * Gets a categorical color for a chapter.
-     */
+
     fun getChapterCategoryColor(chapterNumber: Int): Color {
         val index = (chapterNumber - 1).coerceAtLeast(0) % AppPalette.ChapterCategorical.size
         return AppPalette.ChapterCategorical[index]
@@ -69,28 +45,48 @@ object AppColors {
 }
 
 val GitaColorsLight = GitaColors(
-    shlokText = AppPalette.Saffron,
-    speakerText = AppPalette.TextPrimaryLight,
+    shlokText = AppPalette.TextPrimaryLight,       // Deep warm ink (WCAG AAA!)
+    speakerText = AppPalette.Saffron,              // Saffron accent reserved for speaker/labels
     transliterationText = AppPalette.TextSecondaryLight,
     translationSurface = AppPalette.CreamTranslation,
     translationBorder = AppPalette.BeigeBorderDark,
-    synonymHeading = AppPalette.SaffronDark,
+    synonymHeading = AppPalette.Saffron,
     synonymTerm = AppPalette.SaffronDark,
     synonymDefinition = AppPalette.TextPrimaryLight,
     divider = AppPalette.BeigeBorder,
     readerControlSurface = AppPalette.WhiteSurface,
-    readerButtonSurface = AppPalette.WhiteSurface,
+    readerButtonSurface = AppPalette.CreamTranslation,
     readerBorder = AppPalette.BeigeBorder,
-    bottomNavContainer = AppPalette.NavContainerLight, // Inverted: Dark in Light mode
-    bottomNavContent = AppPalette.WhitePure,
-    bottomNavUnselected = AppPalette.Gray,
+    bottomNavContainer = AppPalette.NavContainerLight,
+    bottomNavContent = AppPalette.Saffron,
+    bottomNavUnselected = AppPalette.TextMutedLight,
     incompleteProgress = AppPalette.IncompleteRed,
     chapterNumberCircle = AppPalette.ChapterCircleBrown
 )
 
+val GitaColorsSepia = GitaColors(
+    shlokText = AppPalette.SepiaInk,
+    speakerText = AppPalette.SepiaAccent,
+    transliterationText = AppPalette.SepiaSecondary,
+    translationSurface = AppPalette.SepiaElevated,
+    translationBorder = AppPalette.SepiaBorder,
+    synonymHeading = AppPalette.SepiaAccent,
+    synonymTerm = AppPalette.SepiaAccent,
+    synonymDefinition = AppPalette.SepiaInk,
+    divider = AppPalette.SepiaBorder,
+    readerControlSurface = AppPalette.SepiaSurface,
+    readerButtonSurface = AppPalette.SepiaElevated,
+    readerBorder = AppPalette.SepiaBorder,
+    bottomNavContainer = AppPalette.SepiaSurface,
+    bottomNavContent = AppPalette.SepiaAccent,
+    bottomNavUnselected = AppPalette.SepiaSecondary,
+    incompleteProgress = AppPalette.IncompleteRed,
+    chapterNumberCircle = AppPalette.SepiaInk
+)
+
 val GitaColorsDark = GitaColors(
-    shlokText = AppPalette.SaffronWarm,
-    speakerText = AppPalette.TextPrimaryDark,
+    shlokText = AppPalette.TextPrimaryDark,        // Soft cream ink (zero glare)
+    speakerText = AppPalette.SaffronWarm,          // Subtle warm saffron accent
     transliterationText = AppPalette.TextSecondaryDark,
     translationSurface = AppPalette.DarkGraySurface,
     translationBorder = AppPalette.BronzeBorder,
@@ -101,9 +97,16 @@ val GitaColorsDark = GitaColors(
     readerControlSurface = AppPalette.DarkGrayReader,
     readerButtonSurface = AppPalette.DarkGrayButton,
     readerBorder = AppPalette.CharcoalBorder,
-    bottomNavContainer = AppPalette.WhitePure, // Inverted: Light in Dark mode
-    bottomNavContent = AppPalette.Black,
-    bottomNavUnselected = AppPalette.Gray,
+    bottomNavContainer = AppPalette.NavContainerDark, // Warm charcoal (NO blinding white!)
+    bottomNavContent = AppPalette.SaffronWarm,
+    bottomNavUnselected = AppPalette.TextMutedDark,
     incompleteProgress = AppPalette.IncompleteRed,
     chapterNumberCircle = AppPalette.ChapterCircleBrown
+)
+
+val GitaColorsAmoled = GitaColorsDark.copy(
+    translationSurface = AppPalette.AmoledSurface,
+    readerControlSurface = AppPalette.AmoledSurface,
+    readerButtonSurface = AppPalette.AmoledElevated,
+    bottomNavContainer = AppPalette.AmoledElevated
 )

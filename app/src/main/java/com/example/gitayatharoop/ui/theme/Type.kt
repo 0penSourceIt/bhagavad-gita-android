@@ -1,14 +1,29 @@
 package com.example.gitayatharoop.ui.theme
 
-import com.example.gitayatharoop.core.common.AppLanguage
-
 import androidx.compose.material3.Typography
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.example.gitayatharoop.R
+import com.example.gitayatharoop.core.common.AppLanguage
+import com.example.gitayatharoop.core.common.DevanagariFontOption
+import com.example.gitayatharoop.core.common.EnglishFontOption
+
+@OptIn(ExperimentalTextApi::class)
+private fun variableFontFamily(resId: Int): FontFamily = FontFamily(
+    Font(resId = resId, weight = FontWeight.Normal, variationSettings = FontVariation.Settings(FontVariation.weight(400))),
+    Font(resId = resId, weight = FontWeight.Medium, variationSettings = FontVariation.Settings(FontVariation.weight(500))),
+    Font(resId = resId, weight = FontWeight.SemiBold, variationSettings = FontVariation.Settings(FontVariation.weight(600))),
+    Font(resId = resId, weight = FontWeight.Bold, variationSettings = FontVariation.Settings(FontVariation.weight(700))),
+    Font(resId = resId, weight = FontWeight.ExtraBold, variationSettings = FontVariation.Settings(FontVariation.weight(800)))
+)
 
 val InterFontFamily = FontFamily(
     Font(resId = R.font.inter_regular, weight = FontWeight.Normal),
@@ -18,29 +33,55 @@ val InterFontFamily = FontFamily(
     Font(resId = R.font.inter_semibold, weight = FontWeight.ExtraBold)
 )
 
-val NotoSerifDevanagariFontFamily = FontFamily(
-    Font(resId = R.font.noto_serif_devanagari, weight = FontWeight.Normal),
-    Font(resId = R.font.noto_serif_devanagari, weight = FontWeight.Medium),
-    Font(resId = R.font.noto_serif_devanagari, weight = FontWeight.SemiBold),
-    Font(resId = R.font.noto_serif_devanagari, weight = FontWeight.Bold),
-    Font(resId = R.font.noto_serif_devanagari, weight = FontWeight.ExtraBold)
+// Devanagari variable fonts (real weight axis 400..800 unlocked!)
+val NotoSansDevanagariFontFamily: FontFamily = variableFontFamily(R.font.noto_sans_devanagari)
+val NotoSerifDevanagariFontFamily: FontFamily = variableFontFamily(R.font.noto_serif_devanagari)
+
+// English reading variable fonts
+val LiterataFontFamily: FontFamily = variableFontFamily(R.font.literata)
+val NotoSerifFontFamily: FontFamily = variableFontFamily(R.font.noto_serif)
+
+@Immutable
+data class FontConfig(
+    val devanagariFont: FontFamily = NotoSansDevanagariFontFamily,
+    val englishFont: FontFamily = InterFontFamily,
+    val devanagariOption: DevanagariFontOption = DevanagariFontOption.NOTO_SANS,
+    val englishOption: EnglishFontOption = EnglishFontOption.INTER,
+    val boldShlok: Boolean = true
 )
 
-val NotoSerifFontFamily = FontFamily(
-    Font(resId = R.font.noto_serif, weight = FontWeight.Normal),
-    Font(resId = R.font.noto_serif, weight = FontWeight.Medium),
-    Font(resId = R.font.noto_serif, weight = FontWeight.SemiBold),
-    Font(resId = R.font.noto_serif, weight = FontWeight.Bold)
-)
+val LocalFontConfig = staticCompositionLocalOf { FontConfig() }
+
+fun resolveDevanagariFontFamily(
+    option: DevanagariFontOption,
+    customFamily: FontFamily?
+): FontFamily = when (option) {
+    DevanagariFontOption.NOTO_SANS -> NotoSansDevanagariFontFamily
+    DevanagariFontOption.NOTO_SERIF -> NotoSerifDevanagariFontFamily
+    DevanagariFontOption.CUSTOM -> customFamily ?: NotoSansDevanagariFontFamily
+}
+
+fun resolveEnglishFontFamily(
+    option: EnglishFontOption,
+    customFamily: FontFamily?
+): FontFamily = when (option) {
+    EnglishFontOption.INTER -> InterFontFamily
+    EnglishFontOption.LITERATA -> LiterataFontFamily
+    EnglishFontOption.NOTO_SERIF -> NotoSerifFontFamily
+    EnglishFontOption.CUSTOM -> customFamily ?: InterFontFamily
+}
 
 /**
- * Selects scripture/content font family based on language and script content.
+ * Selects scripture/content font family based on active user font preferences,
+ * language, and script content.
  */
+@Composable
 fun getContentFontFamily(lang: String, isDevanagari: Boolean = false): FontFamily {
+    val config = LocalFontConfig.current
     return if (lang == AppLanguage.HINDI.code || lang == AppLanguage.MARATHI.code || isDevanagari) {
-        NotoSerifDevanagariFontFamily
+        config.devanagariFont
     } else {
-        NotoSerifFontFamily
+        config.englishFont
     }
 }
 

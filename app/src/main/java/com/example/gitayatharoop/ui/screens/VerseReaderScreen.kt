@@ -211,7 +211,7 @@ fun VerseReaderScreen(
                         verse.combinedVerses.forEach { v ->
                             Text(
                                 text = v.transliteration,
-                                fontFamily = NotoSerifFontFamily,
+                                fontFamily = LocalFontConfig.current.englishFont,
                                 fontSize = (baseFontSize * 1.1f).sp,
                                 color = colors.transliterationText,
                                 textAlign = TextAlign.Center,
@@ -222,7 +222,7 @@ fun VerseReaderScreen(
                     } else {
                         Text(
                             text = verse.transliteration,
-                            fontFamily = NotoSerifFontFamily,
+                            fontFamily = LocalFontConfig.current.englishFont,
                             fontSize = (baseFontSize * 1.5f).sp,
                             color = colors.transliterationText,
                             textAlign = TextAlign.Center,
@@ -326,6 +326,7 @@ fun VerseReaderScreen(
             containerColor = MaterialTheme.colorScheme.surface
         ) {
             AppearanceSheetContent(
+                viewModel = viewModel,
                 fontSize = baseFontSize,
                 onFontSizeChange = { viewModel.setFontSize(it) },
                 selectedLanguage = currentLanguage,

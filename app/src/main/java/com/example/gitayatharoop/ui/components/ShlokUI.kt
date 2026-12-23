@@ -16,6 +16,7 @@ import com.example.gitayatharoop.core.common.format
 import com.example.gitayatharoop.core.common.formatNumbers
 
 import com.example.gitayatharoop.ui.theme.AppColors
+import com.example.gitayatharoop.ui.theme.LocalFontConfig
 
 /**
  * Unified component for rendering Shloka text with consistent numbering and formatting.
@@ -61,18 +62,24 @@ fun ShlokText(
         val finalFontSize = if (isSpeaker) (fontSize * 0.7f) else fontSize
         val finalLineHeight = lineHeight ?: (finalFontSize * 1.4f)
 
+        val fontConfig = LocalFontConfig.current
         val hasDevanagari = displayText.any { it in '\u0900'..'\u097F' }
         val shlokFontFamily = if (hasDevanagari || lang != AppLanguage.ENGLISH.code) {
-            com.example.gitayatharoop.ui.theme.NotoSerifDevanagariFontFamily
+            fontConfig.devanagariFont
         } else {
-            com.example.gitayatharoop.ui.theme.NotoSerifFontFamily
+            fontConfig.englishFont
+        }
+        val shlokWeight = when {
+            isSpeaker -> FontWeight.SemiBold
+            fontConfig.boldShlok -> FontWeight.Bold
+            else -> FontWeight.Medium
         }
 
         Text(
             text = displayText,
             fontSize = finalFontSize.sp,
             fontFamily = shlokFontFamily,
-            fontWeight = if (isSpeaker) FontWeight.SemiBold else FontWeight.Bold,
+            fontWeight = shlokWeight,
             color = if (isSpeaker) speakerColor else textColor,
             textAlign = textAlign,
             lineHeight = finalLineHeight.sp,

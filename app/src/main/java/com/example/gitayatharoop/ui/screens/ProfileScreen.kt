@@ -22,7 +22,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.gitayatharoop.ui.components.FontSettingsSection
 import com.example.gitayatharoop.ui.components.GitaAppScaffold
+import com.example.gitayatharoop.ui.components.ThemeModePicker
 import com.example.gitayatharoop.ui.theme.AppPalette
 import com.example.gitayatharoop.ui.viewmodel.GitaViewModel
 import com.example.gitayatharoop.core.common.stringResource
@@ -40,6 +42,7 @@ fun ProfileScreen(
     onNavigateToNotes: () -> Unit
 ) {
     val currentLanguage by viewModel.currentLanguage.collectAsState()
+    val themeMode by viewModel.themeMode.collectAsState()
 
     GitaAppScaffold(
         viewModel = viewModel,
@@ -105,68 +108,32 @@ fun ProfileScreen(
                 Text(
                     stringResource(R.string.display_preference, currentLanguage),
                     style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.5f),
+                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.65f),
                     modifier = Modifier.padding(start = 8.dp, bottom = 12.dp)
                 )
-                
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    ThemeSelectCard(
-                        modifier = Modifier.weight(1f),
-                        label = stringResource(R.string.light_mode, currentLanguage),
-                        icon = Icons.Default.LightMode,
-                        isSelected = !isDarkTheme,
-                        onClick = { if (isDarkTheme) viewModel.toggleTheme() }
-                    )
-                    ThemeSelectCard(
-                        modifier = Modifier.weight(1f),
-                        label = stringResource(R.string.black_mode, currentLanguage),
-                        icon = Icons.Default.Nightlight,
-                        isSelected = isDarkTheme,
-                        onClick = { if (!isDarkTheme) viewModel.toggleTheme() }
-                    )
-                }
+
+                ThemeModePicker(
+                    selectedMode = themeMode,
+                    currentLanguage = currentLanguage,
+                    onModeSelect = { viewModel.setThemeMode(it) }
+                )
+            }
+
+            item {
+                Text(
+                    stringResource(R.string.fonts_section_title, currentLanguage),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.65f),
+                    modifier = Modifier.padding(start = 8.dp, bottom = 12.dp)
+                )
+
+                FontSettingsSection(
+                    viewModel = viewModel,
+                    currentLanguage = currentLanguage
+                )
             }
             
             item { Spacer(modifier = Modifier.height(120.dp)) }
-        }
-    }
-}
-
-@Composable
-fun ThemeSelectCard(
-    modifier: Modifier = Modifier,
-    label: String,
-    icon: ImageVector,
-    isSelected: Boolean,
-    onClick: () -> Unit
-) {
-    val haptics = rememberAppHaptics()
-    Surface(
-        onClick = { haptics.performClick(); onClick() },
-        modifier = modifier,
-        shape = RoundedCornerShape(16.dp),
-        color = if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.1f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-        border = BorderStroke(1.dp, if (isSelected) MaterialTheme.colorScheme.primary else AppPalette.Transparent)
-    ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Icon(
-                icon, 
-                contentDescription = null, 
-                tint = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                label, 
-                fontSize = 12.sp, 
-                fontWeight = FontWeight.Bold,
-                color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-            )
         }
     }
 }
