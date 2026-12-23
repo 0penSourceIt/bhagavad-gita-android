@@ -172,4 +172,25 @@
     <string name="parampara_root_label">गुरु-परंपरेचे मूळ स्रोत</string>
     <string name="parampara_tap_hint">गुरु-शिष्य नाते पाहण्यासाठी कोणत्याही आचार्यांवर टॅप करा</string>
     <string name="parampara_present_acharya">संस्थापकाचार्य, इस्कॉन</string>
+    <string name="read_full_purport">तात्पर्य वाचा</string>
+    <string name="daily_wisdom">आजचे ज्ञान</string>
+    <string name="search_all">सर्व</string>
+    <string name="search_global">संपूर्ण गीता</string>
+    <string name="search_in_chapter">अ. %1$s</string>
+    <string name="search_in_chapter_placeholder">अध्याय %1$s मध्ये शोधा…</string>
+    <string name="search_results_count">%1$s निकाल</string>
+    <string name="search_matched_in">%1$s मध्ये सापडले</string>
+    <string name="search_jump_to_verse">थेट श्लोक %1$s.%2$s उघडा</string>
+    <string name="search_jump_to_chapter">अध्याय %1$s उघडा</string>
+    <string name="search_recent">अलीकडील शोध</string>
+    <string name="search_popular_topics">प्रमुख विषय</string>
+    <string name="search_hint_reference">टीप: थेट जाण्यासाठी 2.47 किंवा 18.66 लिहा</string>
+    <string name="search_topic_karma">कर्म</string>
+    <string name="search_topic_bhakti">भक्ती</string>
+    <string name="search_topic_dharma">धर्म</string>
+    <string name="search_topic_soul">आत्मा</string>
+    <string name="search_topic_mind">मन</string>
+    <string name="search_topic_peace">शांती</string>
+    <string name="search_topic_surrender">शरण</string>
+    <string name="search_topic_duty">कर्तव्य</string>
 </resources>

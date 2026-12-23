@@ -7,10 +7,10 @@ import com.example.gitayatharoop.core.search.normalization.SearchField
  */
 enum class MatchType(val weight: Float) {
     EXACT(1.0f),
-    NORMALIZED(0.8f),
-    ROMAN(0.8f),
-    SUBWORD(0.6f),
-    PHONETIC(0.4f)
+    NORMALIZED(0.88f),
+    ROMAN(0.85f),
+    PHONETIC(0.65f),
+    SUBWORD(0.45f)
 }
 
 /**

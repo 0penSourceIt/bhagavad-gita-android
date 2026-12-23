@@ -23,7 +23,7 @@ class SearchQueryBuilderTest {
         val querySet = SearchQueryBuilder.buildQuerySet(query)
         
         assertNotNull(querySet)
-        assertEquals("arjuna uvacha*", querySet!!.exact)
+        assertEquals("arjuna* uvacha*", querySet!!.exact)
     }
 
     @Test

@@ -14,7 +14,7 @@ import com.example.gitayatharoop.core.common.AppThemeMode
 private val DarkColorScheme = darkColorScheme(
     primary = AppPalette.SaffronWarm,
     onPrimary = AppPalette.DeepBlack,
-    primaryContainer = AppPalette.SaffronWarm.copy(alpha = 0.16f),
+    primaryContainer = AppPalette.SaffronWarm.copy(alpha = 0.20f),
     onPrimaryContainer = AppPalette.SaffronWarm,
     secondary = AppPalette.GoldVibrant,
     onSecondary = AppPalette.DeepBlack,
@@ -26,14 +26,15 @@ private val DarkColorScheme = darkColorScheme(
     onSurface = AppPalette.TextPrimaryDark,
     surfaceVariant = AppPalette.DarkGrayElevated,
     onSurfaceVariant = AppPalette.TextSecondaryDark,
-    outline = AppPalette.BronzeBorder,
+    outline = AppPalette.DarkBorder,
     error = AppPalette.IncompleteRed
 )
 
 private val AmoledColorScheme = DarkColorScheme.copy(
     background = AppPalette.AmoledBlack,
     surface = AppPalette.AmoledSurface,
-    surfaceVariant = AppPalette.AmoledElevated
+    surfaceVariant = AppPalette.AmoledElevated,
+    outline = AppPalette.AmoledBorder
 )
 
 private val LightColorScheme = lightColorScheme(

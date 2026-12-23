@@ -431,13 +431,14 @@ private fun TimelineRow(
                 Surface(
                     onClick = { onGuruClick(guru) },
                     shape = RoundedCornerShape(if (isParallel) 16.dp else 18.dp),
-                    color = if (isHighlight) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
-                    else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                    color = if (isHighlight) MaterialTheme.colorScheme.surfaceVariant
+                    else MaterialTheme.colorScheme.surface,
                     border = BorderStroke(
-                        width = if (isHighlight) 1.2.dp else 1.dp,
-                        color = if (isHighlight) MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)
-                        else MaterialTheme.colorScheme.outline.copy(alpha = 0.16f)
+                        width = if (isHighlight) 1.5.dp else 1.dp,
+                        color = if (isHighlight) MaterialTheme.colorScheme.primary.copy(alpha = 0.65f)
+                        else MaterialTheme.colorScheme.outline.copy(alpha = 0.55f)
                     ),
+                    shadowElevation = 2.dp,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
@@ -620,8 +621,8 @@ private fun GuruLineageSheetContent(
         // 3. Current Acharya (prominent centerpiece with halo portrait)
         Surface(
             shape = RoundedCornerShape(22.dp),
-            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f),
-            border = BorderStroke(1.2.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)),
+            color = MaterialTheme.colorScheme.surfaceVariant,
+            border = BorderStroke(1.2.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.55f)),
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(

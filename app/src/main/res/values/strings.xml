@@ -173,4 +173,25 @@
     <string name="parampara_root_label">Original Source of the Disciplic Succession</string>
     <string name="parampara_tap_hint">Tap any Acharya to view lineage</string>
     <string name="parampara_present_acharya">Founder-Acharya, ISKCON</string>
+    <string name="read_full_purport">Read Purport</string>
+    <string name="daily_wisdom">Daily Wisdom</string>
+    <string name="search_all">All</string>
+    <string name="search_global">All Gita</string>
+    <string name="search_in_chapter">Ch %1$s</string>
+    <string name="search_in_chapter_placeholder">Search in Chapter %1$s…</string>
+    <string name="search_results_count">%1$s results</string>
+    <string name="search_matched_in">Matched in %1$s</string>
+    <string name="search_jump_to_verse">Jump to BG %1$s.%2$s</string>
+    <string name="search_jump_to_chapter">Open Chapter %1$s</string>
+    <string name="search_recent">Recent Searches</string>
+    <string name="search_popular_topics">Explore Topics</string>
+    <string name="search_hint_reference">Tip: Type 2.47 or 18.66 to jump directly</string>
+    <string name="search_topic_karma">Karma</string>
+    <string name="search_topic_bhakti">Bhakti</string>
+    <string name="search_topic_dharma">Dharma</string>
+    <string name="search_topic_soul">Soul</string>
+    <string name="search_topic_mind">Mind</string>
+    <string name="search_topic_peace">Peace</string>
+    <string name="search_topic_surrender">Surrender</string>
+    <string name="search_topic_duty">Duty</string>
 </resources>

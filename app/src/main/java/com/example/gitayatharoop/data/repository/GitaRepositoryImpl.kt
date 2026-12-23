@@ -33,6 +33,7 @@ class GitaRepositoryImpl @Inject constructor(
     private data class SearchCache(
         val query: String,
         val mode: SearchMode,
+        val language: String,
         val candidates: List<SearchIndexFtsEntity>
     )
 
@@ -84,7 +85,7 @@ class GitaRepositoryImpl @Inject constructor(
         }
 
         val cached = searchCache.get()
-        val candidates = if (cached != null && cached.query == query && cached.mode == mode) {
+        val candidates = if (cached != null && cached.query == query && cached.mode == mode && cached.language == uiLanguage) {
             cached.candidates
         } else {
             val fetched = searchDao.searchIndexAdvanced(
@@ -94,14 +95,19 @@ class GitaRepositoryImpl @Inject constructor(
                 phoneticQuery = querySet.phonetic,
                 trigramQuery = querySet.trigram
             )
-            searchCache.set(SearchCache(query, mode, fetched))
+            searchCache.set(SearchCache(query, mode, uiLanguage, fetched))
             fetched
         }
 
         val normalizedQuery = SearchNormalizationEngine.normalize(query)
-        
+
         val results = candidates
             .filter { entity ->
+                // 0. Strict language isolation: match active search language + shared Sanskrit (shlok/translit)
+                if (entity.language != uiLanguage && entity.language != "sa") {
+                    return@filter false
+                }
+
                 // 1. Apply mode filter (Legacy)
                 val modeMatch = when (mode) {
                     SearchMode.SHLOK -> entity.fieldType == "SHLOK" || entity.fieldType == "TRANSLITERATION"
@@ -110,9 +116,9 @@ class GitaRepositoryImpl @Inject constructor(
                 }
                 if (!modeMatch) return@filter false
 
-                // 2. Apply Strict Field Eligibility (New)
+                // 2. Apply Strict Field Eligibility
                 if (allowedFields != null) {
-                    val field = try { SearchField.valueOf(entity.fieldType) } catch (e: Exception) { null }
+                    val field = try { SearchField.valueOf(entity.fieldType) } catch (_: Exception) { null }
                     if (field != null && !allowedFields.contains(field)) {
                         return@filter false
                     }
@@ -122,12 +128,14 @@ class GitaRepositoryImpl @Inject constructor(
             .mapNotNull { entity -> SearchMatchMapper.classifyAndScore(entity, normalizedQuery, uiLanguage) }
             .groupBy { it.verseId }
             .map { (_, matches) ->
-                // Aggregate multiple field matches for the same verse
+                // Aggregate multiple field matches for the same verse with small multi-field boost
                 val bestMatch = matches.maxBy { it.score }
                 val allFields = matches.map { it.primaryField }.toSet()
                 val allMatchTypes = matches.flatMap { it.matchTypes }.toSet()
-                
+                val multiFieldBoost = 1f + (allFields.size - 1).coerceAtLeast(0) * 0.08f
+
                 bestMatch.copy(
+                    score = bestMatch.score * multiFieldBoost,
                     matchedFields = allFields,
                     matchTypes = allMatchTypes
                 )

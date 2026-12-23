@@ -6,7 +6,7 @@ import com.example.gitayatharoop.data.local.entities.SearchIndexFtsEntity
 
 /**
  * Maps FTS candidate rows to scored SearchMatch objects.
- * Responsible for match classification and deterministic ranking.
+ * Eliminates unordered bag-of-trigrams false positives and prioritizes word-boundary matches.
  */
 object SearchMatchMapper {
 
@@ -15,43 +15,55 @@ object SearchMatchMapper {
         query: NormalizedSearchText,
         uiLanguage: String
     ): SearchMatch? {
-        val field = try { SearchField.valueOf(entity.fieldType) } catch (e: Exception) { SearchField.PURPORT }
+        val field = try { SearchField.valueOf(entity.fieldType) } catch (_: Exception) { SearchField.PURPORT }
         val matchTypes = mutableSetOf<MatchType>()
-        
-        val qExact = query.normalized
-        val qRoman = query.roman ?: qExact
-        val qPhonetic = query.phonetic ?: qRoman
 
-        // Classification
-        if (entity.contentExact.contains(qExact, ignoreCase = true)) matchTypes.add(MatchType.EXACT)
-        if (entity.contentNormalized.contains(qRoman, ignoreCase = true)) matchTypes.add(MatchType.NORMALIZED)
-        if (entity.contentRoman.contains(qRoman, ignoreCase = true)) matchTypes.add(MatchType.ROMAN)
-        if (entity.contentPhonetic.contains(qPhonetic, ignoreCase = true)) matchTypes.add(MatchType.PHONETIC)
-        
-        // Trigram match as a fallback if FTS found it but no higher-level column matched
-        if (matchTypes.isEmpty()) {
-            // Use phonetic query for trigram coverage as it matches what's in content_trigrams for Sanskrit
-            val queryTrigrams = generateTrigrams(qPhonetic)
-            if (queryTrigrams.isNotEmpty()) {
-                val entityTrigrams = entity.contentTrigrams.split(" ").toSet()
-                // Requirement: Full intersection/coverage for SUBWORD match
-                if (entityTrigrams.containsAll(queryTrigrams)) {
-                    matchTypes.add(MatchType.SUBWORD)
-                }
-            } else if (qExact.length < 3 && entity.contentExact.contains(qExact, ignoreCase = true)) {
-                // Short queries might not have trigrams, allow exact substring in any main column
-                matchTypes.add(MatchType.SUBWORD)
+        val qExact = query.normalized.trim()
+        if (qExact.isEmpty()) return null
+        val qRoman = (query.roman ?: qExact).trim()
+        val qPhonetic = (query.phonetic ?: qRoman).trim()
+        val exactTokens = qExact.split(Regex("\\s+")).filter { it.isNotEmpty() }
+        val romanTokens = qRoman.split(Regex("\\s+")).filter { it.isNotEmpty() }
+        val phoneticTokens = qPhonetic.split(Regex("\\s+")).filter { it.isNotEmpty() }
+
+        // 1. Contiguous phrase / substring match (highest precision)
+        if (entity.contentExact.contains(qExact, ignoreCase = true)) {
+            matchTypes.add(MatchType.EXACT)
+        }
+        if (entity.contentNormalized.contains(qRoman, ignoreCase = true)) {
+            matchTypes.add(MatchType.NORMALIZED)
+        }
+        if (qRoman.isNotEmpty() && entity.contentRoman.contains(qRoman, ignoreCase = true)) {
+            matchTypes.add(MatchType.ROMAN)
+        }
+        if (qPhonetic.isNotEmpty() && entity.contentPhonetic.contains(qPhonetic, ignoreCase = true)) {
+            matchTypes.add(MatchType.PHONETIC)
+        }
+
+        // 2. Multi-word strict AND match (all query words must exist in the SAME field)
+        if (matchTypes.isEmpty() && exactTokens.size > 1) {
+            when {
+                allTokensPresent(entity.contentExact, exactTokens) -> matchTypes.add(MatchType.NORMALIZED)
+                romanTokens.size > 1 && allTokensPresent(entity.contentRoman, romanTokens) -> matchTypes.add(MatchType.ROMAN)
+                phoneticTokens.size > 1 && allTokensPresent(entity.contentPhonetic, phoneticTokens) -> matchTypes.add(MatchType.PHONETIC)
             }
         }
 
-        val bestMatchType = matchTypes.maxByOrNull { it.weight } ?: return null // Discard if no evidence
-        
-        // Scoring model: FieldWeight * MatchWeight
+        val bestMatchType = matchTypes.maxByOrNull { it.weight } ?: return null
+
+        // Base score: FieldWeight * MatchWeight
         var score = field.weight * bestMatchType.weight
-        
-        // Boost if matches user's current UI language
+
+        // Word-boundary bonus (e.g. "karma" ranks strictly ahead of "akarman")
+        if (hasWordBoundaryMatch(entity.contentExact, qExact) ||
+            (qRoman.isNotEmpty() && hasWordBoundaryMatch(entity.contentRoman, qRoman))
+        ) {
+            score *= 1.18f
+        }
+
+        // Boost if matches the active search language (non-Sanskrit)
         if (entity.language == uiLanguage) {
-            score *= 1.2f
+            score *= 1.15f
         }
 
         return SearchMatch(
@@ -68,18 +80,14 @@ object SearchMatchMapper {
         )
     }
 
-    private fun generateTrigrams(text: String): Set<String> {
-        val result = mutableSetOf<String>()
-        val words = text.split(Regex("\\s+"))
-        for (word in words) {
-            if (word.length < 3) {
-                if (word.isNotEmpty()) result.add(word)
-                continue
-            }
-            for (i in 0..word.length - 3) {
-                result.add(word.substring(i, i + 3))
-            }
-        }
-        return result
+    private fun allTokensPresent(haystack: String, tokens: List<String>): Boolean {
+        return tokens.all { token -> haystack.contains(token, ignoreCase = true) }
+    }
+
+    private fun hasWordBoundaryMatch(haystack: String, needle: String): Boolean {
+        val idx = haystack.indexOf(needle, ignoreCase = true)
+        if (idx < 0) return false
+        val startOk = idx == 0 || !haystack[idx - 1].isLetterOrDigit()
+        return startOk
     }
 }

@@ -68,7 +68,10 @@ sealed class Screen(val route: String) {
         fun createRoute(chapterId: Int, verseId: Int) = "verse_reader/$chapterId/$verseId"
     }
     object Profile : Screen("profile")
-    object Search : Screen("search")
+    object Search : Screen("search?chapterId={chapterId}") {
+        fun createRoute(chapterId: Int? = null): String =
+            if (chapterId != null && chapterId in 1..18) "search?chapterId=$chapterId" else "search"
+    }
     object Bookmarks : Screen("bookmarks")
     object Notes : Screen("notes")
     object GuruParampara : Screen("guru_parampara")
@@ -225,7 +228,7 @@ fun NavGraph() {
                 navController = navController,
                 onNavigateToChapters = { navController.navigate(Screen.Chapters.route) },
                 onNavigateToProfile = { navController.navigate(Screen.Profile.route) },
-                onNavigateToSearch = { navController.navigate(Screen.Search.route) }
+                onNavigateToSearch = { navController.navigate(Screen.Search.createRoute()) }
             )
         }
         composable(Screen.Chapters.route) {
@@ -234,13 +237,23 @@ fun NavGraph() {
                 navController = navController,
                 onNavigateToHome = { navController.navigate(Screen.Home.route) },
                 onNavigateToProfile = { navController.navigate(Screen.Profile.route) },
-                onNavigateToSearch = { navController.navigate(Screen.Search.route) }
+                onNavigateToSearch = { navController.navigate(Screen.Search.createRoute()) }
             )
         }
-        composable(Screen.Search.route) {
+        composable(
+            route = Screen.Search.route,
+            arguments = listOf(
+                navArgument("chapterId") {
+                    type = NavType.IntType
+                    defaultValue = -1
+                }
+            )
+        ) { backStackEntry ->
+            val argChapter = backStackEntry.arguments?.getInt("chapterId")?.takeIf { it in 1..18 }
             SearchDestination(
                 viewModel = viewModel,
                 navController = navController,
+                initialChapterId = argChapter,
                 onBack = { navController.popBackStackSafely() }
             )
         }
@@ -257,7 +270,7 @@ fun NavGraph() {
                 onVerseClick = { verse ->
                     navController.navigate(Screen.VerseReader.createRoute(chapterId, verse.verseNumber))
                 },
-                onNavigateToSearch = { navController.navigate(Screen.Search.route) }
+                onNavigateToSearch = { navController.navigate(Screen.Search.createRoute(chapterId)) }
             )
         }
         composable(
@@ -275,7 +288,7 @@ fun NavGraph() {
                 onVerseClick = { verse ->
                     navController.navigate(Screen.VerseReader.createRoute(chapterId, verse.verseNumber))
                 },
-                onNavigateToSearch = { navController.navigate(Screen.Search.route) }
+                onNavigateToSearch = { navController.navigate(Screen.Search.createRoute(chapterId)) }
             )
         }
         composable(
@@ -306,7 +319,9 @@ fun NavGraph() {
                 viewModel = viewModel,
                 verse = displayVerse,
                 onBack = { navController.popBackStackSafely() },
-                onNavigateToSearch = { navController.navigate(Screen.Search.route) }
+                onNavigateToSearch = { chId ->
+                    navController.navigate(Screen.Search.createRoute(chId))
+                }
             )
         }
         composable(Screen.Profile.route) {
@@ -315,7 +330,7 @@ fun NavGraph() {
                 navController = navController,
                 onNavigateToHome = { navController.navigate(Screen.Home.route) },
                 onNavigateToChapters = { navController.navigate(Screen.Chapters.route) },
-                onNavigateToSearch = { navController.navigate(Screen.Search.route) }
+                onNavigateToSearch = { navController.navigate(Screen.Search.createRoute()) }
             )
         }
         composable(Screen.Bookmarks.route) {
@@ -479,6 +494,7 @@ private fun ChaptersDestination(
 private fun SearchDestination(
     viewModel: GitaViewModel,
     navController: NavController,
+    initialChapterId: Int? = null,
     onBack: () -> Unit,
     onHomeClick: () -> Unit = {},
     onChaptersClick: () -> Unit = {},
@@ -486,10 +502,22 @@ private fun SearchDestination(
     showBottomBar: Boolean = true
 ) {
     val searchViewModel: com.example.gitayatharoop.ui.viewmodel.SearchViewModel = hiltViewModel()
+    LaunchedEffect(initialChapterId) {
+        if (initialChapterId != null) {
+            searchViewModel.setScopedChapter(initialChapterId)
+        }
+    }
+
     val query by searchViewModel.searchQuery.collectAsState()
     val results by searchViewModel.displayResults.collectAsState()
     val selectedLanguage by searchViewModel.selectedLanguage.collectAsState()
     val selectedContentTypes by searchViewModel.selectedContentTypes.collectAsState()
+    val scopedChapterId by searchViewModel.scopedChapterId.collectAsState()
+    val activeCategoryFilter by searchViewModel.activeCategoryFilter.collectAsState()
+    val categoryCounts by searchViewModel.categoryCounts.collectAsState()
+    val totalScopedCount by searchViewModel.scopedSearchResults.collectAsState()
+    val parsedReference by searchViewModel.parsedReference.collectAsState()
+    val recentSearches by searchViewModel.recentSearches.collectAsState()
     val bookmarks by viewModel.bookmarks.collectAsState()
     val currentLanguage by viewModel.currentLanguage.collectAsState()
 
@@ -500,9 +528,28 @@ private fun SearchDestination(
         selectedContentTypes = selectedContentTypes,
         bookmarks = bookmarks,
         currentLanguage = currentLanguage,
+        originChapterId = initialChapterId,
+        scopedChapterId = scopedChapterId,
+        activeCategoryFilter = activeCategoryFilter,
+        categoryCounts = categoryCounts,
+        totalScopedCount = totalScopedCount.size,
+        parsedReference = parsedReference,
+        recentSearches = recentSearches,
         onQueryChange = { searchViewModel.onQueryChange(it) },
         onLanguageChange = { searchViewModel.onLanguageChange(it) },
         onContentTypeToggle = { searchViewModel.toggleContentType(it) },
+        onCategoryFilterChange = { searchViewModel.setCategoryFilter(it) },
+        onScopeChange = { searchViewModel.setScopedChapter(it) },
+        onReferenceJump = { ref ->
+            when (ref) {
+                is com.example.gitayatharoop.core.search.retrieval.VerseReference.VerseRef ->
+                    navController.navigate(Screen.VerseReader.createRoute(ref.chapterId, ref.verseNumber))
+                is com.example.gitayatharoop.core.search.retrieval.VerseReference.ChapterRef ->
+                    navController.navigate(Screen.ChapterDetail.createRoute(ref.chapterId))
+            }
+        },
+        onSearchSubmitted = { searchViewModel.recordRecentSearch(it) },
+        onClearRecentSearches = { searchViewModel.clearRecentSearches() },
         onBack = onBack,
         onResultClick = { result ->
             navController.navigate(Screen.VerseReader.createRoute(result.match.chapterNum, result.match.verseNum))

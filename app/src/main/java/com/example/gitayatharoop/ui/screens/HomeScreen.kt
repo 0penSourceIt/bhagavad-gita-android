@@ -1,8 +1,12 @@
 package com.example.gitayatharoop.ui.screens
 
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -26,15 +30,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.material.icons.outlined.BookmarkBorder
 import com.example.gitayatharoop.core.common.AppLanguage
 import com.example.gitayatharoop.core.common.format
 import com.example.gitayatharoop.core.common.stringResource
@@ -45,6 +54,7 @@ import com.example.gitayatharoop.ui.components.GitaAppScaffold
 import com.example.gitayatharoop.ui.components.ShlokText
 import com.example.gitayatharoop.ui.theme.AppPalette
 import com.example.gitayatharoop.ui.theme.AppColors
+import com.example.gitayatharoop.ui.theme.PillShape
 import com.example.gitayatharoop.ui.viewmodel.GitaViewModel
 import com.example.gitayatharoop.core.common.rememberAppHaptics
 
@@ -62,8 +72,13 @@ fun HomeScreen(
     val currentLanguage by viewModel.currentLanguage.collectAsState()
     val shlokOfTheDay by viewModel.shlokOfTheDay.collectAsState()
     val progressMap by viewModel.allReadingProgress.collectAsState()
+    val chapters by viewModel.chapters.collectAsState()
+    val bookmarks by viewModel.bookmarks.collectAsState()
     val lastChapterId = viewModel.getLastReadChapter()
     val lastVerseNum = viewModel.getLastReadVerse()
+    val lastChapterTitle = remember(chapters, lastChapterId) {
+        chapters.firstOrNull { it.id == lastChapterId }?.name
+    }
     val progress = progressMap[lastChapterId] ?: 0
 
     GitaAppScaffold(
@@ -94,20 +109,24 @@ fun HomeScreen(
                 
                 ResumeCard(
                     chapterId = lastChapterId,
+                    chapterName = lastChapterTitle,
                     verseNum = lastVerseNum,
                     progress = progress,
                     currentLanguage = currentLanguage,
-                    onContinue = { 
+                    onContinue = {
                         onVerseClick(lastChapterId, lastVerseNum)
                     }
                 )
-                
-                Spacer(modifier = Modifier.height(32.dp))
-                
+
+                Spacer(modifier = Modifier.height(28.dp))
+
                 shlokOfTheDay?.let { verse ->
+                    val isBookmarked = bookmarks.contains("${verse.chapterId}.${verse.verseNumber}")
                     ShlokOfTheDaySection(
                         verse = verse,
+                        isBookmarked = isBookmarked,
                         currentLanguage = currentLanguage,
+                        onBookmarkToggle = { viewModel.toggleBookmark(verse.chapterId, verse.verseNumber) },
                         onClick = { onVerseClick(verse.chapterId, verse.verseNumber) }
                     )
                 }
@@ -128,100 +147,137 @@ fun HomeScreen(
 @Composable
 fun ResumeCard(
     chapterId: Int,
+    chapterName: String? = null,
     verseNum: Int,
     progress: Int,
     currentLanguage: String,
     onContinue: () -> Unit
 ) {
     val haptics = rememberAppHaptics()
+    val animatedProgress by animateFloatAsState(
+        targetValue = (progress / 100f).coerceIn(0f, 1f),
+        animationSpec = tween(durationMillis = 650, easing = FastOutSlowInEasing),
+        label = "resumeProgress"
+    )
+    val primary = MaterialTheme.colorScheme.primary
+    val surface = MaterialTheme.colorScheme.surface
+    val cardGradient = Brush.linearGradient(
+        colors = listOf(
+            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
+            surface
+        )
+    )
 
     Column(modifier = Modifier.padding(horizontal = 20.dp)) {
         SectionHeader(
             title = stringResource(R.string.continue_reading, currentLanguage),
             icon = Icons.AutoMirrored.Filled.MenuBook,
-            iconTint = AppPalette.SacredGreen,
+            iconTint = primary,
             onSeeAllClick = null
         )
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(12.dp))
 
         Card(
             onClick = { haptics.performClick(); onContinue() },
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(24.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-            elevation = CardDefaults.cardElevation(defaultElevation = 6.dp),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.15f))
+            colors = CardDefaults.cardColors(containerColor = surface),
+            elevation = CardDefaults.cardElevation(defaultElevation = 4.dp, pressedElevation = 1.dp),
+            border = BorderStroke(1.dp, primary.copy(alpha = 0.35f))
         ) {
-            Box(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(20.dp)) {
-                    Text(
-                        "${stringResource(R.string.chapter, currentLanguage)} ${chapterId.format(currentLanguage)}",
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Text(
-                        stringResource(R.string.last_read, currentLanguage, verseNum.format(currentLanguage)),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    
-                    Spacer(modifier = Modifier.height(24.dp))
-                    
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Button(
-                            onClick = { haptics.performClick(); onContinue() },
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(48.dp),
-                            shape = RoundedCornerShape(16.dp),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = MaterialTheme.colorScheme.primary,
-                                contentColor = AppPalette.White
-                            ),
-                            elevation = ButtonDefaults.buttonElevation(defaultElevation = 2.dp, pressedElevation = 1.dp)
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.Center
-                            ) {
-                                Text(
-                                    stringResource(R.string.resume, currentLanguage), 
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 15.sp,
-                                    color = AppPalette.White
-                                )
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(18.dp),
-                                    tint = AppPalette.White
-                                )
-                            }
-                        }
-                        
-                        Spacer(modifier = Modifier.width(24.dp))
-                        
-                        Box(
-                            modifier = Modifier
-                                .size(56.dp)
-                                .border(2.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.3f), CircleShape),
-                            contentAlignment = Alignment.Center
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(cardGradient)
+                    .padding(20.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Surface(
+                            shape = PillShape,
+                            color = primary.copy(alpha = 0.16f)
                         ) {
                             Text(
-                                "${progress.format(currentLanguage)}%", 
-                                fontWeight = FontWeight.Bold, 
-                                fontSize = 14.sp,
-                                color = MaterialTheme.colorScheme.onSurface
+                                text = "BG ${chapterId.format(currentLanguage)}.${verseNum.format(currentLanguage)}",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = 0.8.sp,
+                                color = primary,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                             )
                         }
+                        Spacer(modifier = Modifier.height(10.dp))
+                        Text(
+                            text = if (!chapterName.isNullOrBlank()) chapterName
+                            else "${stringResource(R.string.chapter, currentLanguage)} ${chapterId.format(currentLanguage)}",
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = "${stringResource(R.string.chapter, currentLanguage)} ${chapterId.format(currentLanguage)} • ${stringResource(R.string.last_read, currentLanguage, verseNum.format(currentLanguage))}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
+
+                    Spacer(modifier = Modifier.width(14.dp))
+
+                    // Real animated circular progress ring
+                    Box(
+                        modifier = Modifier.size(62.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CircularProgressIndicator(
+                            progress = { animatedProgress },
+                            modifier = Modifier.fillMaxSize(),
+                            color = primary,
+                            trackColor = primary.copy(alpha = 0.18f),
+                            strokeWidth = 5.dp,
+                            strokeCap = StrokeCap.Round
+                        )
+                        Text(
+                            text = "${progress.format(currentLanguage)}%",
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 13.sp,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(18.dp))
+
+                Button(
+                    onClick = { haptics.performClick(); onContinue() },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp),
+                    shape = PillShape,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary
+                    ),
+                    elevation = ButtonDefaults.buttonElevation(defaultElevation = 2.dp, pressedElevation = 0.dp)
+                ) {
+                    Text(
+                        text = stringResource(R.string.resume, currentLanguage),
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 15.sp
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
                 }
             }
         }
@@ -231,53 +287,175 @@ fun ResumeCard(
 @Composable
 fun ShlokOfTheDaySection(
     verse: Verse,
+    isBookmarked: Boolean = false,
     currentLanguage: String,
+    onBookmarkToggle: () -> Unit = {},
     onClick: () -> Unit
 ) {
     val haptics = rememberAppHaptics()
+    val context = LocalContext.current
+    val primary = MaterialTheme.colorScheme.primary
+    val copiedMsg = stringResource(R.string.verse_copied, currentLanguage)
+    val shareText = remember(verse, currentLanguage) {
+        buildString {
+            append(verse.sanskrit.trim())
+            if (verse.translation.isNotBlank()) {
+                append("\n\n")
+                append(verse.translation.trim())
+            }
+            append("\n\n— Bhagavad Gita ${verse.chapterId}.${verse.verseNumber}")
+        }
+    }
 
     Column(modifier = Modifier.padding(horizontal = 20.dp)) {
         SectionHeader(
             title = stringResource(R.string.shlok_of_the_day, currentLanguage),
-            icon = Icons.Default.HistoryEdu, 
-            iconTint = AppPalette.SacredGreen,
+            icon = Icons.Default.AutoAwesome,
+            iconTint = primary,
             onSeeAllClick = null
         )
-        
-        Spacer(modifier = Modifier.height(16.dp))
-        
+
+        Spacer(modifier = Modifier.height(12.dp))
+
         Card(
             onClick = { haptics.performClick(); onClick() },
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(24.dp),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-            elevation = CardDefaults.cardElevation(defaultElevation = 6.dp),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.15f))
+            elevation = CardDefaults.cardElevation(defaultElevation = 4.dp, pressedElevation = 1.dp),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.45f))
         ) {
-            Box(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(20.dp)) {
-                    Text(
-                        "BG ${verse.chapterId.format(currentLanguage)}.${verse.verseNumber.format(currentLanguage)}",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.Bold
+            Column(modifier = Modifier.fillMaxWidth().padding(20.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Surface(
+                        shape = PillShape,
+                        color = MaterialTheme.colorScheme.primaryContainer
+                    ) {
+                        Text(
+                            text = "${stringResource(R.string.daily_wisdom, currentLanguage).uppercase()} • BG ${verse.chapterId.format(currentLanguage)}.${verse.verseNumber.format(currentLanguage)}",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 0.7.sp,
+                            color = primary,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(14.dp))
+
+                // Editorial left accent quote bar
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(IntrinsicSize.Min)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .width(3.5.dp)
+                            .fillMaxHeight()
+                            .clip(PillShape)
+                            .background(primary.copy(alpha = 0.85f))
                     )
-                    Spacer(modifier = Modifier.height(12.dp))
-                    ShlokText(
-                        sanskrit = verse.sanskrit,
-                        verseNumber = verse.verseNumber,
-                        lang = currentLanguage,
-                        fontSize = 18f,
-                        textColor = MaterialTheme.colorScheme.onSurface,
-                        textAlign = TextAlign.Start
-                    )
-                    Spacer(modifier = Modifier.height(12.dp))
-                    Text(
-                        text = verse.translation,
-                        fontFamily = com.example.gitayatharoop.ui.theme.getContentFontFamily(currentLanguage),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        ShlokText(
+                            sanskrit = verse.sanskrit,
+                            verseNumber = verse.verseNumber,
+                            lang = currentLanguage,
+                            fontSize = 17f,
+                            textColor = MaterialTheme.colorScheme.onSurface,
+                            textAlign = TextAlign.Start
+                        )
+                        if (verse.translation.isNotBlank()) {
+                            Spacer(modifier = Modifier.height(10.dp))
+                            Text(
+                                text = verse.translation,
+                                fontFamily = com.example.gitayatharoop.ui.theme.getContentFontFamily(currentLanguage),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 3,
+                                overflow = TextOverflow.Ellipsis,
+                                lineHeight = 21.sp
+                            )
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(16.dp))
+                HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
+                Spacer(modifier = Modifier.height(10.dp))
+
+                // Actionable bottom strip: Bookmark | Copy | Share | Read Purport →
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        IconButton(
+                            onClick = { haptics.performClick(); onBookmarkToggle() },
+                            modifier = Modifier.size(36.dp)
+                        ) {
+                            Icon(
+                                imageVector = if (isBookmarked) Icons.Default.Bookmark else Icons.Outlined.BookmarkBorder,
+                                contentDescription = stringResource(R.string.bookmarks, currentLanguage),
+                                tint = if (isBookmarked) primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                        IconButton(
+                            onClick = {
+                                haptics.performClick()
+                                copyTextToClipboard(context, "Bhagavad Gita Verse", shareText, copiedMsg)
+                            },
+                            modifier = Modifier.size(36.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.ContentCopy,
+                                contentDescription = stringResource(R.string.copy_verse, currentLanguage),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                        IconButton(
+                            onClick = {
+                                haptics.performClick()
+                                sharePlainText(context, shareText)
+                            },
+                            modifier = Modifier.size(36.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Share,
+                                contentDescription = stringResource(R.string.share_verse, currentLanguage),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                    }
+
+                    FilledTonalButton(
+                        onClick = { haptics.performClick(); onClick() },
+                        shape = PillShape,
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+                        modifier = Modifier.height(36.dp)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.read_full_purport, currentLanguage),
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                            contentDescription = null,
+                            modifier = Modifier.size(15.dp)
+                        )
+                    }
                 }
             }
         }

@@ -252,4 +252,28 @@ class LanguageManager @Inject constructor(
     fun setReaderSwipeTutorialCompleted(completed: Boolean = true) {
         prefs.edit().putBoolean("reader_swipe_tutorial_completed", completed).apply()
     }
+
+    fun getRecentSearches(): List<String> {
+        val raw = prefs.getString("recent_searches", "") ?: ""
+        if (raw.isBlank()) return emptyList()
+        return raw.split("\u001F").filter { it.isNotBlank() }
+    }
+
+    fun addRecentSearch(query: String, maxItems: Int = 6) {
+        val trimmed = query.trim()
+        if (trimmed.length < 2) return
+        val updated = buildList {
+            add(trimmed)
+            getRecentSearches().forEach { existing ->
+                if (!existing.equals(trimmed, ignoreCase = true) && size < maxItems) {
+                    add(existing)
+                }
+            }
+        }
+        prefs.edit().putString("recent_searches", updated.joinToString("\u001F")).apply()
+    }
+
+    fun clearRecentSearches() {
+        prefs.edit().remove("recent_searches").apply()
+    }
 }

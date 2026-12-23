@@ -23,8 +23,8 @@ class SearchMatchMapperTest {
         
         assertNotNull(match)
         assertEquals(MatchType.EXACT, match!!.primaryMatchType)
-        // Score: SHLOK(10) * EXACT(1.0) = 10
-        assertEquals(10.0f, match.score)
+        // Score: SHLOK(10) * EXACT(1.0) * wordBoundary(1.18) = 11.8
+        assertEquals(11.8f, match.score, 0.01f)
     }
 
     @Test
@@ -44,8 +44,8 @@ class SearchMatchMapperTest {
         // phonetic matches as 'uvaca' == 'uvaca' (w->v)
         assertNotNull(match)
         assertEquals(MatchType.PHONETIC, match!!.primaryMatchType)
-        // Score: SHLOK(10) * PHONETIC(0.4) = 4
-        assertEquals(4.0f, match.score)
+        // Score: SHLOK(10) * PHONETIC(0.65) = 6.5 (strictly ahead of SUBWORD 0.45)
+        assertEquals(6.5f, match.score, 0.01f)
     }
 
     @Test

@@ -88,7 +88,7 @@ fun VerseReaderScreen(
     viewModel: GitaViewModel,
     verse: Verse,
     onBack: () -> Unit,
-    onNavigateToSearch: () -> Unit
+    onNavigateToSearch: (Int) -> Unit
 ) {
     val currentLanguage by viewModel.currentLanguage.collectAsState()
     val showSynonyms by viewModel.showSynonyms.collectAsState()
@@ -232,7 +232,7 @@ fun VerseReaderScreen(
             showTopBar = !isFullScreen,
             isBookmarked = isBookmarked,
             onBookmarkClick = { viewModel.toggleBookmark(activeVerse.chapterId, activeVerse.verseNumber) },
-            onSearchClick = onNavigateToSearch
+            onSearchClick = { onNavigateToSearch(activeVerse.chapterId) }
         ) { padding ->
             Box(
                 modifier = Modifier
