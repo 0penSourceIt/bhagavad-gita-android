@@ -73,7 +73,9 @@ fun ProfileScreen(
                 ) {
                     Text(
                         text = stringResource(R.string.hare_krishna, currentLanguage),
-                        style = MaterialTheme.typography.headlineMedium,
+                        style = MaterialTheme.typography.headlineMedium.copy(
+                            platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false)
+                        ),
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.primary,
                         textAlign = TextAlign.Center
@@ -83,13 +85,15 @@ fun ProfileScreen(
 
                     Text(
                         text = stringResource(R.string.srila_prabhupada_ki_jai, currentLanguage),
-                        style = MaterialTheme.typography.titleMedium,
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false)
+                        ),
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.85f),
                         textAlign = TextAlign.Center
                     )
 
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(10.dp))
 
                     Image(
                         painter = painterResource(id = R.drawable.dasoham_sadaiyva),

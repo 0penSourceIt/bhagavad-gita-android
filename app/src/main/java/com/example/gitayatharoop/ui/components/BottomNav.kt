@@ -7,14 +7,14 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -42,10 +42,10 @@ enum class MainTab(
     val selectedIcon: ImageVector,
     val unselectedIcon: ImageVector
 ) {
-    HOME(0, R.string.nav_home, Icons.Filled.Home, Icons.Outlined.Home),
-    CHAPTERS(1, R.string.chapters, Icons.AutoMirrored.Filled.MenuBook, Icons.AutoMirrored.Outlined.MenuBook),
-    SEARCH(2, R.string.search, Icons.Filled.Search, Icons.Outlined.Search),
-    PROFILE(3, R.string.profile, Icons.Filled.Person, Icons.Outlined.Person);
+    HOME(0, R.string.nav_home, Icons.Rounded.Home, Icons.Outlined.Home),
+    CHAPTERS(1, R.string.chapters, Icons.AutoMirrored.Rounded.MenuBook, Icons.AutoMirrored.Outlined.MenuBook),
+    SEARCH(2, R.string.search, Icons.Rounded.Search, Icons.Outlined.Search),
+    PROFILE(3, R.string.profile, Icons.Rounded.Person, Icons.Outlined.Person);
 
     companion object {
         fun fromLegacyIndex(index: Int): MainTab = when (index) {
@@ -108,7 +108,7 @@ fun AppBottomNavigationBar(
                             Icon(
                                 imageVector = if (isSelected) tab.selectedIcon else tab.unselectedIcon,
                                 contentDescription = label,
-                                modifier = Modifier.size(22.dp)
+                                modifier = Modifier.size(20.dp)
                             )
                         },
                         label = {

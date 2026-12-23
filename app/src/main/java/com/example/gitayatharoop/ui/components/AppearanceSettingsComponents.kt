@@ -19,21 +19,19 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.MenuBook
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.DarkMode
-import androidx.compose.material.icons.filled.DeleteOutline
-import androidx.compose.material.icons.filled.FormatBold
-import androidx.compose.material.icons.filled.LightMode
-import androidx.compose.material.icons.filled.Nightlight
-import androidx.compose.material.icons.filled.UploadFile
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.DarkMode
+import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.FormatBold
+import androidx.compose.material.icons.rounded.LightMode
+import androidx.compose.material.icons.rounded.Nightlight
+import androidx.compose.material.icons.rounded.UploadFile
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -75,10 +73,10 @@ fun ThemeModePicker(
     modifier: Modifier = Modifier
 ) {
     val options = listOf(
-        Triple(AppThemeMode.LIGHT, R.string.light_mode, Icons.Default.LightMode),
+        Triple(AppThemeMode.LIGHT, R.string.light_mode, Icons.Rounded.LightMode),
         Triple(AppThemeMode.SEPIA, R.string.theme_sepia, Icons.AutoMirrored.Filled.MenuBook),
-        Triple(AppThemeMode.DARK, R.string.theme_dark, Icons.Default.Nightlight),
-        Triple(AppThemeMode.AMOLED, R.string.theme_amoled, Icons.Default.DarkMode)
+        Triple(AppThemeMode.DARK, R.string.theme_dark, Icons.Rounded.Nightlight),
+        Triple(AppThemeMode.AMOLED, R.string.theme_amoled, Icons.Rounded.DarkMode)
     )
     val swatches = mapOf(
         AppThemeMode.LIGHT to AppPalette.WhiteSacred,
@@ -201,7 +199,7 @@ fun FontSettingsSection(
         ) {
             Column {
                 SettingsToggleRow(
-                    icon = Icons.Default.FormatBold,
+                    icon = Icons.Rounded.FormatBold,
                     title = stringResource(R.string.bold_shloks_title, currentLanguage),
                     subtitle = stringResource(R.string.bold_shloks_desc, currentLanguage),
                     checked = boldShlok,
@@ -224,7 +222,7 @@ fun FontSettingsSection(
                         color = MaterialTheme.colorScheme.outline.copy(alpha = 0.15f)
                     )
                     SettingsToggleRow(
-                        icon = Icons.Default.AutoAwesome,
+                        icon = Icons.Rounded.AutoAwesome,
                         title = stringResource(R.string.dynamic_color_title, currentLanguage),
                         subtitle = stringResource(R.string.dynamic_color_desc, currentLanguage),
                         checked = dynamicColor,
@@ -408,12 +406,12 @@ private fun FontPickerCard(
                 )
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(10.dp))
 
-            // Font Choice Pills
+            // Compact modern segmented font choice pills
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 options.forEach { opt ->
                     val bg by animateColorAsState(
@@ -429,28 +427,23 @@ private fun FontPickerCard(
                             haptics.performClick()
                             onOptionClick(opt.id)
                         },
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(36.dp),
                         shape = PillShape,
                         color = bg,
-                        border = if (opt.isSelected) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))
+                        border = if (opt.isSelected) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.45f))
                     ) {
-                        Column(
-                            modifier = Modifier.padding(vertical = 8.dp, horizontal = 6.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally
+                        Box(
+                            modifier = Modifier.padding(horizontal = 8.dp),
+                            contentAlignment = Alignment.Center
                         ) {
                             Text(
-                                text = opt.label,
+                                text = opt.label.replace("Noto ", ""),
                                 fontFamily = opt.family,
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold,
+                                fontSize = 12.sp,
+                                fontWeight = if (opt.isSelected) FontWeight.Bold else FontWeight.Medium,
                                 color = fg,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Text(
-                                text = opt.tag,
-                                fontSize = 9.sp,
-                                color = fg.copy(alpha = 0.78f),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -459,55 +452,77 @@ private fun FontPickerCard(
                 }
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(10.dp))
 
-            // Load / Replace / Remove Custom Font
+            // Compact Load / Replace / Remove Custom Font strip
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                OutlinedButton(
+                Surface(
                     onClick = {
                         haptics.performClick()
                         onLoadCustomClick()
                     },
                     shape = PillShape,
-                    modifier = Modifier.weight(1f)
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)),
+                    modifier = Modifier.height(34.dp)
                 ) {
-                    Icon(Icons.Default.UploadFile, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = stringResource(
-                            if (customFontName != null) R.string.replace_custom_font else R.string.load_custom_font,
-                            currentLanguage
-                        ),
-                        fontSize = 12.sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            Icons.Rounded.UploadFile,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(15.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = stringResource(
+                                if (customFontName != null) R.string.replace_custom_font else R.string.load_custom_font,
+                                currentLanguage
+                            ),
+                            fontSize = 11.5.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.primary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                 }
 
                 if (customFontName != null) {
-                    TextButton(
+                    Surface(
                         onClick = {
                             haptics.performClick()
                             onRemoveCustomClick()
                         },
-                        shape = PillShape
+                        shape = PillShape,
+                        color = MaterialTheme.colorScheme.error.copy(alpha = 0.1f),
+                        modifier = Modifier.height(34.dp)
                     ) {
-                        Icon(
-                            Icons.Default.DeleteOutline,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.error,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(
-                            text = stringResource(R.string.remove_custom_font, currentLanguage),
-                            fontSize = 12.sp,
-                            color = MaterialTheme.colorScheme.error
-                        )
+                        Row(
+                            modifier = Modifier.padding(horizontal = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                Icons.Rounded.DeleteOutline,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.error,
+                                modifier = Modifier.size(15.dp)
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(
+                                text = stringResource(R.string.remove_custom_font, currentLanguage),
+                                fontSize = 11.5.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = MaterialTheme.colorScheme.error
+                            )
+                        }
                     }
                 }
             }

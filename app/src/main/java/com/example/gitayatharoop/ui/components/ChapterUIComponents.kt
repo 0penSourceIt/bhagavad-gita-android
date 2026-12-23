@@ -22,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -171,16 +172,24 @@ fun ChapterListCard(
 ) {
     val keyPoints = chapter.tags
     val haptics = rememberAppHaptics()
+    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.25f
 
     Card(
         onClick = { haptics.performClick(); onChapterClick(chapter) },
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
-        elevation = CardDefaults.cardElevation(
-            defaultElevation = 2.dp,
-            pressedElevation = 1.dp
+        colors = CardDefaults.cardColors(
+            containerColor = if (isDark) Color.Transparent else MaterialTheme.colorScheme.surface
         ),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.15f))
+        elevation = CardDefaults.cardElevation(
+            defaultElevation = if (isDark) 0.dp else 2.dp,
+            pressedElevation = 0.dp
+        ),
+        border = BorderStroke(
+            width = 1.dp,
+            color = if (isDark) MaterialTheme.colorScheme.outline.copy(alpha = 0.55f)
+            else MaterialTheme.colorScheme.outline.copy(alpha = 0.22f)
+        )
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             // TitlesSection (Top)
