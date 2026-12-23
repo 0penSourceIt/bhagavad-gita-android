@@ -2,6 +2,12 @@ package com.example.gitayatharoop.ui.navigation
 
 import com.example.gitayatharoop.core.common.AppLanguage
 
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -71,7 +77,34 @@ fun NavGraph() {
     
     val startDestination = if (viewModel.isOnboardingCompleted()) Screen.MainPager.route else Screen.Welcome.route
 
-    NavHost(navController = navController, startDestination = startDestination) {
+    NavHost(
+        navController = navController,
+        startDestination = startDestination,
+        enterTransition = {
+            slideInHorizontally(
+                animationSpec = tween(210, easing = FastOutSlowInEasing),
+                initialOffsetX = { it / 6 }
+            ) + fadeIn(animationSpec = tween(180))
+        },
+        exitTransition = {
+            slideOutHorizontally(
+                animationSpec = tween(210, easing = FastOutSlowInEasing),
+                targetOffsetX = { -it / 8 }
+            ) + fadeOut(animationSpec = tween(150))
+        },
+        popEnterTransition = {
+            slideInHorizontally(
+                animationSpec = tween(210, easing = FastOutSlowInEasing),
+                initialOffsetX = { -it / 8 }
+            ) + fadeIn(animationSpec = tween(180))
+        },
+        popExitTransition = {
+            slideOutHorizontally(
+                animationSpec = tween(210, easing = FastOutSlowInEasing),
+                targetOffsetX = { it / 6 }
+            ) + fadeOut(animationSpec = tween(150))
+        }
+    ) {
         composable(Screen.Welcome.route) {
             WelcomeFlow(
                 currentLanguage = currentLanguage,

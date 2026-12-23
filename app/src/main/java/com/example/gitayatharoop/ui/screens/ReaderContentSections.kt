@@ -35,7 +35,7 @@ fun SynonymsSection(text: String, baseFontSize: Float, lang: String) {
 
     val synonyms = remember(text) { SynonymParser.parse(text) }
 
-    if (synonyms.isEmpty()) return
+    if (text.isBlank()) return
 
     Column(modifier = Modifier.fillMaxWidth()) {
         Text(
@@ -46,6 +46,24 @@ fun SynonymsSection(text: String, baseFontSize: Float, lang: String) {
             color = headingColor,
             modifier = Modifier.padding(bottom = 16.dp)
         )
+
+        if (synonyms.isEmpty()) {
+            // Safe fallback so raw non-empty word meanings are never silently hidden
+            Text(
+                text = text,
+                fontFamily = getContentFontFamily(lang),
+                fontSize = (baseFontSize + 1).sp,
+                color = defColor,
+                textAlign = TextAlign.Start,
+                lineHeight = (baseFontSize * 1.7f + 2).sp,
+                style = LocalTextStyle.current.copy(
+                    lineBreak = LineBreak.Simple,
+                    hyphens = Hyphens.None
+                ),
+                modifier = Modifier.fillMaxWidth()
+            )
+            return@Column
+        }
 
         val annotatedString = buildAnnotatedString {
             synonyms.forEachIndexed { index, synonym ->
