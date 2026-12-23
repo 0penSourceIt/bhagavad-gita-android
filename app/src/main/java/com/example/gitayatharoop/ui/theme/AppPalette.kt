@@ -13,6 +13,8 @@ object AppPalette {
     val SaffronWarm = Color(0xFFE5A158)   // Primary in Dark / AMOLED
     val GoldAccent = Color(0xFFC58A2B)    // Muted sacred gold
     val GoldVibrant = Color(0xFFE5B454)
+    val HaldiLight = Color(0xFF8F5E00)    // Rich readable turmeric-gold on Light / Sepia
+    val HaldiDark = Color(0xFFF2C14E)     // Luminous warm turmeric-gold on Dark / AMOLED
 
     // Light Theme Neutrals (Warm Sacred Ivory)
     val WhiteSacred = Color(0xFFFAF6EF)

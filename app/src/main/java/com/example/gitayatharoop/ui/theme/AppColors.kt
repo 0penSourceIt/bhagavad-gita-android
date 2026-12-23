@@ -26,7 +26,8 @@ data class GitaColors(
     val bottomNavContent: Color,
     val bottomNavUnselected: Color,
     val incompleteProgress: Color,
-    val chapterNumberCircle: Color
+    val chapterNumberCircle: Color,
+    val haldiText: Color
 )
 
 val LocalGitaColors = staticCompositionLocalOf {
@@ -61,7 +62,8 @@ val GitaColorsLight = GitaColors(
     bottomNavContent = AppPalette.White,
     bottomNavUnselected = AppPalette.White.copy(alpha = 0.65f),
     incompleteProgress = AppPalette.IncompleteRed,
-    chapterNumberCircle = AppPalette.ChapterCircleBrown
+    chapterNumberCircle = AppPalette.ChapterCircleBrown,
+    haldiText = AppPalette.HaldiLight
 )
 
 val GitaColorsSepia = GitaColors(
@@ -81,7 +83,8 @@ val GitaColorsSepia = GitaColors(
     bottomNavContent = AppPalette.White,
     bottomNavUnselected = AppPalette.White.copy(alpha = 0.65f),
     incompleteProgress = AppPalette.IncompleteRed,
-    chapterNumberCircle = AppPalette.SepiaInk
+    chapterNumberCircle = AppPalette.SepiaInk,
+    haldiText = AppPalette.HaldiLight
 )
 
 val GitaColorsDark = GitaColors(
@@ -101,7 +104,8 @@ val GitaColorsDark = GitaColors(
     bottomNavContent = AppPalette.Black,
     bottomNavUnselected = AppPalette.Black.copy(alpha = 0.58f),
     incompleteProgress = AppPalette.IncompleteRed,
-    chapterNumberCircle = AppPalette.ChapterCircleBrown
+    chapterNumberCircle = AppPalette.ChapterCircleBrown,
+    haldiText = AppPalette.HaldiDark
 )
 
 val GitaColorsAmoled = GitaColorsDark.copy(

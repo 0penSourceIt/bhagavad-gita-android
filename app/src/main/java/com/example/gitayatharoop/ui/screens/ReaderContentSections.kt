@@ -7,10 +7,8 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -32,6 +30,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -45,6 +45,7 @@ import com.example.gitayatharoop.core.common.SynonymParser
 import com.example.gitayatharoop.core.common.rememberAppHaptics
 import com.example.gitayatharoop.core.common.stringResource
 import com.example.gitayatharoop.data.local.entities.HighlightEntity
+import com.example.gitayatharoop.ui.theme.AppCardDefaults
 import com.example.gitayatharoop.ui.theme.AppColors
 import com.example.gitayatharoop.ui.theme.PillShape
 import com.example.gitayatharoop.ui.theme.getContentFontFamily
@@ -145,6 +146,7 @@ fun EditorialTranslationBlock(
     val colors = AppColors.current
     val haptics = rememberAppHaptics()
     val fontSize = (baseFontSize * 1.3f).coerceAtLeast(15f)
+    val accentColor = colors.haldiText
     val annotatedTranslation = remember(translation, highlights, isDark) {
         applyInlineHighlights(translation, highlights, isDark)
     }
@@ -152,56 +154,56 @@ fun EditorialTranslationBlock(
     Column(modifier = Modifier.fillMaxWidth()) {
         SectionHeader(stringResource(R.string.translation_heading, lang))
 
+        // Uses unified AppCardDefaults surface/border and drawBehind left stripe (no IntrinsicSize.Min clipping!)
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            shape = MaterialTheme.shapes.medium,
-            color = colors.translationSurface
+            shape = RoundedCornerShape(16.dp),
+            color = AppCardDefaults.containerColor(),
+            border = AppCardDefaults.border()
         ) {
-            Row(modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
-                Box(
-                    modifier = Modifier
-                        .width(4.dp)
-                        .fillMaxHeight()
-                        .background(MaterialTheme.colorScheme.primary)
-                )
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(horizontal = 18.dp, vertical = 18.dp)
-                ) {
-                    Text(
-                        text = annotatedTranslation,
-                        fontFamily = getContentFontFamily(lang),
-                        fontSize = fontSize.sp,
-                        fontWeight = FontWeight.Medium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        lineHeight = (fontSize * 1.62f).sp,
-                        textAlign = TextAlign.Start,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-
-                    Spacer(modifier = Modifier.height(14.dp))
-
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        ReaderActionPill(
-                            icon = Icons.Rounded.BorderColor,
-                            label = stringResource(R.string.highlight_action, lang),
-                            onClick = { haptics.performClick(); onHighlightClick() }
-                        )
-                        ReaderActionPill(
-                            icon = Icons.Rounded.ContentCopy,
-                            label = stringResource(R.string.copy_verse, lang),
-                            onClick = { haptics.performClick(); onCopyClick() }
-                        )
-                        ReaderActionPill(
-                            icon = Icons.Rounded.Share,
-                            label = stringResource(R.string.share_verse, lang),
-                            onClick = { haptics.performClick(); onShareClick() }
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .drawBehind {
+                        drawRect(
+                            color = accentColor,
+                            size = Size(width = 4.dp.toPx(), height = size.height)
                         )
                     }
+                    .padding(start = 20.dp, end = 18.dp, top = 18.dp, bottom = 18.dp)
+            ) {
+                Text(
+                    text = annotatedTranslation,
+                    fontFamily = getContentFontFamily(lang),
+                    fontSize = fontSize.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = colors.haldiText,
+                    lineHeight = (fontSize * 1.62f).sp,
+                    textAlign = TextAlign.Start,
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                Spacer(modifier = Modifier.height(14.dp))
+
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    ReaderActionPill(
+                        icon = Icons.Rounded.BorderColor,
+                        label = stringResource(R.string.highlight_action, lang),
+                        onClick = { haptics.performClick(); onHighlightClick() }
+                    )
+                    ReaderActionPill(
+                        icon = Icons.Rounded.ContentCopy,
+                        label = stringResource(R.string.copy_verse, lang),
+                        onClick = { haptics.performClick(); onCopyClick() }
+                    )
+                    ReaderActionPill(
+                        icon = Icons.Rounded.Share,
+                        label = stringResource(R.string.share_verse, lang),
+                        onClick = { haptics.performClick(); onShareClick() }
+                    )
                 }
             }
         }
@@ -401,10 +403,10 @@ fun VerseFooterNavRow(
 fun SectionHeader(title: String) {
     Text(
         text = title.uppercase(),
-        style = MaterialTheme.typography.labelSmall,
+        style = MaterialTheme.typography.titleSmall.copy(fontSize = 16.sp),
         color = MaterialTheme.colorScheme.primary,
         fontWeight = FontWeight.Bold,
-        letterSpacing = 1.4.sp,
+        letterSpacing = 0.9.sp,
         modifier = Modifier
             .fillMaxWidth()
             .padding(bottom = 12.dp)
