@@ -217,6 +217,18 @@ class LanguageManager @Inject constructor(
     fun getLastReadChapter(): Int = prefs.getInt("last_chapter", 1)
     fun getLastReadVerse(): Int = prefs.getInt("last_verse", 1)
 
+    fun saveLastScreen(route: String) {
+        prefs.edit().putString("last_screen_route", route).apply()
+    }
+
+    fun getLastScreen(): String? = prefs.getString("last_screen_route", null)
+
+    fun saveLastMainTab(pageIndex: Int) {
+        prefs.edit().putInt("last_main_tab", pageIndex).apply()
+    }
+
+    fun getLastMainTab(): Int = prefs.getInt("last_main_tab", 0)
+
     fun isTopBarTutorialCompleted(): Boolean {
         return prefs.getBoolean("topbar_tutorial_completed", false)
     }

@@ -2,6 +2,7 @@ package com.example.gitayatharoop.ui.screens
 
 import android.app.Activity
 import android.content.pm.ActivityInfo
+import android.content.res.Configuration
 import android.os.SystemClock
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTransformGestures
@@ -13,7 +14,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.displayCutoutPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -46,6 +49,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -131,7 +135,8 @@ fun VerseReaderScreen(
     var showAppearanceSheet by remember { mutableStateOf(false) }
     var showVerseSelectionSheet by remember { mutableStateOf(false) }
     var showNoteSheet by remember { mutableStateOf(false) }
-    var isFullScreen by remember { mutableStateOf(false) }
+    val isFullScreen by viewModel.isReaderFullScreen.collectAsState()
+    val configuration = LocalConfiguration.current
 
     val sheetState = rememberModalBottomSheetState()
     val verseSheetState = rememberModalBottomSheetState()
@@ -178,25 +183,20 @@ fun VerseReaderScreen(
         }
     }
 
+    // System bars toggle only — NEVER resets requestedOrientation so landscape/portrait stays retained!
     DisposableEffect(isFullScreen) {
         val window = (context as? Activity)?.window
         if (window != null) {
             val insetsController = WindowCompat.getInsetsController(window, window.decorView)
             if (isFullScreen) {
-                insetsController.hide(WindowInsetsCompat.Type.statusBars())
-                insetsController.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                insetsController.systemBarsBehavior =
+                    WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                insetsController.hide(WindowInsetsCompat.Type.systemBars())
             } else {
-                insetsController.show(WindowInsetsCompat.Type.statusBars())
+                insetsController.show(WindowInsetsCompat.Type.systemBars())
             }
         }
-        onDispose {
-            val disposeWindow = (context as? Activity)?.window
-            if (disposeWindow != null) {
-                val insetsController = WindowCompat.getInsetsController(disposeWindow, disposeWindow.decorView)
-                insetsController.show(WindowInsetsCompat.Type.statusBars())
-            }
-            (context as? Activity)?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-        }
+        onDispose { }
     }
 
     GitaAppScaffold(
@@ -379,25 +379,28 @@ fun VerseReaderScreen(
                     onRotateClick = {
                         val activity = context as? Activity
                         activity?.let {
-                            it.requestedOrientation = if (it.requestedOrientation == ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE) {
-                                ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+                            val isCurrentlyLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+                            it.requestedOrientation = if (isCurrentlyLandscape) {
+                                ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
                             } else {
-                                ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+                                ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
                             }
                         }
                     },
-                    onFullScreenClick = { isFullScreen = true },
+                    onFullScreenClick = { viewModel.setReaderFullScreen(true) },
                     lang = currentLanguage
                 )
             } else {
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(24.dp),
+                        .displayCutoutPadding()
+                        .statusBarsPadding()
+                        .padding(16.dp),
                     contentAlignment = Alignment.TopEnd
                 ) {
                     IconButton(
-                        onClick = { isFullScreen = false },
+                        onClick = { viewModel.setReaderFullScreen(false) },
                         modifier = Modifier
                             .background(AppPalette.Black.copy(alpha = 0.35f), CircleShape)
                             .size(40.dp)

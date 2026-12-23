@@ -341,6 +341,19 @@ class GitaViewModel @Inject constructor(
     fun getLastReadChapter() = languageManager.getLastReadChapter()
     fun getLastReadVerse() = languageManager.getLastReadVerse()
 
+    fun saveLastScreen(route: String) = languageManager.saveLastScreen(route)
+    fun getLastScreen(): String? = languageManager.getLastScreen()
+    fun saveLastMainTab(pageIndex: Int) = languageManager.saveLastMainTab(pageIndex)
+    fun getLastMainTab(): Int = languageManager.getLastMainTab()
+
+    // Reader fullscreen state preserved across Next/Prev verse navigation and orientation changes
+    private val _isReaderFullScreen = MutableStateFlow(false)
+    val isReaderFullScreen: StateFlow<Boolean> = _isReaderFullScreen.asStateFlow()
+
+    fun setReaderFullScreen(fullScreen: Boolean) {
+        _isReaderFullScreen.value = fullScreen
+    }
+
     val allReadingProgress: StateFlow<Map<Int, Int>> = repository.getAllReadingProgress()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyMap())
 

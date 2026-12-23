@@ -2,6 +2,9 @@ package com.example.gitayatharoop.ui.navigation
 
 import com.example.gitayatharoop.core.common.AppLanguage
 
+import android.app.Activity
+import android.content.pm.ActivityInfo
+import android.os.Bundle
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -9,12 +12,22 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.gitayatharoop.ui.screens.*
@@ -68,14 +81,100 @@ fun NavController.popBackStackSafely(): Boolean {
     return false
 }
 
+fun resolveRestorableRoute(destinationRoute: String?, arguments: Bundle?): String? {
+    return when (destinationRoute) {
+        Screen.MainPager.route -> Screen.MainPager.route
+        Screen.ChapterDetail.route -> {
+            val chapterId = arguments?.getInt("chapterId") ?: return null
+            if (chapterId in 1..18) Screen.ChapterDetail.createRoute(chapterId) else null
+        }
+        Screen.VerseList.route -> {
+            val chapterId = arguments?.getInt("chapterId") ?: return null
+            if (chapterId in 1..18) Screen.VerseList.createRoute(chapterId) else null
+        }
+        Screen.VerseReader.route -> {
+            val chapterId = arguments?.getInt("chapterId") ?: return null
+            val verseId = arguments?.getInt("verseId") ?: return null
+            if (chapterId in 1..18 && verseId >= 1) Screen.VerseReader.createRoute(chapterId, verseId) else null
+        }
+        Screen.Bookmarks.route -> Screen.Bookmarks.route
+        Screen.Notes.route -> Screen.Notes.route
+        Screen.GuruParampara.route -> Screen.GuruParampara.route
+        else -> null
+    }
+}
+
+fun extractChapterIdFromVerseReaderRoute(route: String): Int? {
+    val parts = route.split("/")
+    if (parts.size == 3 && parts[0] == "verse_reader") {
+        return parts[1].toIntOrNull()?.takeIf { it in 1..18 }
+    }
+    return null
+}
+
 @Composable
 fun NavGraph() {
     val navController = rememberNavController()
     val viewModel: GitaViewModel = hiltViewModel()
     val currentLanguage by viewModel.currentLanguage.collectAsState()
-    val isDarkTheme by viewModel.isDarkTheme.collectAsState()
-    
-    val startDestination = if (viewModel.isOnboardingCompleted()) Screen.MainPager.route else Screen.Welcome.route
+    val context = LocalContext.current
+
+    val onboardingCompleted = remember { viewModel.isOnboardingCompleted() }
+    val startDestination = if (onboardingCompleted) Screen.MainPager.route else Screen.Welcome.route
+    var hasRestoredSession by rememberSaveable { mutableStateOf(false) }
+
+    // Restore user's exact last screen on cold start / after swipe from recents
+    LaunchedEffect(Unit) {
+        if (!hasRestoredSession && onboardingCompleted) {
+            val lastRoute = viewModel.getLastScreen()
+            if (!lastRoute.isNullOrBlank() && lastRoute != Screen.MainPager.route) {
+                val chapterId = extractChapterIdFromVerseReaderRoute(lastRoute)
+                if (chapterId != null) {
+                    navController.navigate(Screen.ChapterDetail.createRoute(chapterId)) {
+                        launchSingleTop = true
+                    }
+                }
+                runCatching {
+                    navController.navigate(lastRoute) {
+                        launchSingleTop = true
+                    }
+                }
+            }
+        }
+        hasRestoredSession = true
+    }
+
+    // Persist active screen so reopening continues where the user left off
+    DisposableEffect(navController, hasRestoredSession) {
+        val listener = NavController.OnDestinationChangedListener { _, destination, arguments ->
+            if (hasRestoredSession) {
+                resolveRestorableRoute(destination.route, arguments)?.let { resolved ->
+                    viewModel.saveLastScreen(resolved)
+                }
+            }
+        }
+        navController.addOnDestinationChangedListener(listener)
+        onDispose {
+            navController.removeOnDestinationChangedListener(listener)
+        }
+    }
+
+    // Reset orientation & fullscreen ONLY when actually leaving VerseReader (not on Next/Prev verse or fullscreen toggle)
+    val navBackStackEntry by navController.currentBackStackEntryAsState()
+    val currentDestinationRoute = navBackStackEntry?.destination?.route
+    LaunchedEffect(currentDestinationRoute) {
+        if (currentDestinationRoute != null && currentDestinationRoute != Screen.VerseReader.route) {
+            viewModel.setReaderFullScreen(false)
+            val activity = context as? Activity
+            if (activity != null) {
+                WindowCompat.getInsetsController(activity.window, activity.window.decorView)
+                    .show(WindowInsetsCompat.Type.systemBars())
+                if (activity.requestedOrientation != ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED) {
+                    activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+                }
+            }
+        }
+    }
 
     NavHost(
         navController = navController,
@@ -266,9 +365,14 @@ fun NavGraph() {
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun MainPagerScreen(viewModel: GitaViewModel, navController: NavController) {
-    val pagerState = rememberPagerState(pageCount = { MainTab.entries.size })
+    val initialTab = remember { viewModel.getLastMainTab().coerceIn(0, MainTab.entries.lastIndex) }
+    val pagerState = rememberPagerState(initialPage = initialTab, pageCount = { MainTab.entries.size })
     val coroutineScope = rememberCoroutineScope()
     val currentLanguage by viewModel.currentLanguage.collectAsState()
+
+    LaunchedEffect(pagerState.settledPage) {
+        viewModel.saveLastMainTab(pagerState.settledPage)
+    }
 
     val navigateToTab: (Int) -> Unit = { target ->
         if (target != pagerState.currentPage) {
