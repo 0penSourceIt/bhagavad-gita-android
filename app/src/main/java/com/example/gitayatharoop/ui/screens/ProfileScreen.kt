@@ -25,7 +25,7 @@ import androidx.compose.ui.unit.sp
 import com.example.gitayatharoop.ui.components.FontSettingsSection
 import com.example.gitayatharoop.ui.components.GitaAppScaffold
 import com.example.gitayatharoop.ui.components.ThemeModePicker
-import com.example.gitayatharoop.ui.theme.AppColors
+import com.example.gitayatharoop.ui.theme.AppCardDefaults
 import com.example.gitayatharoop.ui.theme.AppPalette
 import com.example.gitayatharoop.ui.viewmodel.GitaViewModel
 import com.example.gitayatharoop.core.common.stringResource
@@ -108,16 +108,15 @@ fun ProfileScreen(
             }
             
             item {
-                val colors = AppColors.current
                 Surface(
                     shape = RoundedCornerShape(16.dp),
-                    color = colors.readerControlSurface,
-                    border = BorderStroke(1.dp, colors.readerBorder),
+                    color = AppCardDefaults.controlSurfaceColor(),
+                    border = AppCardDefaults.border(),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column {
                         ProfileMenuItem(Icons.Default.Bookmark, stringResource(R.string.bookmarks, currentLanguage), onClick = onNavigateToBookmarks)
-                        HorizontalDivider(modifier = Modifier.padding(horizontal = 20.dp), color = colors.readerBorder)
+                        HorizontalDivider(modifier = Modifier.padding(horizontal = 20.dp), color = AppCardDefaults.borderColor())
                         ProfileMenuItem(Icons.Default.NoteAlt, stringResource(R.string.my_notes, currentLanguage), onClick = onNavigateToNotes)
                     }
                 }

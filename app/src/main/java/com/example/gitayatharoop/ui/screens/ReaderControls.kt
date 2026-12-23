@@ -56,6 +56,7 @@ import com.example.gitayatharoop.ui.components.FontSettingsSection
 import com.example.gitayatharoop.ui.components.ThemeModePicker
 import com.example.gitayatharoop.ui.components.logicalSpan
 import com.example.gitayatharoop.ui.components.packVerseGridRows
+import com.example.gitayatharoop.ui.theme.AppCardDefaults
 import com.example.gitayatharoop.ui.theme.AppColors
 import com.example.gitayatharoop.ui.theme.AppPalette
 import com.example.gitayatharoop.ui.theme.PillShape
@@ -204,7 +205,6 @@ fun AppearanceSheetContent(
 ) {
     val colors = AppColors.current
     val headingColor = colors.synonymHeading
-    val haptics = rememberAppHaptics()
     val themeMode by viewModel.themeMode.collectAsState()
 
     Column(
@@ -295,8 +295,8 @@ fun LanguageButton(modifier: Modifier = Modifier, label: String, isSelected: Boo
         modifier = modifier.height(40.dp),
         onClick = { haptics.performClick(); onClick() },
         shape = PillShape,
-        color = if (isSelected) MaterialTheme.colorScheme.primary else colors.readerButtonSurface,
-        border = if (isSelected) null else BorderStroke(1.dp, colors.readerBorder)
+        color = if (isSelected) MaterialTheme.colorScheme.primary else AppCardDefaults.containerColor(),
+        border = if (isSelected) null else AppCardDefaults.border()
     ) {
         Box(modifier = Modifier.padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
             Text(

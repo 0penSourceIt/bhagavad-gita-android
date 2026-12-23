@@ -30,6 +30,7 @@ import com.example.gitayatharoop.domain.model.Verse
 import com.example.gitayatharoop.ui.components.GitaAppScaffold
 import com.example.gitayatharoop.ui.components.ShlokText
 import com.example.gitayatharoop.ui.components.packVerseGridRows
+import com.example.gitayatharoop.ui.theme.AppCardDefaults
 import com.example.gitayatharoop.ui.theme.AppPalette
 import com.example.gitayatharoop.ui.theme.AppColors
 import com.example.gitayatharoop.ui.viewmodel.GitaViewModel
@@ -176,14 +177,15 @@ fun VerseListScreen(
 
 @Composable
 fun VerseListCard(verse: Verse, isBookmarked: Boolean, currentLanguage: String, onClick: (Verse) -> Unit) {
-    ElevatedCard(
+    Card(
         onClick = { onClick(verse) },
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 6.dp),
         shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-        elevation = CardDefaults.elevatedCardElevation(defaultElevation = 2.dp)
+        colors = AppCardDefaults.cardColors(),
+        elevation = AppCardDefaults.flatElevation(),
+        border = AppCardDefaults.border()
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.Top) {
@@ -264,14 +266,15 @@ fun CombinedVerseListCard(
     currentLanguage: String,
     onClick: (Verse) -> Unit
 ) {
-    ElevatedCard(
+    Card(
         onClick = { onClick(verse) },
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 6.dp),
         shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-        elevation = CardDefaults.elevatedCardElevation(defaultElevation = 2.dp)
+        colors = AppCardDefaults.cardColors(),
+        elevation = AppCardDefaults.flatElevation(),
+        border = AppCardDefaults.border()
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.Top) {
@@ -359,12 +362,13 @@ fun CombinedVerseListCard(
 
 @Composable
 fun VerseGridTile(verse: Verse, isBookmarked: Boolean, lang: String, onClick: (Verse) -> Unit) {
-    ElevatedCard(
+    Card(
         onClick = { onClick(verse) },
         modifier = Modifier.height(60.dp).fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-        elevation = CardDefaults.elevatedCardElevation(defaultElevation = 2.dp)
+        colors = AppCardDefaults.cardColors(),
+        elevation = AppCardDefaults.flatElevation(),
+        border = AppCardDefaults.border()
     ) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Text(text = verse.verseNumber.format(lang), fontSize = 16.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
@@ -382,12 +386,13 @@ fun VerseGridTile(verse: Verse, isBookmarked: Boolean, lang: String, onClick: (V
 
 @Composable
 fun CombinedVerseGridTile(range: IntRange, verse: Verse, isBookmarked: Boolean, lang: String, onClick: (Verse) -> Unit) {
-    ElevatedCard(
+    Card(
         onClick = { onClick(verse) },
         modifier = Modifier.height(60.dp).fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-        elevation = CardDefaults.elevatedCardElevation(defaultElevation = 2.dp)
+        colors = AppCardDefaults.cardColors(),
+        elevation = AppCardDefaults.flatElevation(),
+        border = AppCardDefaults.border()
     ) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {

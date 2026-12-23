@@ -22,7 +22,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -36,6 +35,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.example.gitayatharoop.R
 import com.example.gitayatharoop.domain.model.Chapter
+import com.example.gitayatharoop.ui.theme.AppCardDefaults
 import com.example.gitayatharoop.ui.theme.AppColors
 import com.example.gitayatharoop.ui.theme.AppPalette
 import com.example.gitayatharoop.ui.viewmodel.GitaViewModel
@@ -58,9 +58,9 @@ fun ChapterGridCard(
             .fillMaxWidth()
             .height(260.dp),
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 6.dp),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.15f))
+        colors = AppCardDefaults.cardColors(),
+        elevation = AppCardDefaults.flatElevation(),
+        border = AppCardDefaults.border()
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
             val artwork = getChapterArtwork(chapter.number)
@@ -172,24 +172,14 @@ fun ChapterListCard(
 ) {
     val keyPoints = chapter.tags
     val haptics = rememberAppHaptics()
-    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.25f
 
     Card(
         onClick = { haptics.performClick(); onChapterClick(chapter) },
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = if (isDark) Color.Transparent else MaterialTheme.colorScheme.surface
-        ),
-        elevation = CardDefaults.cardElevation(
-            defaultElevation = if (isDark) 0.dp else 2.dp,
-            pressedElevation = 0.dp
-        ),
-        border = BorderStroke(
-            width = 1.dp,
-            color = if (isDark) MaterialTheme.colorScheme.outline.copy(alpha = 0.55f)
-            else MaterialTheme.colorScheme.outline.copy(alpha = 0.22f)
-        )
+        colors = AppCardDefaults.cardColors(),
+        elevation = AppCardDefaults.flatElevation(),
+        border = AppCardDefaults.border()
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             // TitlesSection (Top)

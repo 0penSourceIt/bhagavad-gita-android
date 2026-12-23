@@ -56,6 +56,7 @@ import com.example.gitayatharoop.core.common.DevanagariFontOption
 import com.example.gitayatharoop.core.common.EnglishFontOption
 import com.example.gitayatharoop.core.common.rememberAppHaptics
 import com.example.gitayatharoop.core.common.stringResource
+import com.example.gitayatharoop.ui.theme.AppCardDefaults
 import com.example.gitayatharoop.ui.theme.AppColors
 import com.example.gitayatharoop.ui.theme.AppPalette
 import com.example.gitayatharoop.ui.theme.InterFontFamily
@@ -86,7 +87,6 @@ fun ThemeModePicker(
         AppThemeMode.AMOLED to AppPalette.AmoledBlack
     )
 
-    val colors = AppColors.current
     Row(
         modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -94,11 +94,11 @@ fun ThemeModePicker(
         options.forEach { (mode, labelRes, _) ->
             val isSelected = selectedMode == mode
             val bgColor by animateColorAsState(
-                targetValue = if (isSelected) MaterialTheme.colorScheme.primaryContainer else colors.readerButtonSurface,
+                targetValue = if (isSelected) MaterialTheme.colorScheme.primaryContainer else AppCardDefaults.containerColor(),
                 label = "themeBg"
             )
             val borderColor by animateColorAsState(
-                targetValue = if (isSelected) MaterialTheme.colorScheme.primary else colors.readerBorder,
+                targetValue = if (isSelected) MaterialTheme.colorScheme.primary else AppCardDefaults.borderColor(),
                 label = "themeBorder"
             )
             val haptics = rememberAppHaptics()

@@ -38,6 +38,7 @@ import com.example.gitayatharoop.ui.components.SacredDivider
 import com.example.gitayatharoop.ui.components.ShlokText
 import com.example.gitayatharoop.ui.components.logicalSpan
 import com.example.gitayatharoop.ui.components.packVerseGridRows
+import com.example.gitayatharoop.ui.theme.AppCardDefaults
 import com.example.gitayatharoop.ui.theme.AppPalette
 import com.example.gitayatharoop.ui.theme.AppColors
 import com.example.gitayatharoop.ui.viewmodel.GitaViewModel
@@ -306,14 +307,9 @@ fun ChapterVerseListCard(verse: Verse, isBookmarked: Boolean, currentLanguage: S
         onClick = { haptics.performClick(); onClick(verse) },
         modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface
-        ),
-        elevation = CardDefaults.cardElevation(
-            defaultElevation = 8.dp,
-            pressedElevation = 2.dp
-        ),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.15f))
+        colors = AppCardDefaults.cardColors(),
+        elevation = AppCardDefaults.flatElevation(),
+        border = AppCardDefaults.border()
     ) {
         Row(
             modifier = Modifier
@@ -395,13 +391,9 @@ fun VerseGridCard(verse: Verse, isBookmarked: Boolean, currentLanguage: String, 
         onClick = { haptics.performClick(); onClick(verse) },
         modifier = Modifier.height(60.dp).fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface
-        ),
-        elevation = CardDefaults.cardElevation(
-            defaultElevation = 6.dp
-        ),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.15f))
+        colors = AppCardDefaults.cardColors(),
+        elevation = AppCardDefaults.flatElevation(),
+        border = AppCardDefaults.border()
     ) {
         Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -441,9 +433,9 @@ fun VersePlaceholderGridCard(number: Int, lang: String) {
     Card(
         modifier = Modifier.height(60.dp).fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.1f))
+        colors = AppCardDefaults.cardColors(),
+        elevation = AppCardDefaults.flatElevation(),
+        border = AppCardDefaults.border()
     ) {
         Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
             Text(
@@ -460,9 +452,9 @@ fun VersePlaceholderListCard(number: Int, lang: String) {
     Card(
         modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.1f))
+        colors = AppCardDefaults.cardColors(),
+        elevation = AppCardDefaults.flatElevation(),
+        border = AppCardDefaults.border()
     ) {
         Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.Top) {
             Surface(modifier = Modifier.size(32.dp), shape = CircleShape, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.12f)) {
