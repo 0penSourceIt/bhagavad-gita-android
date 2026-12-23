@@ -51,7 +51,6 @@ import com.example.gitayatharoop.core.common.rememberAppHaptics
 @Composable
 fun HomeScreen(
     viewModel: GitaViewModel,
-    onChapterClick: (Chapter) -> Unit,
     onVerseClick: (Int, Int) -> Unit,
     onNavigateToChapters: () -> Unit,
     onNavigateToProfile: () -> Unit,

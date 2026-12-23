@@ -43,7 +43,6 @@ fun SearchScreen(
     selectedContentTypes: Set<DisplayContentType>,
     bookmarks: Set<String> = emptySet(),
     currentLanguage: String = AppLanguage.ENGLISH.code,
-    isDarkTheme: Boolean = false,
     onQueryChange: (String) -> Unit,
     onLanguageChange: (AppLanguage) -> Unit,
     onContentTypeToggle: (DisplayContentType) -> Unit,

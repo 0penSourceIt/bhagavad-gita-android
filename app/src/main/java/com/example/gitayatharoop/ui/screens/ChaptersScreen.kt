@@ -83,8 +83,7 @@ fun ChaptersScreen(
                                 chapter = chapter,
                                 currentLanguage = currentLanguage,
                                 progress = progressMap[chapter.number] ?: 0,
-                                onChapterClick = onChapterClick,
-                                onImageClick = { expandedChapterNum = it }
+                                onChapterClick = onChapterClick
                             )
                         }
                     }

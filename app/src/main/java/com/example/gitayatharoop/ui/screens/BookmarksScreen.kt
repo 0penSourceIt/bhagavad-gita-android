@@ -118,7 +118,10 @@ fun BookmarkCard(
     onClick: () -> Unit,
     onDelete: () -> Unit
 ) {
-    val verseState = viewModel.getVerse(bookmark.chapterId, bookmark.verseNumber).collectAsState(initial = null)
+    val verseFlow = remember(bookmark.chapterId, bookmark.verseNumber) {
+        viewModel.getVerse(bookmark.chapterId, bookmark.verseNumber)
+    }
+    val verseState = verseFlow.collectAsState(initial = null)
     val verse = verseState.value
     val haptics = rememberAppHaptics()
 

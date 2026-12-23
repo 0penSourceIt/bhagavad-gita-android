@@ -442,9 +442,6 @@ private fun HomeDestination(
 ) {
     HomeScreen(
         viewModel = viewModel,
-        onChapterClick = { chapter ->
-            navController.navigate(Screen.ChapterDetail.createRoute(chapter.id))
-        },
         onVerseClick = { chapterId, verseNumber ->
             navController.navigate(Screen.VerseReader.createRoute(chapterId, verseNumber))
         },
@@ -495,7 +492,6 @@ private fun SearchDestination(
     val selectedContentTypes by searchViewModel.selectedContentTypes.collectAsState()
     val bookmarks by viewModel.bookmarks.collectAsState()
     val currentLanguage by viewModel.currentLanguage.collectAsState()
-    val isDarkTheme by viewModel.isDarkTheme.collectAsState()
 
     com.example.gitayatharoop.ui.screens.search.SearchScreen(
         query = query,
@@ -504,7 +500,6 @@ private fun SearchDestination(
         selectedContentTypes = selectedContentTypes,
         bookmarks = bookmarks,
         currentLanguage = currentLanguage,
-        isDarkTheme = isDarkTheme,
         onQueryChange = { searchViewModel.onQueryChange(it) },
         onLanguageChange = { searchViewModel.onLanguageChange(it) },
         onContentTypeToggle = { searchViewModel.toggleContentType(it) },
@@ -528,10 +523,8 @@ private fun ProfileDestination(
     onNavigateToSearch: () -> Unit,
     showBottomBar: Boolean = true
 ) {
-    val isDarkTheme by viewModel.isDarkTheme.collectAsState()
     ProfileScreen(
         viewModel = viewModel,
-        isDarkTheme = isDarkTheme,
         onNavigateToHome = onNavigateToHome,
         onNavigateToChapters = onNavigateToChapters,
         onNavigateToSearch = onNavigateToSearch,

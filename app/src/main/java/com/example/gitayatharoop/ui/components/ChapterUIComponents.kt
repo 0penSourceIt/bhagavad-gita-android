@@ -46,8 +46,7 @@ fun ChapterGridCard(
     chapter: Chapter,
     currentLanguage: String,
     progress: Int,
-    onChapterClick: (Chapter) -> Unit,
-    onImageClick: (Int) -> Unit, // keeping parameter for compatibility but not using for expansion
+    onChapterClick: (Chapter) -> Unit
 ) {
     val colors = AppColors.current
     val haptics = rememberAppHaptics()

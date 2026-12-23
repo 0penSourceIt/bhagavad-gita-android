@@ -34,7 +34,6 @@ import com.example.gitayatharoop.R
 @Composable
 fun ProfileScreen(
     viewModel: GitaViewModel,
-    isDarkTheme: Boolean,
     onNavigateToHome: () -> Unit,
     onNavigateToChapters: () -> Unit,
     onNavigateToSearch: () -> Unit,
