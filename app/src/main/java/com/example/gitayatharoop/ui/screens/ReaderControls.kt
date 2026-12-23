@@ -229,12 +229,10 @@ fun AppearanceSheetContent(
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            IconButton(
-                onClick = { haptics.performClick(); if (fontSize > 8f) onFontSizeChange(fontSize - 2f) },
-                modifier = Modifier.background(colors.readerButtonSurface, CircleShape)
-            ) {
-                Icon(Icons.Default.Remove, null, tint = MaterialTheme.colorScheme.onSurface)
-            }
+            CircularNavButton(
+                icon = Icons.Default.Remove,
+                onClick = { if (fontSize > 8f) onFontSizeChange(fontSize - 2f) }
+            )
 
             Text(
                 text = fontSize.toInt().toString(),
@@ -244,12 +242,10 @@ fun AppearanceSheetContent(
                 color = MaterialTheme.colorScheme.onSurface
             )
 
-            IconButton(
-                onClick = { haptics.performClick(); if (fontSize < 40f) onFontSizeChange(fontSize + 2f) },
-                modifier = Modifier.background(colors.readerButtonSurface, CircleShape)
-            ) {
-                Icon(Icons.Default.Add, null, tint = MaterialTheme.colorScheme.onSurface)
-            }
+            CircularNavButton(
+                icon = Icons.Default.Add,
+                onClick = { if (fontSize < 40f) onFontSizeChange(fontSize + 2f) }
+            )
         }
 
         Spacer(modifier = Modifier.height(24.dp))
@@ -292,20 +288,21 @@ fun AppearanceSheetContent(
 
 @Composable
 fun LanguageButton(modifier: Modifier = Modifier, label: String, isSelected: Boolean, onClick: () -> Unit) {
+    val colors = AppColors.current
     val haptics = rememberAppHaptics()
 
     Surface(
-        modifier = modifier,
+        modifier = modifier.height(40.dp),
         onClick = { haptics.performClick(); onClick() },
         shape = PillShape,
-        color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
-        border = if (isSelected) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))
+        color = if (isSelected) MaterialTheme.colorScheme.primary else colors.readerButtonSurface,
+        border = if (isSelected) null else BorderStroke(1.dp, colors.readerBorder)
     ) {
-        Box(modifier = Modifier.padding(12.dp), contentAlignment = Alignment.Center) {
+        Box(modifier = Modifier.padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
             Text(
                 text = label,
-                color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
-                fontWeight = FontWeight.Bold,
+                color = if (isSelected) MaterialTheme.colorScheme.onPrimary else colors.speakerText,
+                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
                 fontSize = 12.sp
             )
         }

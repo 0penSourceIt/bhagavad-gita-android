@@ -56,6 +56,7 @@ import com.example.gitayatharoop.core.common.DevanagariFontOption
 import com.example.gitayatharoop.core.common.EnglishFontOption
 import com.example.gitayatharoop.core.common.rememberAppHaptics
 import com.example.gitayatharoop.core.common.stringResource
+import com.example.gitayatharoop.ui.theme.AppColors
 import com.example.gitayatharoop.ui.theme.AppPalette
 import com.example.gitayatharoop.ui.theme.InterFontFamily
 import com.example.gitayatharoop.ui.theme.LiterataFontFamily
@@ -85,6 +86,7 @@ fun ThemeModePicker(
         AppThemeMode.AMOLED to AppPalette.AmoledBlack
     )
 
+    val colors = AppColors.current
     Row(
         modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -92,11 +94,11 @@ fun ThemeModePicker(
         options.forEach { (mode, labelRes, _) ->
             val isSelected = selectedMode == mode
             val bgColor by animateColorAsState(
-                targetValue = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
+                targetValue = if (isSelected) MaterialTheme.colorScheme.primaryContainer else colors.readerButtonSurface,
                 label = "themeBg"
             )
             val borderColor by animateColorAsState(
-                targetValue = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline.copy(alpha = 0.25f),
+                targetValue = if (isSelected) MaterialTheme.colorScheme.primary else colors.readerBorder,
                 label = "themeBorder"
             )
             val haptics = rememberAppHaptics()
@@ -191,11 +193,12 @@ fun FontSettingsSection(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        // Bold Shloks & Material You switches in one clean tonal card
+        // Bold Shloks, Word Meanings & Material You switches using unified reader control tokens
+        val colors = AppColors.current
         Surface(
             shape = MaterialTheme.shapes.medium,
-            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
+            color = colors.readerControlSurface,
+            border = BorderStroke(1.dp, colors.readerBorder)
         ) {
             Column {
                 SettingsToggleRow(
@@ -207,7 +210,7 @@ fun FontSettingsSection(
                 )
                 HorizontalDivider(
                     modifier = Modifier.padding(horizontal = 16.dp),
-                    color = MaterialTheme.colorScheme.outline.copy(alpha = 0.15f)
+                    color = colors.readerBorder
                 )
                 SettingsToggleRow(
                     icon = Icons.AutoMirrored.Filled.MenuBook,
@@ -219,7 +222,7 @@ fun FontSettingsSection(
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                     HorizontalDivider(
                         modifier = Modifier.padding(horizontal = 16.dp),
-                        color = MaterialTheme.colorScheme.outline.copy(alpha = 0.15f)
+                        color = colors.readerBorder
                     )
                     SettingsToggleRow(
                         icon = Icons.Rounded.AutoAwesome,
@@ -372,12 +375,13 @@ private fun FontPickerCard(
     onLoadCustomClick: () -> Unit,
     onRemoveCustomClick: () -> Unit
 ) {
+    val colors = AppColors.current
     val haptics = rememberAppHaptics()
 
     Surface(
         shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
+        color = colors.readerControlSurface,
+        border = BorderStroke(1.dp, colors.readerBorder)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(
@@ -392,8 +396,8 @@ private fun FontPickerCard(
             // Live Preview Box
             Surface(
                 shape = MaterialTheme.shapes.small,
-                color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.25f)),
+                color = colors.readerButtonSurface,
+                border = BorderStroke(1.dp, colors.readerBorder),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(
@@ -408,18 +412,18 @@ private fun FontPickerCard(
 
             Spacer(modifier = Modifier.height(10.dp))
 
-            // Compact modern segmented font choice pills
+            // Compact modern segmented font choice pills (same tokens as ReaderBottomBar)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 options.forEach { opt ->
                     val bg by animateColorAsState(
-                        targetValue = if (opt.isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
+                        targetValue = if (opt.isSelected) MaterialTheme.colorScheme.primary else colors.readerButtonSurface,
                         label = "fontChipBg"
                     )
                     val fg by animateColorAsState(
-                        targetValue = if (opt.isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+                        targetValue = if (opt.isSelected) MaterialTheme.colorScheme.onPrimary else colors.speakerText,
                         label = "fontChipFg"
                     )
                     Surface(
@@ -432,7 +436,7 @@ private fun FontPickerCard(
                             .height(36.dp),
                         shape = PillShape,
                         color = bg,
-                        border = if (opt.isSelected) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.45f))
+                        border = if (opt.isSelected) null else BorderStroke(1.dp, colors.readerBorder)
                     ) {
                         Box(
                             modifier = Modifier.padding(horizontal = 8.dp),
@@ -442,7 +446,7 @@ private fun FontPickerCard(
                                 text = opt.label.replace("Noto ", ""),
                                 fontFamily = opt.family,
                                 fontSize = 12.sp,
-                                fontWeight = if (opt.isSelected) FontWeight.Bold else FontWeight.Medium,
+                                fontWeight = if (opt.isSelected) FontWeight.Bold else FontWeight.SemiBold,
                                 color = fg,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -454,7 +458,7 @@ private fun FontPickerCard(
 
             Spacer(modifier = Modifier.height(10.dp))
 
-            // Compact Load / Replace / Remove Custom Font strip
+            // Compact Load / Replace / Remove Custom Font strip (same tokens as ReaderBottomBar)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -466,8 +470,8 @@ private fun FontPickerCard(
                         onLoadCustomClick()
                     },
                     shape = PillShape,
-                    color = MaterialTheme.colorScheme.surface,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)),
+                    color = colors.readerButtonSurface,
+                    border = BorderStroke(1.dp, colors.readerBorder),
                     modifier = Modifier.height(34.dp)
                 ) {
                     Row(
@@ -477,7 +481,7 @@ private fun FontPickerCard(
                         Icon(
                             Icons.Rounded.UploadFile,
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
+                            tint = colors.speakerText,
                             modifier = Modifier.size(15.dp)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
@@ -488,7 +492,7 @@ private fun FontPickerCard(
                             ),
                             fontSize = 11.5.sp,
                             fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.primary,
+                            color = colors.speakerText,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )

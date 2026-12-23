@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.sp
 import com.example.gitayatharoop.ui.components.FontSettingsSection
 import com.example.gitayatharoop.ui.components.GitaAppScaffold
 import com.example.gitayatharoop.ui.components.ThemeModePicker
+import com.example.gitayatharoop.ui.theme.AppColors
 import com.example.gitayatharoop.ui.theme.AppPalette
 import com.example.gitayatharoop.ui.viewmodel.GitaViewModel
 import com.example.gitayatharoop.core.common.stringResource
@@ -107,15 +108,18 @@ fun ProfileScreen(
             }
             
             item {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+                val colors = AppColors.current
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = colors.readerControlSurface,
+                    border = BorderStroke(1.dp, colors.readerBorder),
+                    modifier = Modifier.fillMaxWidth()
                 ) {
-                    ProfileMenuItem(Icons.Default.Bookmark, stringResource(R.string.bookmarks, currentLanguage), onClick = onNavigateToBookmarks)
-                    HorizontalDivider(modifier = Modifier.padding(horizontal = 20.dp), color = MaterialTheme.colorScheme.outline.copy(alpha = 0.1f))
-                    ProfileMenuItem(Icons.Default.NoteAlt, stringResource(R.string.my_notes, currentLanguage), onClick = onNavigateToNotes)
+                    Column {
+                        ProfileMenuItem(Icons.Default.Bookmark, stringResource(R.string.bookmarks, currentLanguage), onClick = onNavigateToBookmarks)
+                        HorizontalDivider(modifier = Modifier.padding(horizontal = 20.dp), color = colors.readerBorder)
+                        ProfileMenuItem(Icons.Default.NoteAlt, stringResource(R.string.my_notes, currentLanguage), onClick = onNavigateToNotes)
+                    }
                 }
             }
             
