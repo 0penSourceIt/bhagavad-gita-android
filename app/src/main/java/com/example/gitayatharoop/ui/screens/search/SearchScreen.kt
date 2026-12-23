@@ -51,7 +51,8 @@ fun SearchScreen(
     onBack: () -> Unit,
     onHomeClick: () -> Unit = {},
     onChaptersClick: () -> Unit = {},
-    onProfileClick: () -> Unit = {}
+    onProfileClick: () -> Unit = {},
+    showBottomBar: Boolean = true
 ) {
     val haptics = rememberAppHaptics()
 
@@ -168,7 +169,11 @@ fun SearchScreen(
                         modifier = Modifier.fillMaxSize(),
                         contentPadding = PaddingValues(bottom = 100.dp)
                     ) {
-                        items(displayResults) { result ->
+                        items(
+                            items = displayResults,
+                            key = { "${it.match.chapterNum}_${it.match.verseNum}_${it.match.primaryField.name}" },
+                            contentType = { "search_result" }
+                        ) { result ->
                             val isBookmarked = bookmarks.contains("${result.match.chapterNum}.${result.match.verseNum}")
                             SearchMatchItem(result, isBookmarked, selectedLanguage, selectedContentTypes, onResultClick)
                             HorizontalDivider(
@@ -180,20 +185,21 @@ fun SearchScreen(
                 }
             }
 
-            // Bottom Bar
-            Box(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-            ) {
-                AppBottomNavigationBar(
-                    currentLanguage = currentLanguage,
-                    selectedTab = 2,
-                    onHomeClick = onHomeClick,
-                    onChaptersClick = onChaptersClick,
-                    onSearchClick = { },
-                    onProfileClick = onProfileClick
-                )
+            if (showBottomBar) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                ) {
+                    AppBottomNavigationBar(
+                        currentLanguage = currentLanguage,
+                        selectedTab = 2,
+                        onHomeClick = onHomeClick,
+                        onChaptersClick = onChaptersClick,
+                        onSearchClick = { },
+                        onProfileClick = onProfileClick
+                    )
+                }
             }
         }
     }

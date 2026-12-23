@@ -1,23 +1,64 @@
 package com.example.gitayatharoop.ui.components
 
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material.icons.outlined.*
-import androidx.compose.material3.*
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
-import com.example.gitayatharoop.core.common.stringResource
 import com.example.gitayatharoop.R
-
-import com.example.gitayatharoop.ui.theme.AppPalette
-import com.example.gitayatharoop.ui.theme.AppColors
 import com.example.gitayatharoop.core.common.rememberAppHaptics
+import com.example.gitayatharoop.core.common.stringResource
+import com.example.gitayatharoop.ui.theme.AppColors
+import com.example.gitayatharoop.ui.theme.AppPalette
+import com.example.gitayatharoop.ui.theme.PillShape
+
+/**
+ * Single Source of Truth for primary bottom navigation tabs (replaces magic indices 0, 1, 2, 4).
+ */
+enum class MainTab(
+    val pageIndex: Int,
+    val labelRes: Int,
+    val selectedIcon: ImageVector,
+    val unselectedIcon: ImageVector
+) {
+    HOME(0, R.string.nav_home, Icons.Filled.Home, Icons.Outlined.Home),
+    CHAPTERS(1, R.string.chapters, Icons.AutoMirrored.Filled.MenuBook, Icons.AutoMirrored.Outlined.MenuBook),
+    SEARCH(2, R.string.search, Icons.Filled.Search, Icons.Outlined.Search),
+    PROFILE(3, R.string.profile, Icons.Filled.Person, Icons.Outlined.Person);
+
+    companion object {
+        fun fromLegacyIndex(index: Int): MainTab = when (index) {
+            1 -> CHAPTERS
+            2 -> SEARCH
+            3, 4 -> PROFILE
+            else -> HOME
+        }
+
+        fun fromPageIndex(page: Int): MainTab =
+            entries.firstOrNull { it.pageIndex == page } ?: HOME
+    }
+}
 
 @Composable
 fun AppBottomNavigationBar(
@@ -29,113 +70,67 @@ fun AppBottomNavigationBar(
     onProfileClick: () -> Unit = {}
 ) {
     val colors = AppColors.current
-    val containerColor = colors.bottomNavContainer
-    val contentColor = colors.bottomNavContent
-    val unselectedColor = colors.bottomNavUnselected
-
-    val labels = listOf(
-        stringResource(R.string.nav_home, currentLanguage),
-        stringResource(R.string.chapters, currentLanguage),
-        stringResource(R.string.search, currentLanguage),
-        stringResource(R.string.profile, currentLanguage)
-    )
-
+    val activeTab = MainTab.fromLegacyIndex(selectedTab)
     val haptics = rememberAppHaptics()
 
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .navigationBarsPadding() // Use system nav bar padding
-            .padding(start = 24.dp, end = 24.dp, bottom = 8.dp) // Slightly above system nav bar
+            .navigationBarsPadding()
+            .padding(start = 20.dp, end = 20.dp, bottom = 10.dp)
     ) {
         Surface(
-            shape = RoundedCornerShape(50.dp), // Perfect Pill
-            color = containerColor,
-            tonalElevation = 0.dp,
-            shadowElevation = 12.dp, // High elevation for premium feel
+            shape = PillShape,
+            color = colors.bottomNavContainer,
+            tonalElevation = 2.dp,
+            shadowElevation = 8.dp,
             modifier = Modifier.fillMaxWidth()
         ) {
             NavigationBar(
                 containerColor = AppPalette.Transparent,
                 tonalElevation = 0.dp,
-                modifier = Modifier.height(72.dp).padding(horizontal = 8.dp)
+                modifier = Modifier
+                    .height(68.dp)
+                    .padding(horizontal = 6.dp)
             ) {
-                NavigationBarItem(
-                    icon = { 
-                        Icon(
-                            if (selectedTab == 0) Icons.Filled.Home else Icons.Outlined.Home, 
-                            contentDescription = labels[0],
-                            modifier = Modifier.size(22.dp)
-                        ) 
-                    },
-                    label = { Text(labels[0]) },
-                    selected = selectedTab == 0,
-                    onClick = { haptics.performClick(); onHomeClick() },
-                    colors = NavigationBarItemDefaults.colors(
-                        selectedIconColor = contentColor,
-                        unselectedIconColor = unselectedColor,
-                        selectedTextColor = contentColor,
-                        unselectedTextColor = unselectedColor,
-                        indicatorColor = contentColor.copy(alpha = 0.1f)
+                MainTab.entries.forEach { tab ->
+                    val isSelected = tab == activeTab
+                    val label = stringResource(tab.labelRes, currentLanguage)
+                    val onClick = when (tab) {
+                        MainTab.HOME -> onHomeClick
+                        MainTab.CHAPTERS -> onChaptersClick
+                        MainTab.SEARCH -> onSearchClick
+                        MainTab.PROFILE -> onProfileClick
+                    }
+
+                    NavigationBarItem(
+                        icon = {
+                            Icon(
+                                imageVector = if (isSelected) tab.selectedIcon else tab.unselectedIcon,
+                                contentDescription = label,
+                                modifier = Modifier.size(22.dp)
+                            )
+                        },
+                        label = {
+                            Text(
+                                text = label,
+                                maxLines = 1
+                            )
+                        },
+                        selected = isSelected,
+                        onClick = {
+                            haptics.performClick()
+                            onClick()
+                        },
+                        colors = NavigationBarItemDefaults.colors(
+                            selectedIconColor = colors.bottomNavContent,
+                            unselectedIconColor = colors.bottomNavUnselected,
+                            selectedTextColor = colors.bottomNavContent,
+                            unselectedTextColor = colors.bottomNavUnselected,
+                            indicatorColor = MaterialTheme.colorScheme.primaryContainer
+                        )
                     )
-                )
-                NavigationBarItem(
-                    icon = { 
-                        Icon(
-                            if (selectedTab == 1) Icons.AutoMirrored.Filled.MenuBook else Icons.AutoMirrored.Outlined.MenuBook, 
-                            contentDescription = labels[1],
-                            modifier = Modifier.size(22.dp)
-                        ) 
-                    },
-                    label = { Text(labels[1]) },
-                    selected = selectedTab == 1,
-                    onClick = { haptics.performClick(); onChaptersClick() },
-                    colors = NavigationBarItemDefaults.colors(
-                        selectedIconColor = contentColor,
-                        unselectedIconColor = unselectedColor,
-                        selectedTextColor = contentColor,
-                        unselectedTextColor = unselectedColor,
-                        indicatorColor = contentColor.copy(alpha = 0.1f)
-                    )
-                )
-                NavigationBarItem(
-                    icon = { 
-                        Icon(
-                            if (selectedTab == 2) Icons.Filled.Search else Icons.Outlined.Search, 
-                            contentDescription = labels[2],
-                            modifier = Modifier.size(22.dp)
-                        ) 
-                    },
-                    label = { Text(labels[2]) },
-                    selected = selectedTab == 2,
-                    onClick = { haptics.performClick(); onSearchClick() },
-                    colors = NavigationBarItemDefaults.colors(
-                        selectedIconColor = contentColor,
-                        unselectedIconColor = unselectedColor,
-                        selectedTextColor = contentColor,
-                        unselectedTextColor = unselectedColor,
-                        indicatorColor = contentColor.copy(alpha = 0.1f)
-                    )
-                )
-                NavigationBarItem(
-                    icon = { 
-                        Icon(
-                            if (selectedTab == 4) Icons.Filled.Person else Icons.Outlined.Person, 
-                            contentDescription = labels[3],
-                            modifier = Modifier.size(22.dp)
-                        ) 
-                    },
-                    label = { Text(labels[3]) },
-                    selected = selectedTab == 4,
-                    onClick = { haptics.performClick(); onProfileClick() },
-                    colors = NavigationBarItemDefaults.colors(
-                        selectedIconColor = contentColor,
-                        unselectedIconColor = unselectedColor,
-                        selectedTextColor = contentColor,
-                        unselectedTextColor = unselectedColor,
-                        indicatorColor = contentColor.copy(alpha = 0.1f)
-                    )
-                )
+                }
             }
         }
     }

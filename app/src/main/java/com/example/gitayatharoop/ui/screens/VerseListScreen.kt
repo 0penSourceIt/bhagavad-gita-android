@@ -126,7 +126,16 @@ fun VerseListScreen(
                             modifier = Modifier.fillMaxSize(),
                             contentPadding = PaddingValues(start = 0.dp, top = 8.dp, end = 0.dp, bottom = 160.dp)
                         ) {
-                            items(groupedVerses) { group ->
+                            items(
+                                items = groupedVerses,
+                                key = {
+                                    when (it) {
+                                        is VerseGroup.Single -> "s_${it.verse.id}"
+                                        is VerseGroup.Range -> "r_${it.verse.id}_${it.range.last}"
+                                    }
+                                },
+                                contentType = { "verse_group" }
+                            ) { group ->
                                 val isBookmarked = when (group) {
                                     is VerseGroup.Single -> {
                                         bookmarks.contains("${group.verse.chapterId}.${group.verse.verseNumber}")

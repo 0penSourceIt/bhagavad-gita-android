@@ -24,18 +24,21 @@ fun ChaptersScreen(
     onNavigateToHome: () -> Unit,
     onNavigateToProfile: () -> Unit,
     onNavigateToSearch: () -> Unit,
+    showBottomBar: Boolean = true
 ) {
     val currentLanguage by viewModel.currentLanguage.collectAsState()
     val isGridView by viewModel.isChapterGridView.collectAsState()
     val gridColumns by viewModel.gridColumns.collectAsState()
     val chapters by viewModel.chapters.collectAsState()
+    val progressMap by viewModel.allReadingProgress.collectAsState()
     val isTopBarTutorialCompleted by viewModel.isTopBarTutorialCompleted.collectAsState()
     var expandedChapterNum by remember { mutableStateOf<Int?>(null) }
 
     GitaAppScaffold(
         viewModel = viewModel,
         title = stringResource(R.string.chapters, currentLanguage),
-        selectedTab = 1,
+        selectedTab = MainTab.CHAPTERS.pageIndex,
+        showBottomBar = showBottomBar,
         isGridView = isGridView,
         showSearch = false,
         onToggleView = { viewModel.toggleChapterViewMode() },
@@ -71,11 +74,15 @@ fun ChaptersScreen(
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                         verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
-                        items(chapters) { chapter ->
+                        items(
+                            items = chapters,
+                            key = { it.id },
+                            contentType = { "chapter_grid" }
+                        ) { chapter ->
                             ChapterGridCard(
                                 chapter = chapter,
                                 currentLanguage = currentLanguage,
-                                viewModel = viewModel,
+                                progress = progressMap[chapter.number] ?: 0,
                                 onChapterClick = onChapterClick,
                                 onImageClick = { expandedChapterNum = it }
                             )
@@ -92,11 +99,15 @@ fun ChaptersScreen(
                         ),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        items(chapters) { chapter ->
+                        items(
+                            items = chapters,
+                            key = { it.id },
+                            contentType = { "chapter_list" }
+                        ) { chapter ->
                             ChapterListCard(
                                 chapter = chapter,
                                 currentLanguage = currentLanguage,
-                                viewModel = viewModel,
+                                progress = progressMap[chapter.number] ?: 0,
                                 onChapterClick = onChapterClick,
                                 onImageClick = { expandedChapterNum = it }
                             )

@@ -289,6 +289,9 @@ class GitaViewModel @Inject constructor(
     fun getLastReadChapter() = languageManager.getLastReadChapter()
     fun getLastReadVerse() = languageManager.getLastReadVerse()
 
+    val allReadingProgress: StateFlow<Map<Int, Int>> = repository.getAllReadingProgress()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyMap())
+
     fun getReadingProgress(chapterId: Int) = repository.getReadingProgress(chapterId)
 
     fun getChapter(chapterId: Int): Flow<Chapter?> {

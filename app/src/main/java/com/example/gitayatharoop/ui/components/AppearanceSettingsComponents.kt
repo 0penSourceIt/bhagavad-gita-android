@@ -18,12 +18,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.FormatBold
 import androidx.compose.material.icons.filled.LightMode
-import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.Nightlight
 import androidx.compose.material.icons.filled.UploadFile
 import androidx.compose.material3.HorizontalDivider
@@ -76,7 +76,7 @@ fun ThemeModePicker(
 ) {
     val options = listOf(
         Triple(AppThemeMode.LIGHT, R.string.light_mode, Icons.Default.LightMode),
-        Triple(AppThemeMode.SEPIA, R.string.theme_sepia, Icons.Default.MenuBook),
+        Triple(AppThemeMode.SEPIA, R.string.theme_sepia, Icons.AutoMirrored.Filled.MenuBook),
         Triple(AppThemeMode.DARK, R.string.theme_dark, Icons.Default.Nightlight),
         Triple(AppThemeMode.AMOLED, R.string.theme_amoled, Icons.Default.DarkMode)
     )

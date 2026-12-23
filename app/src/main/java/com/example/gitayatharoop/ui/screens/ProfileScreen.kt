@@ -39,7 +39,8 @@ fun ProfileScreen(
     onNavigateToChapters: () -> Unit,
     onNavigateToSearch: () -> Unit,
     onNavigateToBookmarks: () -> Unit,
-    onNavigateToNotes: () -> Unit
+    onNavigateToNotes: () -> Unit,
+    showBottomBar: Boolean = true
 ) {
     val currentLanguage by viewModel.currentLanguage.collectAsState()
     val themeMode by viewModel.themeMode.collectAsState()
@@ -47,7 +48,8 @@ fun ProfileScreen(
     GitaAppScaffold(
         viewModel = viewModel,
         title = stringResource(R.string.profile, currentLanguage),
-        selectedTab = 4,
+        selectedTab = 3,
+        showBottomBar = showBottomBar,
         onHomeClick = onNavigateToHome,
         onChaptersClick = onNavigateToChapters,
         onSearchClick = onNavigateToSearch,

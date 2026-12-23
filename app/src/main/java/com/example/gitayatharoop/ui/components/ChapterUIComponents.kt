@@ -45,11 +45,10 @@ import androidx.compose.ui.text.font.FontStyle
 fun ChapterGridCard(
     chapter: Chapter,
     currentLanguage: String,
-    viewModel: GitaViewModel,
+    progress: Int,
     onChapterClick: (Chapter) -> Unit,
     onImageClick: (Int) -> Unit, // keeping parameter for compatibility but not using for expansion
 ) {
-    val progress by viewModel.getReadingProgress(chapter.number).collectAsState(initial = 0)
     val colors = AppColors.current
     val haptics = rememberAppHaptics()
 
@@ -167,11 +166,10 @@ fun ChapterGridCard(
 fun ChapterListCard(
     chapter: Chapter,
     currentLanguage: String,
-    viewModel: GitaViewModel,
+    progress: Int,
     onChapterClick: (Chapter) -> Unit,
     onImageClick: (Int) -> Unit,
 ) {
-    val progress by viewModel.getReadingProgress(chapter.number).collectAsState(initial = 0)
     val keyPoints = chapter.tags
     val haptics = rememberAppHaptics()
 
@@ -180,8 +178,8 @@ fun ChapterListCard(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
         elevation = CardDefaults.cardElevation(
-            defaultElevation = 8.dp,
-            pressedElevation = 2.dp
+            defaultElevation = 2.dp,
+            pressedElevation = 1.dp
         ),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.15f))
     ) {

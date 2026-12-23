@@ -66,7 +66,20 @@ fun VerseReaderScreen(
 ) {
     val currentLanguage by viewModel.currentLanguage.collectAsState()
     val bookmarks by viewModel.bookmarks.collectAsState()
-    val baseFontSize by viewModel.baseFontSize.collectAsState()
+    val persistedFontSize by viewModel.baseFontSize.collectAsState()
+    var baseFontSize by remember { mutableFloatStateOf(persistedFontSize) }
+    LaunchedEffect(persistedFontSize) {
+        if (kotlin.math.abs(baseFontSize - persistedFontSize) > 0.01f) {
+            baseFontSize = persistedFontSize
+        }
+    }
+    LaunchedEffect(baseFontSize) {
+        // Debounce SharedPreferences writes during pinch-zoom gestures
+        if (baseFontSize != persistedFontSize) {
+            delay(180L)
+            viewModel.setFontSize(baseFontSize)
+        }
+    }
     val isReaderTutorialCompleted by viewModel.isReaderTutorialCompleted.collectAsState()
     
     val isBookmarked = bookmarks.contains("${verse.chapterId}.${verse.verseNumber}")
@@ -153,10 +166,8 @@ fun VerseReaderScreen(
                 .pointerInput(Unit) {
                     detectTransformGestures { _, _, zoom, _ ->
                         if (zoom != 1f) {
-                            val newSize = baseFontSize * zoom
-                            if (newSize in 10f..45f) {
-                                viewModel.setFontSize(newSize)
-                            }
+                            val newSize = (baseFontSize * zoom).coerceIn(10f, 45f)
+                            baseFontSize = newSize
                         }
                     }
                 }

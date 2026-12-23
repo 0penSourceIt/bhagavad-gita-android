@@ -18,11 +18,16 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.runtime.rememberCoroutineScope
+import com.example.gitayatharoop.ui.components.AppBottomNavigationBar
 import com.example.gitayatharoop.ui.components.GitaAppScaffold
+import com.example.gitayatharoop.ui.components.MainTab
+import kotlin.math.abs
 import kotlinx.coroutines.launch
 import androidx.navigation.NavController
 import androidx.navigation.NavHostController
@@ -228,48 +233,82 @@ fun NavGraph() {
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun MainPagerScreen(viewModel: GitaViewModel, navController: NavController) {
-    val pagerState = rememberPagerState(pageCount = { 4 })
+    val pagerState = rememberPagerState(pageCount = { MainTab.entries.size })
     val coroutineScope = rememberCoroutineScope()
     val currentLanguage by viewModel.currentLanguage.collectAsState()
-    val isDarkTheme by viewModel.isDarkTheme.collectAsState()
 
-    HorizontalPager(
-        state = pagerState,
-        modifier = Modifier.fillMaxSize()
-    ) { page ->
-        when (page) {
-            0 -> HomeDestination(
-                viewModel = viewModel,
-                navController = navController,
-                onNavigateToChapters = { coroutineScope.launch { pagerState.animateScrollToPage(1) } },
-                onNavigateToProfile = { coroutineScope.launch { pagerState.animateScrollToPage(3) } },
-                onNavigateToSearch = { coroutineScope.launch { pagerState.animateScrollToPage(2) } }
-            )
-            1 -> ChaptersDestination(
-                viewModel = viewModel,
-                navController = navController,
-                onNavigateToHome = { coroutineScope.launch { pagerState.animateScrollToPage(0) } },
-                    onNavigateToProfile = { coroutineScope.launch { pagerState.animateScrollToPage(3) } },
-                    onNavigateToSearch = { coroutineScope.launch { pagerState.animateScrollToPage(2) } }
-                )
-                2 -> SearchDestination(
-                    viewModel = viewModel,
-                    navController = navController,
-                    onBack = { coroutineScope.launch { pagerState.animateScrollToPage(0) } },
-                    onHomeClick = { coroutineScope.launch { pagerState.animateScrollToPage(0) } },
-                    onChaptersClick = { coroutineScope.launch { pagerState.animateScrollToPage(1) } },
-                    onProfileClick = { coroutineScope.launch { pagerState.animateScrollToPage(3) } }
-                )
-                3 -> ProfileDestination(
-                    viewModel = viewModel,
-                    navController = navController,
-                    onNavigateToHome = { coroutineScope.launch { pagerState.animateScrollToPage(0) } },
-                    onNavigateToChapters = { coroutineScope.launch { pagerState.animateScrollToPage(1) } },
-                    onNavigateToSearch = { coroutineScope.launch { pagerState.animateScrollToPage(2) } }
-                )
+    val navigateToTab: (Int) -> Unit = { target ->
+        if (target != pagerState.currentPage) {
+            coroutineScope.launch {
+                // Smooth slide for adjacent tabs; instant jump for distant tabs to skip intermediate heavy redraws
+                if (abs(target - pagerState.currentPage) == 1) {
+                    pagerState.animateScrollToPage(target)
+                } else {
+                    pagerState.scrollToPage(target)
+                }
             }
         }
     }
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        HorizontalPager(
+            state = pagerState,
+            modifier = Modifier.fillMaxSize()
+        ) { page ->
+            when (page) {
+                MainTab.HOME.pageIndex -> HomeDestination(
+                    viewModel = viewModel,
+                    navController = navController,
+                    onNavigateToChapters = { navigateToTab(MainTab.CHAPTERS.pageIndex) },
+                    onNavigateToProfile = { navigateToTab(MainTab.PROFILE.pageIndex) },
+                    onNavigateToSearch = { navigateToTab(MainTab.SEARCH.pageIndex) },
+                    showBottomBar = false
+                )
+                MainTab.CHAPTERS.pageIndex -> ChaptersDestination(
+                    viewModel = viewModel,
+                    navController = navController,
+                    onNavigateToHome = { navigateToTab(MainTab.HOME.pageIndex) },
+                    onNavigateToProfile = { navigateToTab(MainTab.PROFILE.pageIndex) },
+                    onNavigateToSearch = { navigateToTab(MainTab.SEARCH.pageIndex) },
+                    showBottomBar = false
+                )
+                MainTab.SEARCH.pageIndex -> SearchDestination(
+                    viewModel = viewModel,
+                    navController = navController,
+                    onBack = { navigateToTab(MainTab.HOME.pageIndex) },
+                    onHomeClick = { navigateToTab(MainTab.HOME.pageIndex) },
+                    onChaptersClick = { navigateToTab(MainTab.CHAPTERS.pageIndex) },
+                    onProfileClick = { navigateToTab(MainTab.PROFILE.pageIndex) },
+                    showBottomBar = false
+                )
+                MainTab.PROFILE.pageIndex -> ProfileDestination(
+                    viewModel = viewModel,
+                    navController = navController,
+                    onNavigateToHome = { navigateToTab(MainTab.HOME.pageIndex) },
+                    onNavigateToChapters = { navigateToTab(MainTab.CHAPTERS.pageIndex) },
+                    onNavigateToSearch = { navigateToTab(MainTab.SEARCH.pageIndex) },
+                    showBottomBar = false
+                )
+            }
+        }
+
+        // Single persistent floating Bottom Navigation Bar shared across all 4 tabs
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+        ) {
+            AppBottomNavigationBar(
+                currentLanguage = currentLanguage,
+                selectedTab = pagerState.currentPage,
+                onHomeClick = { navigateToTab(MainTab.HOME.pageIndex) },
+                onChaptersClick = { navigateToTab(MainTab.CHAPTERS.pageIndex) },
+                onSearchClick = { navigateToTab(MainTab.SEARCH.pageIndex) },
+                onProfileClick = { navigateToTab(MainTab.PROFILE.pageIndex) }
+            )
+        }
+    }
+}
 
 /**
  * Shared Destination Builders for SSOT Navigation.
@@ -281,7 +320,8 @@ private fun HomeDestination(
     navController: NavController,
     onNavigateToChapters: () -> Unit,
     onNavigateToProfile: () -> Unit,
-    onNavigateToSearch: () -> Unit
+    onNavigateToSearch: () -> Unit,
+    showBottomBar: Boolean = true
 ) {
     HomeScreen(
         viewModel = viewModel,
@@ -295,7 +335,8 @@ private fun HomeDestination(
         onNavigateToProfile = onNavigateToProfile,
         onNavigateToSearch = onNavigateToSearch,
         onNavigateToParampara = { navController.navigate(Screen.GuruParampara.route) },
-        onNavigateToBookmarks = { navController.navigate(Screen.Bookmarks.route) }
+        onNavigateToBookmarks = { navController.navigate(Screen.Bookmarks.route) },
+        showBottomBar = showBottomBar
     )
 }
 
@@ -305,7 +346,8 @@ private fun ChaptersDestination(
     navController: NavController,
     onNavigateToHome: () -> Unit,
     onNavigateToProfile: () -> Unit,
-    onNavigateToSearch: () -> Unit
+    onNavigateToSearch: () -> Unit,
+    showBottomBar: Boolean = true
 ) {
     ChaptersScreen(
         viewModel = viewModel,
@@ -314,7 +356,8 @@ private fun ChaptersDestination(
         },
         onNavigateToHome = onNavigateToHome,
         onNavigateToProfile = onNavigateToProfile,
-        onNavigateToSearch = onNavigateToSearch
+        onNavigateToSearch = onNavigateToSearch,
+        showBottomBar = showBottomBar
     )
 }
 
@@ -325,7 +368,8 @@ private fun SearchDestination(
     onBack: () -> Unit,
     onHomeClick: () -> Unit = {},
     onChaptersClick: () -> Unit = {},
-    onProfileClick: () -> Unit = {}
+    onProfileClick: () -> Unit = {},
+    showBottomBar: Boolean = true
 ) {
     val searchViewModel: com.example.gitayatharoop.ui.viewmodel.SearchViewModel = hiltViewModel()
     val query by searchViewModel.searchQuery.collectAsState()
@@ -353,7 +397,8 @@ private fun SearchDestination(
         },
         onHomeClick = onHomeClick,
         onChaptersClick = onChaptersClick,
-        onProfileClick = onProfileClick
+        onProfileClick = onProfileClick,
+        showBottomBar = showBottomBar
     )
 }
 
@@ -363,7 +408,8 @@ private fun ProfileDestination(
     navController: NavController,
     onNavigateToHome: () -> Unit,
     onNavigateToChapters: () -> Unit,
-    onNavigateToSearch: () -> Unit
+    onNavigateToSearch: () -> Unit,
+    showBottomBar: Boolean = true
 ) {
     val isDarkTheme by viewModel.isDarkTheme.collectAsState()
     ProfileScreen(
@@ -373,6 +419,7 @@ private fun ProfileDestination(
         onNavigateToChapters = onNavigateToChapters,
         onNavigateToSearch = onNavigateToSearch,
         onNavigateToBookmarks = { navController.navigate(Screen.Bookmarks.route) },
-        onNavigateToNotes = { navController.navigate(Screen.Notes.route) }
+        onNavigateToNotes = { navController.navigate(Screen.Notes.route) },
+        showBottomBar = showBottomBar
     )
 }

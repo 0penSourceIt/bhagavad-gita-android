@@ -41,4 +41,5 @@ interface GitaRepository {
     // Stats
     suspend fun markVerseAsRead(chapterId: Int, verseNumber: Int, rangeEnd: Int? = null)
     fun getReadingProgress(chapterId: Int): Flow<Int>
+    fun getAllReadingProgress(): Flow<Map<Int, Int>>
 }

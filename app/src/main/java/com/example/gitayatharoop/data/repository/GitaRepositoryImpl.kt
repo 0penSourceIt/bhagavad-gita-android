@@ -376,13 +376,14 @@ class GitaRepositoryImpl @Inject constructor(
     }
 
     override fun getReadingProgress(chapterId: Int): Flow<Int> {
-        return gitaDao.getChapters("en").map { chapters ->
-            val chapter = chapters.find { it.chapter_id == chapterId }
-            chapter?.verse_count ?: 0
-        }.flatMapLatest { total ->
-            if (total <= 0) flowOf(0)
-            else gitaDao.getVersesReadInChapter(chapterId).map { read ->
-                (read * 100) / total
+        return getAllReadingProgress().map { it[chapterId] ?: 0 }
+    }
+
+    override fun getAllReadingProgress(): Flow<Map<Int, Int>> {
+        return gitaDao.getAllChaptersReadingProgress().map { rows ->
+            rows.associate { row ->
+                val pct = if (row.verse_count <= 0) 0 else (row.read_count * 100) / row.verse_count
+                row.chapter_id to pct.coerceIn(0, 100)
             }
         }
     }

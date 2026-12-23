@@ -194,7 +194,21 @@ interface GitaDao {
 
     @Query("SELECT COUNT(DISTINCT verse_number) FROM reading_history WHERE chapter_id = :chapterId")
     fun getVersesReadInChapter(chapterId: Int): Flow<Int>
+
+    @Query("""
+        SELECT c.chapter_id, c.verse_count, COUNT(DISTINCT rh.verse_number) as read_count
+        FROM chapters c
+        LEFT JOIN reading_history rh ON rh.chapter_id = c.chapter_id
+        GROUP BY c.chapter_id
+    """)
+    fun getAllChaptersReadingProgress(): Flow<List<ChapterProgressResult>>
 }
+
+data class ChapterProgressResult(
+    val chapter_id: Int,
+    val verse_count: Int,
+    val read_count: Int
+)
 
 data class GroupedRangeEntity(
     val chapter_id: Int,

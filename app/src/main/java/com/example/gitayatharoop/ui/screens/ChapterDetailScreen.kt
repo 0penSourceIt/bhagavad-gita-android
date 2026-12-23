@@ -244,7 +244,11 @@ fun ChapterDetailScreen(
                         verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
                         if (displayVerses.isNotEmpty()) {
-                            items(displayVerses) { verse ->
+                            items(
+                                items = displayVerses,
+                                key = { it.id },
+                                contentType = { "verse_list" }
+                            ) { verse ->
                                 val isBookmarked = if (verse.rangeEnd != null) {
                                     (verse.verseNumber..verse.rangeEnd).any {
                                         bookmarks.contains("${verse.chapterId}.$it")

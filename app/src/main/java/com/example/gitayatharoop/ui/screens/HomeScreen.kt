@@ -57,17 +57,20 @@ fun HomeScreen(
     onNavigateToProfile: () -> Unit,
     onNavigateToSearch: () -> Unit,
     onNavigateToParampara: () -> Unit,
-    onNavigateToBookmarks: () -> Unit
+    onNavigateToBookmarks: () -> Unit,
+    showBottomBar: Boolean = true
 ) {
     val currentLanguage by viewModel.currentLanguage.collectAsState()
     val shlokOfTheDay by viewModel.shlokOfTheDay.collectAsState()
+    val progressMap by viewModel.allReadingProgress.collectAsState()
     val lastChapterId = viewModel.getLastReadChapter()
     val lastVerseNum = viewModel.getLastReadVerse()
-    val progress by viewModel.getReadingProgress(lastChapterId).collectAsState(initial = 0)
+    val progress = progressMap[lastChapterId] ?: 0
 
     GitaAppScaffold(
         viewModel = viewModel,
         title = stringResource(R.string.home_title, currentLanguage),
+        showBottomBar = showBottomBar,
         subtitle = stringResource(R.string.home_subtitle, currentLanguage),
         showViewToggle = false,
         showSearch = false,
