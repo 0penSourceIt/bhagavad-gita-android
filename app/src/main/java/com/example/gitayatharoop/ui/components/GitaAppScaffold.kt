@@ -35,12 +35,14 @@ fun GitaAppScaffold(
     onProfileClick: () -> Unit = {},
     onSetGridColumns: (Int) -> Unit = {},
     showTopBar: Boolean = true,
+    snackbarHost: @Composable () -> Unit = {},
     content: @Composable (PaddingValues) -> Unit
 ) {
     val currentLanguage by viewModel.currentLanguage.collectAsState()
     val isDarkTheme by viewModel.isDarkTheme.collectAsState()
 
     Scaffold(
+        snackbarHost = snackbarHost,
         topBar = {
             if (showTopBar) {
                 GitaTopBar(

@@ -342,7 +342,7 @@ class GitaRepositoryImpl @Inject constructor(
         }
     }
 
-    override suspend fun saveNote(chapterId: Int, verseNumber: Int, content: String) {
+    override suspend fun saveNote(chapterId: Int, verseNumber: Int, content: String, tags: String) {
         val trimmed = content.trim()
         if (trimmed.isEmpty()) {
             gitaDao.deleteNote(chapterId, verseNumber)
@@ -350,11 +350,23 @@ class GitaRepositoryImpl @Inject constructor(
             val existing = gitaDao.getNoteForVerseSync(chapterId, verseNumber)
             val now = System.currentTimeMillis()
             if (existing != null) {
-                gitaDao.insertNote(existing.copy(content = trimmed, timestamp = now))
+                gitaDao.insertNote(existing.copy(content = trimmed, timestamp = now, tags = tags))
             } else {
-                gitaDao.insertNote(NoteEntity(chapterId = chapterId, verseNumber = verseNumber, content = trimmed, timestamp = now))
+                gitaDao.insertNote(
+                    NoteEntity(
+                        chapterId = chapterId,
+                        verseNumber = verseNumber,
+                        content = trimmed,
+                        timestamp = now,
+                        tags = tags
+                    )
+                )
             }
         }
+    }
+
+    override suspend fun restoreNote(note: NoteEntity) {
+        gitaDao.insertNote(note)
     }
 
     override suspend fun deleteNote(chapterId: Int, verseNumber: Int) {

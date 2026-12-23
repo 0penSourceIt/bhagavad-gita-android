@@ -1,13 +1,8 @@
 package com.example.gitayatharoop.ui.screens
 
 import android.app.Activity
-import android.content.ClipData
-import android.content.ClipboardManager
-import android.content.Context
-import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.os.SystemClock
-import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Box
@@ -31,6 +26,10 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -42,6 +41,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -67,6 +67,7 @@ import com.example.gitayatharoop.ui.theme.AppPalette
 import com.example.gitayatharoop.ui.theme.LocalFontConfig
 import com.example.gitayatharoop.ui.viewmodel.GitaViewModel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -95,11 +96,20 @@ fun VerseReaderScreen(
         }
     }
 
-    val isBookmarked by viewModel.isBookmarked(verse.chapterId, verse.verseNumber).collectAsState(initial = false)
-    val versesState = viewModel.getVerses(verse.chapterId).collectAsState(initial = emptyList())
+    val isBookmarked by remember(verse.chapterId, verse.verseNumber) {
+        viewModel.isBookmarked(verse.chapterId, verse.verseNumber)
+    }.collectAsState(initial = false)
+    val currentNote by remember(verse.chapterId, verse.verseNumber) {
+        viewModel.getNoteForVerse(verse.chapterId, verse.verseNumber)
+    }.collectAsState(initial = null)
+    val versesState = remember(verse.chapterId) {
+        viewModel.getVerses(verse.chapterId)
+    }.collectAsState(initial = emptyList())
     val isReaderTutorialCompleted by viewModel.isReaderTutorialCompleted.collectAsState()
     val colors = AppColors.current
     val context = LocalContext.current
+    val coroutineScope = rememberCoroutineScope()
+    val snackbarHostState = remember { SnackbarHostState() }
 
     val displayVerseNumber = remember(verse.verseNumber, verse.rangeEnd, currentLanguage) {
         if (verse.rangeEnd != null) {
@@ -120,10 +130,12 @@ fun VerseReaderScreen(
 
     var showAppearanceSheet by remember { mutableStateOf(false) }
     var showVerseSelectionSheet by remember { mutableStateOf(false) }
+    var showNoteSheet by remember { mutableStateOf(false) }
     var isFullScreen by remember { mutableStateOf(false) }
 
     val sheetState = rememberModalBottomSheetState()
     val verseSheetState = rememberModalBottomSheetState()
+    val noteSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scrollState = rememberScrollState()
 
     val startTimeMs = remember(verse.id) { SystemClock.elapsedRealtime() }
@@ -142,6 +154,9 @@ fun VerseReaderScreen(
         }
     }
     val copiedMsg = stringResource(R.string.verse_copied, currentLanguage)
+    val noteSavedMsg = stringResource(R.string.note_saved, currentLanguage)
+    val noteDeletedMsg = stringResource(R.string.note_deleted, currentLanguage)
+    val undoLabel = stringResource(R.string.undo, currentLanguage)
 
     LaunchedEffect(verse.id) {
         viewModel.saveLastRead(verse.chapterId, verse.verseNumber)
@@ -316,16 +331,10 @@ fun VerseReaderScreen(
                         baseFontSize = baseFontSize,
                         lang = currentLanguage,
                         onCopyClick = {
-                            val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                            clipboard.setPrimaryClip(ClipData.newPlainText("Bhagavad Gita Verse", shareText))
-                            Toast.makeText(context, copiedMsg, Toast.LENGTH_SHORT).show()
+                            copyTextToClipboard(context, "Bhagavad Gita Verse", shareText, copiedMsg)
                         },
                         onShareClick = {
-                            val intent = Intent(Intent.ACTION_SEND).apply {
-                                type = "text/plain"
-                                putExtra(Intent.EXTRA_TEXT, shareText)
-                            }
-                            context.startActivity(Intent.createChooser(intent, null))
+                            sharePlainText(context, shareText)
                         }
                     )
 
@@ -336,17 +345,7 @@ fun VerseReaderScreen(
 
                     Spacer(modifier = Modifier.height(28.dp))
 
-                    // 6. Notes (upgraded to bottom-bar modal sheet in Batch D!)
-                    VerseNoteSection(
-                        viewModel = viewModel,
-                        chapterId = verse.chapterId,
-                        verseNumber = verse.verseNumber,
-                        currentLanguage = currentLanguage
-                    )
-
-                    Spacer(modifier = Modifier.height(28.dp))
-
-                    // 7. Natural Page Continuation Footer
+                    // 6. Natural Page Continuation Footer (Notes live in bottom-bar modal sheet)
                     VerseFooterNavRow(
                         canGoPrev = canGoPrev,
                         canGoNext = canGoNext,
@@ -360,12 +359,21 @@ fun VerseReaderScreen(
             }
 
             if (!isFullScreen) {
+                SnackbarHost(
+                    hostState = snackbarHostState,
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(bottom = 68.dp, start = 16.dp, end = 16.dp)
+                )
+
                 ReaderBottomBar(
                     modifier = Modifier.align(Alignment.BottomCenter),
                     displayVerse = displayVerseNumber,
                     totalVerses = verse.totalVersesInChapter,
+                    hasNote = currentNote != null,
                     onPrevClick = onPrevVerse,
                     onNextClick = onNextVerse,
+                    onNoteClick = { showNoteSheet = true },
                     onSettingsClick = { showAppearanceSheet = true },
                     onVerseSelectionClick = { showVerseSelectionSheet = true },
                     onRotateClick = {
@@ -402,6 +410,49 @@ fun VerseReaderScreen(
                     }
                 }
             }
+        }
+    }
+
+    if (showNoteSheet) {
+        ModalBottomSheet(
+            onDismissRequest = { showNoteSheet = false },
+            sheetState = noteSheetState,
+            containerColor = MaterialTheme.colorScheme.surface
+        ) {
+            VerseNoteSheetContent(
+                viewModel = viewModel,
+                chapterId = verse.chapterId,
+                verseNumber = verse.verseNumber,
+                displayVerseNumber = displayVerseNumber,
+                savedNote = currentNote,
+                currentLanguage = currentLanguage,
+                versePreview = verse.sanskrit.ifBlank { verse.translation },
+                onSaved = {
+                    showNoteSheet = false
+                    coroutineScope.launch {
+                        snackbarHostState.currentSnackbarData?.dismiss()
+                        snackbarHostState.showSnackbar(
+                            message = noteSavedMsg,
+                            duration = SnackbarDuration.Short
+                        )
+                    }
+                },
+                onDeleted = { backup ->
+                    showNoteSheet = false
+                    coroutineScope.launch {
+                        snackbarHostState.currentSnackbarData?.dismiss()
+                        val result = snackbarHostState.showSnackbar(
+                            message = noteDeletedMsg,
+                            actionLabel = undoLabel,
+                            duration = SnackbarDuration.Long
+                        )
+                        if (result == SnackbarResult.ActionPerformed) {
+                            viewModel.restoreNote(backup)
+                        }
+                    }
+                },
+                onDismiss = { showNoteSheet = false }
+            )
         }
     }
 

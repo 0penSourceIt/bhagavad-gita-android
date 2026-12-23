@@ -66,7 +66,6 @@ fun VerseEyebrowBadge(label: String, modifier: Modifier = Modifier) {
 @Composable
 fun SynonymsSection(text: String, baseFontSize: Float, lang: String) {
     val colors = AppColors.current
-    val headingColor = colors.synonymHeading
     val termColor = colors.synonymTerm
     val defColor = colors.synonymDefinition
     val fontSize = (baseFontSize * 1.15f).coerceAtLeast(13f)

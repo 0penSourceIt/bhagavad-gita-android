@@ -1,6 +1,12 @@
 package com.example.gitayatharoop.ui.screens
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.content.Intent
+import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -8,16 +14,24 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.DeleteOutline
-import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -26,137 +40,393 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.gitayatharoop.R
+import com.example.gitayatharoop.core.common.AppLanguage
+import com.example.gitayatharoop.core.common.NoteTag
+import com.example.gitayatharoop.core.common.format
+import com.example.gitayatharoop.core.common.rememberAppHaptics
 import com.example.gitayatharoop.core.common.stringResource
+import com.example.gitayatharoop.data.local.entities.NoteEntity
 import com.example.gitayatharoop.ui.components.DeleteConfirmationDialog
+import com.example.gitayatharoop.ui.theme.PillShape
 import com.example.gitayatharoop.ui.viewmodel.GitaViewModel
+import kotlinx.coroutines.delay
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+fun formatNoteTimestamp(timestamp: Long, lang: String): String {
+    val locale = when (lang) {
+        AppLanguage.HINDI.code -> Locale("hi", "IN")
+        AppLanguage.MARATHI.code -> Locale("mr", "IN")
+        else -> Locale.ENGLISH
+    }
+    val pattern = if (lang == AppLanguage.ENGLISH.code) "MMM d, h:mm a" else "d MMM, h:mm a"
+    return SimpleDateFormat(pattern, locale).format(Date(timestamp))
+}
+
+fun buildNoteShareText(
+    content: String,
+    tags: Set<NoteTag>,
+    chapterId: Int,
+    displayVerseNumber: String,
+    lang: String,
+    versePreview: String? = null
+): String = buildString {
+    append(content.trim())
+    if (tags.isNotEmpty()) {
+        append("\n")
+        append(tags.joinToString(" ") { "#${it.key}" })
+    }
+    if (!versePreview.isNullOrBlank()) {
+        append("\n\n")
+        append(versePreview.trim())
+    }
+    append("\n\n— Bhagavad Gita ${chapterId.format(lang)}.$displayVerseNumber")
+}
+
+fun copyTextToClipboard(context: Context, label: String, text: String, toastMessage: String) {
+    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+    clipboard.setPrimaryClip(ClipData.newPlainText(label, text))
+    Toast.makeText(context, toastMessage, Toast.LENGTH_SHORT).show()
+}
+
+fun sharePlainText(context: Context, text: String) {
+    val intent = Intent(Intent.ACTION_SEND).apply {
+        type = "text/plain"
+        putExtra(Intent.EXTRA_TEXT, text)
+    }
+    context.startActivity(Intent.createChooser(intent, null))
+}
 
 @Composable
-fun VerseNoteSection(
+fun NoteTagChipRow(
+    selectedTags: Set<NoteTag>,
+    onToggleTag: (NoteTag) -> Unit,
+    lang: String,
+    modifier: Modifier = Modifier
+) {
+    val haptics = rememberAppHaptics()
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        NoteTag.entries.forEach { tag ->
+            val isSelected = tag in selectedTags
+            FilterChip(
+                selected = isSelected,
+                onClick = { haptics.performClick(); onToggleTag(tag) },
+                label = {
+                    Text(
+                        text = stringResource(tag.labelRes, lang),
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
+                    )
+                },
+                shape = PillShape,
+                colors = FilterChipDefaults.filterChipColors(
+                    selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                    selectedLabelColor = MaterialTheme.colorScheme.primary
+                ),
+                border = FilterChipDefaults.filterChipBorder(
+                    enabled = true,
+                    selected = isSelected,
+                    borderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f),
+                    selectedBorderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
+                )
+            )
+        }
+    }
+}
+
+@Composable
+fun NoteTagBadgeRow(
+    tags: Set<NoteTag>,
+    lang: String,
+    modifier: Modifier = Modifier
+) {
+    if (tags.isEmpty()) return
+    Row(
+        modifier = modifier.horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        tags.forEach { tag ->
+            Surface(
+                shape = PillShape,
+                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.75f)
+            ) {
+                Text(
+                    text = stringResource(tag.labelRes, lang),
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun VerseNoteSheetContent(
     viewModel: GitaViewModel,
     chapterId: Int,
     verseNumber: Int,
-    currentLanguage: String
+    displayVerseNumber: String,
+    savedNote: NoteEntity?,
+    currentLanguage: String,
+    versePreview: String? = null,
+    onSaved: () -> Unit,
+    onDeleted: (NoteEntity) -> Unit,
+    onDismiss: () -> Unit
 ) {
-    val noteState = viewModel.getNoteForVerse(chapterId, verseNumber).collectAsState(initial = null)
-    val savedNote = noteState.value
+    val context = LocalContext.current
+    val haptics = rememberAppHaptics()
 
-    var isEditing by remember(savedNote) { mutableStateOf(false) }
-    var noteText by remember(savedNote) { mutableStateOf(savedNote?.content ?: "") }
+    val savedTags = remember(savedNote?.tags) { NoteTag.parseTags(savedNote?.tags) }
+    val initialDraft = remember(chapterId, verseNumber) {
+        viewModel.getNoteDraft(chapterId, verseNumber)
+    }
+
+    var noteText by remember(chapterId, verseNumber, savedNote?.id) {
+        mutableStateOf(initialDraft?.first ?: savedNote?.content ?: "")
+    }
+    var selectedTags by remember(chapterId, verseNumber, savedNote?.id) {
+        mutableStateOf(
+            if (initialDraft != null) NoteTag.parseTags(initialDraft.second)
+            else savedTags
+        )
+    }
+    var showDraftSaved by remember { mutableStateOf(initialDraft != null) }
     var showDeleteConfirm by remember { mutableStateOf(false) }
 
-    Column(modifier = Modifier.fillMaxWidth()) {
-        SectionHeader(stringResource(R.string.your_notes, currentLanguage))
+    val serializedTags = remember(selectedTags) { NoteTag.serializeTags(selectedTags) }
+    val hasChanges = remember(noteText, serializedTags, savedNote) {
+        val baseText = savedNote?.content ?: ""
+        val baseTags = savedNote?.tags ?: ""
+        noteText != baseText || serializedTags != baseTags
+    }
 
-        if (savedNote != null && !isEditing) {
-            Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = MaterialTheme.colorScheme.surfaceVariant,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Text(
-                        text = savedNote.content,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurface
+    // Debounced auto-draft persistence so unfinished reflections are never lost
+    LaunchedEffect(noteText, serializedTags, savedNote) {
+        if (hasChanges) {
+            delay(350L)
+            viewModel.saveNoteDraft(chapterId, verseNumber, noteText, serializedTags)
+            showDraftSaved = noteText.isNotBlank() || serializedTags.isNotBlank()
+        } else {
+            viewModel.clearNoteDraft(chapterId, verseNumber)
+            showDraftSaved = false
+        }
+    }
+
+    val copiedMsg = stringResource(R.string.note_copied, currentLanguage)
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
+            .imePadding()
+            .navigationBarsPadding()
+            .padding(horizontal = 20.dp)
+            .padding(bottom = 24.dp)
+    ) {
+        // Header row: title + verse eyebrow + quick copy/share icons
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.your_notes, currentLanguage),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+                val metaText = when {
+                    showDraftSaved && hasChanges -> stringResource(R.string.note_draft_saved, currentLanguage)
+                    savedNote != null -> stringResource(
+                        R.string.note_edited_at,
+                        currentLanguage,
+                        formatNoteTimestamp(savedNote.timestamp, currentLanguage)
                     )
-                    Spacer(modifier = Modifier.height(12.dp))
-                    Row(
-                        horizontalArrangement = Arrangement.End,
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        OutlinedButton(
-                            onClick = { showDeleteConfirm = true },
-                            colors = ButtonDefaults.outlinedButtonColors(
-                                contentColor = MaterialTheme.colorScheme.error
-                            ),
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.5f))
-                        ) {
-                            Icon(
-                                Icons.Default.DeleteOutline,
-                                contentDescription = null,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text(stringResource(R.string.delete, currentLanguage))
-                        }
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Button(onClick = { isEditing = true }) {
-                            Icon(
-                                Icons.Default.Edit,
-                                contentDescription = null,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text(stringResource(R.string.edit, currentLanguage))
-                        }
+                    else -> "${stringResource(R.string.chapter, currentLanguage)} ${chapterId.format(currentLanguage)} • ${stringResource(R.string.verse, currentLanguage)} $displayVerseNumber"
+                }
+                Text(
+                    text = metaText,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = if (showDraftSaved && hasChanges) MaterialTheme.colorScheme.primary
+                    else MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
+            if (noteText.isNotBlank()) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = {
+                        haptics.performClick()
+                        val text = buildNoteShareText(
+                            content = noteText,
+                            tags = selectedTags,
+                            chapterId = chapterId,
+                            displayVerseNumber = displayVerseNumber,
+                            lang = currentLanguage,
+                            versePreview = versePreview
+                        )
+                        copyTextToClipboard(context, "Bhagavad Gita Note", text, copiedMsg)
+                    }) {
+                        Icon(
+                            imageVector = Icons.Default.ContentCopy,
+                            contentDescription = stringResource(R.string.copy_note, currentLanguage),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                    IconButton(onClick = {
+                        haptics.performClick()
+                        val text = buildNoteShareText(
+                            content = noteText,
+                            tags = selectedTags,
+                            chapterId = chapterId,
+                            displayVerseNumber = displayVerseNumber,
+                            lang = currentLanguage,
+                            versePreview = versePreview
+                        )
+                        sharePlainText(context, text)
+                    }) {
+                        Icon(
+                            imageVector = Icons.Default.Share,
+                            contentDescription = stringResource(R.string.share_note, currentLanguage),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(20.dp)
+                        )
                     }
                 }
             }
-        } else {
-            Column {
-                OutlinedTextField(
-                    value = noteText,
-                    onValueChange = { noteText = it },
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 120.dp),
-                    placeholder = { Text(stringResource(R.string.notes_placeholder, currentLanguage)) },
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = MaterialTheme.colorScheme.primary,
-                        unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f),
-                        cursorColor = MaterialTheme.colorScheme.primary
-                    ),
-                    shape = RoundedCornerShape(12.dp)
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                Row(
-                    horizontalArrangement = Arrangement.End,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    if (isEditing) {
-                        TextButton(
-                            onClick = {
-                                noteText = savedNote?.content ?: ""
-                                isEditing = false
-                            }
-                        ) {
-                            Text(stringResource(R.string.cancel, currentLanguage))
-                        }
-                        Spacer(modifier = Modifier.width(8.dp))
-                    }
-                    Button(
-                        onClick = {
-                            viewModel.saveNote(chapterId, verseNumber, noteText)
-                            isEditing = false
-                        },
-                        enabled = noteText.isNotBlank()
+        }
+
+        Spacer(modifier = Modifier.height(14.dp))
+
+        // 1-tap reflection tags
+        NoteTagChipRow(
+            selectedTags = selectedTags,
+            onToggleTag = { tag ->
+                selectedTags = if (tag in selectedTags) selectedTags - tag else selectedTags + tag
+            },
+            lang = currentLanguage
+        )
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        // Distraction-free note editor
+        OutlinedTextField(
+            value = noteText,
+            onValueChange = { noteText = it },
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 136.dp, max = 260.dp),
+            placeholder = {
+                Text(stringResource(R.string.notes_placeholder, currentLanguage))
+            },
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedBorderColor = MaterialTheme.colorScheme.primary,
+                unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f),
+                cursorColor = MaterialTheme.colorScheme.primary
+            ),
+            shape = RoundedCornerShape(16.dp)
+        )
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        // Footer actions: Delete / Discard / Save
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            when {
+                savedNote != null -> {
+                    OutlinedButton(
+                        onClick = { haptics.performClick(); showDeleteConfirm = true },
+                        shape = PillShape,
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            contentColor = MaterialTheme.colorScheme.error
+                        ),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.45f))
                     ) {
-                        Text(stringResource(R.string.save_note, currentLanguage))
+                        Icon(
+                            Icons.Default.DeleteOutline,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(stringResource(R.string.delete, currentLanguage))
                     }
+                }
+                hasChanges -> {
+                    TextButton(
+                        onClick = {
+                            haptics.performClick()
+                            viewModel.clearNoteDraft(chapterId, verseNumber)
+                            noteText = ""
+                            selectedTags = emptySet()
+                            showDraftSaved = false
+                        }
+                    ) {
+                        Text(stringResource(R.string.discard_draft, currentLanguage))
+                    }
+                }
+                else -> {
+                    Spacer(modifier = Modifier.width(1.dp))
+                }
+            }
+
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                TextButton(
+                    onClick = { haptics.performClick(); onDismiss() }
+                ) {
+                    Text(stringResource(R.string.cancel, currentLanguage))
+                }
+                Spacer(modifier = Modifier.width(8.dp))
+                Button(
+                    onClick = {
+                        haptics.performClick()
+                        viewModel.saveNote(chapterId, verseNumber, noteText, serializedTags)
+                        onSaved()
+                    },
+                    enabled = noteText.isNotBlank(),
+                    shape = PillShape
+                ) {
+                    Text(stringResource(R.string.save_note, currentLanguage))
                 }
             }
         }
     }
 
-    if (showDeleteConfirm) {
+    if (showDeleteConfirm && savedNote != null) {
         DeleteConfirmationDialog(
             title = stringResource(R.string.delete_note, currentLanguage),
             message = stringResource(R.string.delete_note_confirm_general_msg, currentLanguage),
             confirmLabel = stringResource(R.string.delete, currentLanguage),
             cancelLabel = stringResource(R.string.cancel, currentLanguage),
             onConfirm = {
+                val backup = savedNote
                 viewModel.deleteNote(chapterId, verseNumber)
-                noteText = ""
-                isEditing = false
                 showDeleteConfirm = false
+                onDeleted(backup)
             },
             onDismiss = { showDeleteConfirm = false }
         )

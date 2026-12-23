@@ -145,4 +145,22 @@
     <string name="next_verse_label">अगला श्लोक</string>
     <string name="previous_verse_label">पिछला</string>
     <string name="end_of_chapter">अध्याय समाप्त</string>
+    <string name="note_tag_bhakti">भक्ति</string>
+    <string name="note_tag_karma">कर्म</string>
+    <string name="note_tag_lesson">सीख</string>
+    <string name="note_tag_favorite">पसंदीदा</string>
+    <string name="note_edited_at">संपादित %1$s</string>
+    <string name="note_draft_saved">ड्राफ्ट सहेजा गया</string>
+    <string name="note_deleted">नोट हटाया गया</string>
+    <string name="note_saved">नोट सहेजा गया</string>
+    <string name="undo">पूर्ववत</string>
+    <string name="note_copied">नोट कॉपी हो गया</string>
+    <string name="copy_note">कॉपी करें</string>
+    <string name="share_note">साझा करें</string>
+    <string name="search_notes_placeholder">नोट या श्लोक खोजें (उदा. 2.47)…</string>
+    <string name="no_matching_notes_desc">आपकी खोज या फ़िल्टर से कोई नोट नहीं मिला।</string>
+    <string name="clear_filters">फ़िल्टर साफ़ करें</string>
+    <string name="all_tags">सभी</string>
+    <string name="note_button_desc">श्लोक नोट</string>
+    <string name="discard_draft">ड्राफ्ट हटाएं</string>
 </resources>

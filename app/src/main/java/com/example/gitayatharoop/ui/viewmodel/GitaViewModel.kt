@@ -9,6 +9,7 @@ import com.example.gitayatharoop.core.common.CustomFontSlot
 import com.example.gitayatharoop.core.common.DevanagariFontOption
 import com.example.gitayatharoop.core.common.EnglishFontOption
 import com.example.gitayatharoop.core.common.LanguageManager
+import com.example.gitayatharoop.core.common.NoteTag
 import com.example.gitayatharoop.data.local.entities.BookmarkEntity
 import com.example.gitayatharoop.data.local.entities.NoteEntity
 import com.example.gitayatharoop.domain.model.Chapter
@@ -229,34 +230,80 @@ class GitaViewModel @Inject constructor(
 
     // Notes
     val selectedNoteChapters = MutableStateFlow<Set<Int>>(emptySet())
+    val selectedNoteTags = MutableStateFlow<Set<NoteTag>>(emptySet())
+    val noteSearchQuery = MutableStateFlow("")
 
     fun toggleNoteChapterFilter(chapterId: Int) {
         toggleChapterFilter(selectedNoteChapters, chapterId)
     }
 
-    @OptIn(ExperimentalCoroutinesApi::class)
-    val filteredNotes: StateFlow<List<NoteEntity>> = selectedNoteChapters
-        .flatMapLatest { selectedSet ->
-            if (selectedSet.isEmpty()) {
-                repository.getAllNotes()
-            } else {
-                repository.getAllNotes().map { list ->
-                    list.filter { it.chapterId in selectedSet }
-                }
-            }
+    fun toggleNoteTagFilter(tag: NoteTag?) {
+        if (tag == null) {
+            selectedNoteTags.value = emptySet()
+            return
         }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+        val current = selectedNoteTags.value
+        selectedNoteTags.value = if (tag in current) current - tag else current + tag
+    }
 
-    fun saveNote(chapterId: Int, verseNumber: Int, content: String) {
+    fun setNoteSearchQuery(query: String) {
+        noteSearchQuery.value = query
+    }
+
+    fun clearNoteFilters() {
+        selectedNoteChapters.value = emptySet()
+        selectedNoteTags.value = emptySet()
+        noteSearchQuery.value = ""
+    }
+
+    val filteredNotes: StateFlow<List<NoteEntity>> = combine(
+        repository.getAllNotes(),
+        selectedNoteChapters,
+        selectedNoteTags,
+        noteSearchQuery
+    ) { notes, chaptersSet, tagsSet, rawQuery ->
+        val query = rawQuery.trim().lowercase()
+        notes.filter { note ->
+            val matchesChapter = chaptersSet.isEmpty() || note.chapterId in chaptersSet
+            val matchesTag = tagsSet.isEmpty() || NoteTag.parseTags(note.tags).any { it in tagsSet }
+            val matchesQuery = query.isEmpty() ||
+                note.content.lowercase().contains(query) ||
+                "${note.chapterId}.${note.verseNumber}".contains(query) ||
+                "${note.chapterId}:${note.verseNumber}".contains(query) ||
+                note.tags.lowercase().contains(query)
+            matchesChapter && matchesTag && matchesQuery
+        }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    fun saveNote(chapterId: Int, verseNumber: Int, content: String, tags: String = "") {
+        languageManager.clearNoteDraft(chapterId, verseNumber)
         viewModelScope.launch {
-            repository.saveNote(chapterId, verseNumber, content)
+            repository.saveNote(chapterId, verseNumber, content, tags)
+        }
+    }
+
+    fun restoreNote(note: NoteEntity) {
+        viewModelScope.launch {
+            repository.restoreNote(note)
         }
     }
 
     fun deleteNote(chapterId: Int, verseNumber: Int) {
+        languageManager.clearNoteDraft(chapterId, verseNumber)
         viewModelScope.launch {
             repository.deleteNote(chapterId, verseNumber)
         }
+    }
+
+    fun getNoteDraft(chapterId: Int, verseNumber: Int): Pair<String, String>? =
+        languageManager.getNoteDraft(chapterId, verseNumber)
+
+    fun saveNoteDraft(chapterId: Int, verseNumber: Int, content: String, tags: String) {
+        languageManager.saveNoteDraft(chapterId, verseNumber, content, tags)
+    }
+
+    fun clearNoteDraft(chapterId: Int, verseNumber: Int) {
+        languageManager.clearNoteDraft(chapterId, verseNumber)
     }
 
     fun getNoteForVerse(chapterId: Int, verseNumber: Int) = repository.getNoteForVerse(chapterId, verseNumber)

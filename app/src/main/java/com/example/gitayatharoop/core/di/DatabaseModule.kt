@@ -23,7 +23,9 @@ object DatabaseModule {
             context,
             AppDatabase::class.java,
             "gita.db"
-        ).build()
+        )
+            .addMigrations(AppDatabase.MIGRATION_21_22)
+            .build()
     }
 
     @Provides

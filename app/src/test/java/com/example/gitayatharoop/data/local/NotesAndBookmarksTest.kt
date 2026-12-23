@@ -3,8 +3,12 @@ package com.example.gitayatharoop.data.local
 import android.content.Context
 import android.os.Looper
 import androidx.room.Room
+import androidx.sqlite.db.SupportSQLiteDatabase
+import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
+import androidx.sqlite.db.SupportSQLiteOpenHelper
 import androidx.test.core.app.ApplicationProvider
 import com.example.gitayatharoop.core.common.LanguageManager
+import com.example.gitayatharoop.core.common.NoteTag
 import com.example.gitayatharoop.data.local.dao.GitaDao
 import com.example.gitayatharoop.data.repository.GitaRepositoryImpl
 import com.example.gitayatharoop.ui.viewmodel.GitaViewModel
@@ -224,5 +228,128 @@ class NotesAndBookmarksTest {
         // Reset to All Chapters by passing 0
         viewModel.toggleNoteChapterFilter(0)
         assertEquals(3, awaitState(viewModel.filteredNotes) { it.size == 3 }.size)
+    }
+
+    @Test
+    fun `test note tags parsing and serialization`() {
+        assertEquals(emptySet<NoteTag>(), NoteTag.parseTags(""))
+        assertEquals(emptySet<NoteTag>(), NoteTag.parseTags(null))
+        assertEquals(
+            setOf(NoteTag.BHAKTI, NoteTag.FAVORITE),
+            NoteTag.parseTags("favorite, unknown, BHAKTI ")
+        )
+        assertEquals(
+            "bhakti,favorite",
+            NoteTag.serializeTags(setOf(NoteTag.FAVORITE, NoteTag.BHAKTI))
+        )
+        assertEquals("", NoteTag.serializeTags(emptySet()))
+    }
+
+    @Test
+    fun `test note tags persistence, restoreNote exact backup, and draft clearing`() {
+        val languageManager = LanguageManager(context)
+        languageManager.saveNoteDraft(2, 47, "Draft reflection", "karma")
+        assertEquals("Draft reflection" to "karma", languageManager.getNoteDraft(2, 47))
+
+        runBlocking {
+            repository.saveNote(2, 47, "Work without attachment", NoteTag.serializeTags(setOf(NoteTag.KARMA, NoteTag.LESSON)))
+            val saved = repository.getNoteForVerse(2, 47).first()
+            assertNotNull(saved)
+            assertEquals("karma,lesson", saved?.tags)
+
+            // Delete & restore exact backup (simulating Undo Snackbar)
+            val backup = saved!!
+            repository.deleteNote(2, 47)
+            assertNull(repository.getNoteForVerse(2, 47).first())
+
+            repository.restoreNote(backup)
+            val restored = repository.getNoteForVerse(2, 47).first()
+            assertEquals(backup.id, restored?.id)
+            assertEquals(backup.content, restored?.content)
+            assertEquals(backup.tags, restored?.tags)
+            assertEquals(backup.timestamp, restored?.timestamp)
+        }
+
+        // ViewModel delete clears draft immediately and removes note from DB
+        val viewModel = GitaViewModel(repository, languageManager)
+        viewModel.deleteNote(2, 47)
+        assertNull(languageManager.getNoteDraft(2, 47))
+        assertTrue(awaitState(viewModel.allNotes) { it.isEmpty() }.isEmpty())
+    }
+
+    @Test
+    fun `test note search, tag filter, and clearNoteFilters in ViewModel`() {
+        runBlocking {
+            repository.saveNote(1, 1, "Arjuna asks about war", "lesson")
+            repository.saveNote(2, 47, "Karma yoga core verse", "karma,favorite")
+            repository.saveNote(12, 13, "Devotee qualities of love", "bhakti,favorite")
+        }
+
+        val viewModel = GitaViewModel(repository, LanguageManager(context))
+        assertEquals(3, awaitState(viewModel.filteredNotes) { it.size == 3 }.size)
+
+        // Tag filter: FAVORITE -> 2 notes (2.47, 12.13)
+        viewModel.toggleNoteTagFilter(NoteTag.FAVORITE)
+        assertEquals(2, awaitState(viewModel.filteredNotes) { it.size == 2 }.size)
+
+        // Combine with verse search "2.47" -> 1 note
+        viewModel.setNoteSearchQuery("2.47")
+        val byVerse = awaitState(viewModel.filteredNotes) { it.size == 1 }
+        assertEquals(2, byVerse[0].chapterId)
+        assertEquals(47, byVerse[0].verseNumber)
+
+        // Clear all filters -> back to 3 notes
+        viewModel.clearNoteFilters()
+        assertEquals(3, awaitState(viewModel.filteredNotes) { it.size == 3 }.size)
+
+        // Keyword search (case-insensitive)
+        viewModel.setNoteSearchQuery("devotee")
+        val byWord = awaitState(viewModel.filteredNotes) { it.size == 1 }
+        assertEquals(12, byWord[0].chapterId)
+    }
+
+    @Test
+    fun `test MIGRATION_21_22 adds tags column and preserves existing notes`() {
+        val dbName = "migration_21_22_test.db"
+        context.deleteDatabase(dbName)
+        val callback = object : SupportSQLiteOpenHelper.Callback(21) {
+            override fun onCreate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `notes` (" +
+                        "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "`chapter_id` INTEGER NOT NULL, " +
+                        "`verse_number` INTEGER NOT NULL, " +
+                        "`content` TEXT NOT NULL, " +
+                        "`timestamp` INTEGER NOT NULL)"
+                )
+                db.execSQL(
+                    "INSERT INTO `notes` (`id`, `chapter_id`, `verse_number`, `content`, `timestamp`) " +
+                        "VALUES (7, 2, 47, 'Existing note before upgrade', 1700000000000)"
+                )
+            }
+
+            override fun onUpgrade(db: SupportSQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
+        }
+        val config = SupportSQLiteOpenHelper.Configuration.builder(context)
+            .name(dbName)
+            .callback(callback)
+            .build()
+        val helper = FrameworkSQLiteOpenHelperFactory().create(config)
+        val sqliteDb = helper.writableDatabase
+        try {
+            AppDatabase.MIGRATION_21_22.migrate(sqliteDb)
+            sqliteDb.query("SELECT id, chapter_id, verse_number, content, timestamp, tags FROM notes").use { cursor ->
+                assertTrue(cursor.moveToFirst())
+                assertEquals(7, cursor.getInt(0))
+                assertEquals(2, cursor.getInt(1))
+                assertEquals(47, cursor.getInt(2))
+                assertEquals("Existing note before upgrade", cursor.getString(3))
+                assertEquals(1700000000000L, cursor.getLong(4))
+                assertEquals("", cursor.getString(5))
+            }
+        } finally {
+            helper.close()
+            context.deleteDatabase(dbName)
+        }
     }
 }

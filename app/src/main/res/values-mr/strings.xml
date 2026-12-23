@@ -145,4 +145,22 @@
     <string name="next_verse_label">पुढील श्लोक</string>
     <string name="previous_verse_label">मागील</string>
     <string name="end_of_chapter">अध्याय समाप्त</string>
+    <string name="note_tag_bhakti">भक्ती</string>
+    <string name="note_tag_karma">कर्म</string>
+    <string name="note_tag_lesson">बोध</string>
+    <string name="note_tag_favorite">आवडते</string>
+    <string name="note_edited_at">संपादित %1$s</string>
+    <string name="note_draft_saved">मसुदा जतन केला</string>
+    <string name="note_deleted">टीप हटवली</string>
+    <string name="note_saved">टीप जतन केली</string>
+    <string name="undo">पूर्ववत</string>
+    <string name="note_copied">टीप कॉपी झाली</string>
+    <string name="copy_note">कॉपी करा</string>
+    <string name="share_note">शेअर करा</string>
+    <string name="search_notes_placeholder">टीप किंवा श्लोक शोधा (उदा. 2.47)…</string>
+    <string name="no_matching_notes_desc">तुमच्या शोध किंवा फिल्टरशी कोणतीही टीप जुळत नाही.</string>
+    <string name="clear_filters">फिल्टर काढा</string>
+    <string name="all_tags">सर्व</string>
+    <string name="note_button_desc">श्लोक टीप</string>
+    <string name="discard_draft">मसुदा टाका</string>
 </resources>

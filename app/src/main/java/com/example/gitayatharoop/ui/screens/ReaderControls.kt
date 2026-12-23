@@ -12,9 +12,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -28,10 +29,12 @@ import androidx.compose.material.icons.automirrored.filled.NavigateBefore
 import androidx.compose.material.icons.automirrored.filled.NavigateNext
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.ScreenRotation
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -65,8 +68,10 @@ fun ReaderBottomBar(
     modifier: Modifier = Modifier,
     displayVerse: String,
     totalVerses: Int,
+    hasNote: Boolean = false,
     onPrevClick: () -> Unit,
     onNextClick: () -> Unit,
+    onNoteClick: () -> Unit = {},
     onSettingsClick: () -> Unit,
     onVerseSelectionClick: () -> Unit,
     onRotateClick: () -> Unit,
@@ -77,6 +82,7 @@ fun ReaderBottomBar(
     val surfaceColor = colors.readerControlSurface
     val borderColor = colors.readerBorder
     val contentColor = colors.speakerText
+    val haptics = rememberAppHaptics()
 
     Surface(
         modifier = modifier.fillMaxWidth(),
@@ -88,36 +94,86 @@ fun ReaderBottomBar(
             Row(
                 modifier = Modifier
                     .navigationBarsPadding()
-                    .padding(horizontal = 16.dp, vertical = 2.dp)
+                    .padding(horizontal = 10.dp, vertical = 2.dp)
                     .fillMaxWidth()
-                    .height(52.dp),
+                    .height(54.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 CircularNavButton(icon = Icons.AutoMirrored.Filled.NavigateBefore, onClick = onPrevClick)
                 CircularNavButton(icon = Icons.Default.Settings, onClick = onSettingsClick)
+                NoteCircularNavButton(
+                    hasNote = hasNote,
+                    contentDescription = stringResource(R.string.note_button_desc, lang),
+                    onClick = onNoteClick
+                )
                 CircularNavButton(icon = Icons.Default.ScreenRotation, onClick = onRotateClick)
                 CircularNavButton(icon = Icons.Default.Fullscreen, onClick = onFullScreenClick)
 
                 Surface(
-                    onClick = onVerseSelectionClick,
+                    onClick = { haptics.performClick(); onVerseSelectionClick() },
                     color = colors.readerButtonSurface,
-                    shape = RoundedCornerShape(24.dp),
+                    shape = PillShape,
                     border = BorderStroke(1.dp, borderColor),
-                    modifier = Modifier.height(40.dp).width(110.dp)
+                    modifier = Modifier.height(38.dp).widthIn(min = 76.dp)
                 ) {
-                    Box(contentAlignment = Alignment.Center) {
+                    Box(
+                        modifier = Modifier.padding(horizontal = 10.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
                         Text(
                             text = "$displayVerse / ${totalVerses.format(lang)}",
                             color = contentColor,
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.Bold
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1
                         )
                     }
                 }
 
                 CircularNavButton(icon = Icons.AutoMirrored.Filled.NavigateNext, onClick = onNextClick)
             }
+        }
+    }
+}
+
+@Composable
+private fun NoteCircularNavButton(
+    hasNote: Boolean,
+    contentDescription: String,
+    onClick: () -> Unit
+) {
+    val colors = AppColors.current
+    val haptics = rememberAppHaptics()
+    val tint = if (hasNote) MaterialTheme.colorScheme.primary else colors.speakerText
+    val bg = if (hasNote) MaterialTheme.colorScheme.primaryContainer else colors.readerButtonSurface
+    val border = if (hasNote) MaterialTheme.colorScheme.primary.copy(alpha = 0.45f) else colors.readerBorder
+
+    Box {
+        Surface(
+            onClick = { haptics.performClick(); onClick() },
+            shape = CircleShape,
+            color = bg,
+            border = BorderStroke(1.dp, border),
+            modifier = Modifier.size(38.dp)
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(
+                    imageVector = if (hasNote) Icons.Default.EditNote else Icons.Outlined.EditNote,
+                    contentDescription = contentDescription,
+                    tint = tint,
+                    modifier = Modifier.size(21.dp)
+                )
+            }
+        }
+        if (hasNote) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .offset(x = (-2).dp, y = 2.dp)
+                    .size(8.dp)
+                    .background(MaterialTheme.colorScheme.primary, CircleShape)
+            )
         }
     }
 }
@@ -131,14 +187,14 @@ fun CircularNavButton(icon: ImageVector, onClick: () -> Unit) {
         shape = CircleShape,
         color = colors.readerButtonSurface,
         border = BorderStroke(1.dp, colors.readerBorder),
-        modifier = Modifier.size(40.dp)
+        modifier = Modifier.size(38.dp)
     ) {
         Box(contentAlignment = Alignment.Center) {
             Icon(
                 icon,
                 null,
                 tint = colors.speakerText,
-                modifier = Modifier.size(22.dp)
+                modifier = Modifier.size(20.dp)
             )
         }
     }

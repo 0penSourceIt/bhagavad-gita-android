@@ -146,4 +146,22 @@
     <string name="next_verse_label">Next Verse</string>
     <string name="previous_verse_label">Previous</string>
     <string name="end_of_chapter">End of Chapter</string>
+    <string name="note_tag_bhakti">Bhakti</string>
+    <string name="note_tag_karma">Karma</string>
+    <string name="note_tag_lesson">Lesson</string>
+    <string name="note_tag_favorite">Favorite</string>
+    <string name="note_edited_at">Edited %1$s</string>
+    <string name="note_draft_saved">Draft saved</string>
+    <string name="note_deleted">Note deleted</string>
+    <string name="note_saved">Note saved</string>
+    <string name="undo">Undo</string>
+    <string name="note_copied">Note copied</string>
+    <string name="copy_note">Copy Note</string>
+    <string name="share_note">Share Note</string>
+    <string name="search_notes_placeholder">Search notes or verse (e.g. 2.47)…</string>
+    <string name="no_matching_notes_desc">No notes match your current search or filters.</string>
+    <string name="clear_filters">Clear Filters</string>
+    <string name="all_tags">All</string>
+    <string name="note_button_desc">Verse Note</string>
+    <string name="discard_draft">Discard Draft</string>
 </resources>

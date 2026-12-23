@@ -32,7 +32,8 @@ interface GitaRepository {
     fun getChaptersWithBookmarks(language: String): Flow<List<Chapter>>
 
     // Notes
-    suspend fun saveNote(chapterId: Int, verseNumber: Int, content: String)
+    suspend fun saveNote(chapterId: Int, verseNumber: Int, content: String, tags: String = "")
+    suspend fun restoreNote(note: NoteEntity)
     suspend fun deleteNote(chapterId: Int, verseNumber: Int)
     fun getNoteForVerse(chapterId: Int, verseNumber: Int): Flow<NoteEntity?>
     fun getAllNotes(): Flow<List<NoteEntity>>

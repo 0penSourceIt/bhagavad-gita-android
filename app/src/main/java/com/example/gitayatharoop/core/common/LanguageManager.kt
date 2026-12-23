@@ -15,6 +15,7 @@ class LanguageManager @Inject constructor(
     @ApplicationContext private val context: Context
 ) {
     private val prefs: SharedPreferences = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
+    private val draftPrefs: SharedPreferences = context.getSharedPreferences("note_drafts", Context.MODE_PRIVATE)
 
     private val _currentLanguage = MutableStateFlow(getSelectedLanguage())
     val currentLanguage: StateFlow<String> = _currentLanguage.asStateFlow()
@@ -184,6 +185,33 @@ class LanguageManager @Inject constructor(
 
     fun saveLastRead(chapterId: Int, verseNumber: Int) {
         prefs.edit().putInt("last_chapter", chapterId).putInt("last_verse", verseNumber).apply()
+    }
+
+    fun getNoteDraft(chapterId: Int, verseNumber: Int): Pair<String, String>? {
+        val key = "${chapterId}_${verseNumber}"
+        val content = draftPrefs.getString("c_$key", null) ?: return null
+        val tags = draftPrefs.getString("t_$key", "") ?: ""
+        return content to tags
+    }
+
+    fun saveNoteDraft(chapterId: Int, verseNumber: Int, content: String, tags: String) {
+        val key = "${chapterId}_${verseNumber}"
+        if (content.isBlank() && tags.isBlank()) {
+            clearNoteDraft(chapterId, verseNumber)
+        } else {
+            draftPrefs.edit()
+                .putString("c_$key", content)
+                .putString("t_$key", tags)
+                .apply()
+        }
+    }
+
+    fun clearNoteDraft(chapterId: Int, verseNumber: Int) {
+        val key = "${chapterId}_${verseNumber}"
+        draftPrefs.edit()
+            .remove("c_$key")
+            .remove("t_$key")
+            .apply()
     }
 
     fun getLastReadChapter(): Int = prefs.getInt("last_chapter", 1)
