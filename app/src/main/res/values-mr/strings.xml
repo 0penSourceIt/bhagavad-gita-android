@@ -165,4 +165,10 @@
     <string name="all_tags">सर्व</string>
     <string name="note_button_desc">श्लोक टीप</string>
     <string name="discard_draft">मसुदा टाका</string>
+    <string name="onboarding_skip">वगळा</string>
+    <string name="parampara_disciple_of">शिष्य (गुरु)</string>
+    <string name="parampara_guru_of">गुरु (शिष्य)</string>
+    <string name="parampara_root_label">गुरु-परंपरेचे मूळ स्रोत</string>
+    <string name="parampara_tap_hint">गुरु-शिष्य नाते पाहण्यासाठी कोणत्याही आचार्यांवर टॅप करा</string>
+    <string name="parampara_present_acharya">संस्थापकाचार्य, इस्कॉन</string>
 </resources>

@@ -166,4 +166,10 @@
     <string name="all_tags">All</string>
     <string name="note_button_desc">Verse Note</string>
     <string name="discard_draft">Discard Draft</string>
+    <string name="onboarding_skip">Skip</string>
+    <string name="parampara_disciple_of">Disciple of</string>
+    <string name="parampara_guru_of">Guru of</string>
+    <string name="parampara_root_label">Original Source of the Disciplic Succession</string>
+    <string name="parampara_tap_hint">Tap any Acharya to view lineage</string>
+    <string name="parampara_present_acharya">Founder-Acharya, ISKCON</string>
 </resources>

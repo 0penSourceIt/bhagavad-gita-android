@@ -1,14 +1,30 @@
 @file:OptIn(ExperimentalFoundationApi::class)
 package com.example.gitayatharoop.ui.screens
 
-import androidx.compose.animation.*
-import androidx.compose.animation.core.*
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
@@ -16,44 +32,39 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.gitayatharoop.core.common.*
 import com.example.gitayatharoop.R
-import com.example.gitayatharoop.ui.components.SacredDivider
-import com.example.gitayatharoop.ui.theme.AppColors
-import com.example.gitayatharoop.ui.theme.AppPalette
+import com.example.gitayatharoop.core.common.AppLanguage
 import com.example.gitayatharoop.core.common.rememberAppHaptics
+import com.example.gitayatharoop.core.common.stringResource
+import com.example.gitayatharoop.ui.theme.AppPalette
+import com.example.gitayatharoop.ui.theme.PillShape
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-
-val WelcomeTextShadow = Shadow(
-    color = AppPalette.Black.copy(alpha = 0.8f),
-    offset = Offset(2f, 4f),
-    blurRadius = 8f
-)
-
-val IntenseTextShadow = Shadow(
-    color = AppPalette.Black,
-    offset = Offset(0f, 0f),
-    blurRadius = 20f
-)
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -65,6 +76,7 @@ fun WelcomeFlow(
     val pagerState = rememberPagerState(pageCount = { 4 })
     var showThankYou by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    val haptics = rememberAppHaptics()
 
     if (!showThankYou) {
         Box(modifier = Modifier.fillMaxSize()) {
@@ -72,20 +84,25 @@ fun WelcomeFlow(
                 state = pagerState,
                 modifier = Modifier.fillMaxSize()
             ) { page ->
+                val pageOffset = (pagerState.currentPage - page) + pagerState.currentPageOffsetFraction
                 when (page) {
-                    0 -> WelcomeCoverScreen(currentLanguage, onLanguageSelect)
+                    0 -> WelcomeCoverScreen(
+                        currentLanguage = currentLanguage,
+                        pageOffset = pageOffset,
+                        onLanguageSelect = onLanguageSelect
+                    )
                     1 -> FullScreenOnboardingSlide(
                         imageRes = R.drawable.welcome_screen02_discover_timeless,
                         title = stringResource(R.string.onboarding_title_1, currentLanguage),
                         description = stringResource(R.string.onboarding_desc_1, currentLanguage),
-                        verticalArrangement = Arrangement.Bottom
+                        pageOffset = pageOffset
                     )
                     2 -> FullScreenOnboardingSlide(
                         imageRes = R.drawable.welcome_screen03_read_and_realize,
                         title = stringResource(R.string.onboarding_title_2, currentLanguage),
                         description = stringResource(R.string.onboarding_desc_2, currentLanguage),
                         contentAlignment = Alignment.Start,
-                        animateContent = true
+                        pageOffset = pageOffset
                     )
                     3 -> FullScreenOnboardingSlide(
                         imageRes = R.drawable.welcome_screen05_become_arjun,
@@ -93,25 +110,59 @@ fun WelcomeFlow(
                         description = stringResource(R.string.onboarding_desc_3, currentLanguage),
                         showButton = true,
                         buttonText = stringResource(R.string.become_arjun, currentLanguage),
-                        onButtonClick = { showThankYou = true },
-                        verticalArrangement = Arrangement.Bottom,
-                        bottomPadding = 40.dp
+                        onButtonClick = {
+                            haptics.performClick()
+                            showThankYou = true
+                        },
+                        pageOffset = pageOffset
                     )
                 }
             }
 
-            // Pager Indicator with sliding animation
+            // Sleek top-right Skip pill on slides 0..2
             AnimatedVisibility(
                 visible = pagerState.currentPage < 3,
-                enter = fadeIn(),
-                exit = fadeOut(),
+                enter = fadeIn(tween(200)),
+                exit = fadeOut(tween(150)),
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .statusBarsPadding()
+                    .padding(top = 12.dp, end = 20.dp)
+            ) {
+                Surface(
+                    onClick = {
+                        haptics.performClick()
+                        scope.launch { pagerState.animateScrollToPage(3) }
+                    },
+                    shape = PillShape,
+                    color = AppPalette.Black.copy(alpha = 0.35f),
+                    border = BorderStroke(1.dp, AppPalette.White.copy(alpha = 0.25f))
+                ) {
+                    Text(
+                        text = stringResource(R.string.onboarding_skip, currentLanguage),
+                        color = AppPalette.White,
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                    )
+                }
+            }
+
+            // Modern bottom morphing dots + Next pill bar on slides 0..2
+            AnimatedVisibility(
+                visible = pagerState.currentPage < 3,
+                enter = fadeIn(tween(200)),
+                exit = fadeOut(tween(150)),
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
-                    .padding(bottom = 24.dp)
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .padding(horizontal = 24.dp, vertical = 20.dp)
             ) {
-                PillPagerIndicator(
+                OnboardingBottomControls(
                     pagerState = pagerState,
                     onNextClick = {
+                        haptics.performClick()
                         if (pagerState.currentPage < 3) {
                             scope.launch { pagerState.animateScrollToPage(pagerState.currentPage + 1) }
                         }
@@ -126,61 +177,54 @@ fun WelcomeFlow(
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun PillPagerIndicator(
+private fun OnboardingBottomControls(
     pagerState: PagerState,
-    onNextClick: () -> Unit,
-    modifier: Modifier = Modifier
+    onNextClick: () -> Unit
 ) {
-    Surface(
-        onClick = onNextClick,
-        modifier = modifier
-            .navigationBarsPadding()
-            .height(52.dp),
-        shape = RoundedCornerShape(26.dp),
-        color = AppPalette.WhiteSacred.copy(alpha = 0.9f),
-        border = BorderStroke(1.dp, AppPalette.Black.copy(alpha = 0.1f))
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(
-            modifier = Modifier
-                .padding(horizontal = 24.dp)
-                .width(100.dp),
-            contentAlignment = Alignment.CenterStart
+        // Morphing capsule pager dots
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            // Background Dots
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                repeat(4) {
-                    Box(
-                        modifier = Modifier
-                            .size(6.dp)
-                            .clip(CircleShape)
-                            .background(AppPalette.Black.copy(alpha = 0.2f))
-                    )
-                }
+            repeat(pagerState.pageCount) { index ->
+                val isSelected = pagerState.currentPage == index
+                val width by animateDpAsState(
+                    targetValue = if (isSelected) 26.dp else 8.dp,
+                    animationSpec = tween(250, easing = FastOutSlowInEasing),
+                    label = "dotWidth"
+                )
+                Box(
+                    modifier = Modifier
+                        .height(8.dp)
+                        .width(width)
+                        .clip(PillShape)
+                        .background(
+                            if (isSelected) MaterialTheme.colorScheme.primary
+                            else AppPalette.White.copy(alpha = 0.42f)
+                        )
+                )
             }
+        }
 
-            // The Sliding Arrow with Circular Background
-            val scrollPosition = pagerState.currentPage + pagerState.currentPageOffsetFraction
-            // Align center of indicator with center of dot.
-            val centerPos = 3.dp + (94.dp * (scrollPosition / 3f))
-            val circleSize = 40.dp
-
-            Box(
-                modifier = Modifier
-                    .offset(x = centerPos - (circleSize / 2))
-                    .size(circleSize)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primary),
-                contentAlignment = Alignment.Center
-            ) {
+        // Clean circular saffron Next button
+        Surface(
+            onClick = onNextClick,
+            shape = CircleShape,
+            color = MaterialTheme.colorScheme.primary,
+            shadowElevation = 6.dp,
+            modifier = Modifier.size(54.dp)
+        ) {
+            Box(contentAlignment = Alignment.Center) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowForward,
                     contentDescription = null,
-                    tint = AppPalette.White,
-                    modifier = Modifier.size(20.dp)
+                    tint = MaterialTheme.colorScheme.onPrimary,
+                    modifier = Modifier.size(24.dp)
                 )
             }
         }
@@ -188,45 +232,75 @@ fun PillPagerIndicator(
 }
 
 @Composable
+private fun EditorialScrim(
+    topAlpha: Float = 0.35f,
+    middleAlpha: Float = 0.08f,
+    bottomAlpha: Float = 0.86f
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(
+                Brush.verticalGradient(
+                    colorStops = arrayOf(
+                        0.0f to AppPalette.Black.copy(alpha = topAlpha),
+                        0.38f to AppPalette.Black.copy(alpha = middleAlpha),
+                        0.68f to AppPalette.Black.copy(alpha = 0.45f),
+                        1.0f to AppPalette.Black.copy(alpha = bottomAlpha)
+                    )
+                )
+            )
+    )
+}
+
+@Composable
 fun WelcomeCoverScreen(
     currentLanguage: String,
+    pageOffset: Float = 0f,
     onLanguageSelect: (String) -> Unit
 ) {
-    var animationStarted by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) { animationStarted = true }
+    var appeared by remember { mutableStateOf(false) }
+    val haptics = rememberAppHaptics()
+    LaunchedEffect(Unit) { appeared = true }
 
-    val infiniteTransition = rememberInfiniteTransition(label = "infinite")
-    val scale by infiniteTransition.animateFloat(
-        initialValue = 1.0f,
-        targetValue = 1.15f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(10000, easing = LinearEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "scale"
+    val contentAlpha by animateFloatAsState(
+        targetValue = if (appeared) 1f else 0f,
+        animationSpec = tween(650, easing = FastOutSlowInEasing),
+        label = "coverAlpha"
     )
-
-    val textOffset by animateDpAsState(
-        targetValue = if (animationStarted) 24.dp else (-400).dp,
-        animationSpec = tween(durationMillis = 1500, delayMillis = 300, easing = FastOutSlowInEasing),
-        label = "textOffset"
+    val contentShift by animateDpAsState(
+        targetValue = if (appeared) 0.dp else 18.dp,
+        animationSpec = tween(650, easing = FastOutSlowInEasing),
+        label = "coverShift"
     )
 
     Box(modifier = Modifier.fillMaxSize()) {
+        // Scroll-linked parallax (zero infinite GPU loop!)
         Image(
             painter = painterResource(id = R.drawable.welcome_screen01_bhagavad_gita),
             contentDescription = null,
-            modifier = Modifier.fillMaxSize().scale(scale),
+            modifier = Modifier
+                .fillMaxSize()
+                .graphicsLayer {
+                    translationX = -pageOffset * 64f
+                    scaleX = 1.08f
+                    scaleY = 1.08f
+                },
             contentScale = ContentScale.Crop
         )
 
-        Box(modifier = Modifier.fillMaxSize().background(AppPalette.Black.copy(alpha = 0.3f)))
+        EditorialScrim(topAlpha = 0.45f, middleAlpha = 0.05f, bottomAlpha = 0.88f)
 
+        // Hero title
         Column(
             modifier = Modifier
+                .align(Alignment.TopStart)
                 .statusBarsPadding()
-                .padding(top = 60.dp)
-                .offset(x = textOffset)
+                .padding(top = 68.dp, start = 28.dp, end = 28.dp)
+                .graphicsLayer {
+                    alpha = contentAlpha
+                    translationY = contentShift.toPx()
+                }
         ) {
             Text(
                 text = if (currentLanguage == AppLanguage.ENGLISH.code) {
@@ -234,50 +308,78 @@ fun WelcomeCoverScreen(
                 } else {
                     stringResource(R.string.shlok_shrimad, currentLanguage)
                 },
-                style = MaterialTheme.typography.displayMedium.copy(fontSize = 64.sp, shadow = WelcomeTextShadow),
-                fontWeight = FontWeight.Black,
+                style = MaterialTheme.typography.displayMedium.copy(
+                    fontSize = 46.sp,
+                    lineHeight = 52.sp
+                ),
+                fontWeight = FontWeight.Bold,
                 color = AppPalette.White
             )
+            Spacer(modifier = Modifier.height(4.dp))
             Text(
                 text = stringResource(R.string.home_subtitle, currentLanguage),
-                style = MaterialTheme.typography.headlineMedium.copy(fontSize = 48.sp,shadow = WelcomeTextShadow),
+                style = MaterialTheme.typography.headlineMedium.copy(
+                    fontSize = 30.sp,
+                    lineHeight = 36.sp
+                ),
                 fontWeight = FontWeight.Medium,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(start = 4.dp)
+                color = Color(0xFFF3BA72)
             )
         }
 
-        // Language Choice at bottom
+        // Sleek segmented glass language selector seated above the bottom controls
         Surface(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
-                .navigationBarsPadding(),
-            color = AppPalette.Black.copy(alpha = 0.5f),
-            shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp)
+                .navigationBarsPadding()
+                .padding(horizontal = 24.dp)
+                .padding(bottom = 104.dp),
+            color = AppPalette.Black.copy(alpha = 0.46f),
+            shape = RoundedCornerShape(24.dp),
+            border = BorderStroke(1.dp, AppPalette.White.copy(alpha = 0.16f))
         ) {
             Column(
-                modifier = Modifier
-                    .padding(horizontal = 24.dp, vertical = 32.dp)
-                    .padding(bottom = 100.dp),
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 14.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
+                Text(
+                    text = stringResource(R.string.language, currentLanguage).uppercase(),
+                    style = MaterialTheme.typography.labelSmall,
+                    letterSpacing = 1.6.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = AppPalette.White.copy(alpha = 0.72f)
+                )
+                Spacer(modifier = Modifier.height(10.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     AppLanguage.entries.forEach { language ->
-                        val code = language.code
-                        val name = language.label
+                        val isSelected = currentLanguage == language.code
                         Surface(
-                            onClick = { onLanguageSelect(code) },
+                            onClick = {
+                                haptics.performClick()
+                                onLanguageSelect(language.code)
+                            },
                             modifier = Modifier.weight(1f),
-                            shape = RoundedCornerShape(16.dp),
-                            color = if (currentLanguage == code) MaterialTheme.colorScheme.primary else AppPalette.White.copy(alpha = 0.15f),
-                            border = if (currentLanguage == code) null else BorderStroke(1.dp, AppPalette.White.copy(alpha = 0.3f))
+                            shape = PillShape,
+                            color = if (isSelected) MaterialTheme.colorScheme.primary
+                            else AppPalette.White.copy(alpha = 0.12f),
+                            border = if (isSelected) null
+                            else BorderStroke(1.dp, AppPalette.White.copy(alpha = 0.2f))
                         ) {
-                            Box(modifier = Modifier.padding(vertical = 12.dp), contentAlignment = Alignment.Center) {
-                                Text(name, color = AppPalette.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                            Box(
+                                modifier = Modifier.padding(vertical = 11.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = language.label,
+                                    color = if (isSelected) MaterialTheme.colorScheme.onPrimary
+                                    else AppPalette.White,
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
+                                )
                             }
                         }
                     }
@@ -296,52 +398,76 @@ fun FullScreenOnboardingSlide(
     buttonText: String = "",
     onButtonClick: () -> Unit = {},
     contentAlignment: Alignment.Horizontal = Alignment.CenterHorizontally,
-    verticalArrangement: Arrangement.Vertical = Arrangement.Center,
-    animateContent: Boolean = false,
-    bottomPadding: androidx.compose.ui.unit.Dp = 120.dp
+    pageOffset: Float = 0f
 ) {
     Box(modifier = Modifier.fillMaxSize()) {
         Image(
             painter = painterResource(id = imageRes),
             contentDescription = null,
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier
+                .fillMaxSize()
+                .graphicsLayer {
+                    translationX = -pageOffset * 64f
+                    scaleX = 1.08f
+                    scaleY = 1.08f
+                },
             contentScale = ContentScale.Crop
         )
-        Box(modifier = Modifier.fillMaxSize().background(AppPalette.Black.copy(alpha = 0.35f)))
+
+        EditorialScrim(topAlpha = 0.28f, middleAlpha = 0.08f, bottomAlpha = 0.90f)
 
         Column(
             modifier = Modifier
-                .fillMaxSize()
-                .padding(32.dp)
-                .padding(bottom = if (verticalArrangement == Arrangement.Bottom) bottomPadding else 0.dp),
-            horizontalAlignment = contentAlignment,
-            verticalArrangement = verticalArrangement
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(horizontal = 28.dp)
+                .padding(bottom = if (showButton) 36.dp else 112.dp)
+                .graphicsLayer {
+                    translationX = pageOffset * 28f
+                },
+            horizontalAlignment = contentAlignment
         ) {
             Text(
                 text = title,
-                style = MaterialTheme.typography.headlineLarge.copy(shadow = WelcomeTextShadow),
+                style = MaterialTheme.typography.headlineLarge.copy(lineHeight = 38.sp),
                 color = AppPalette.White,
-                textAlign = if(contentAlignment == Alignment.Start) TextAlign.Start else TextAlign.Center,
-                fontWeight = FontWeight.Black
+                textAlign = if (contentAlignment == Alignment.Start) TextAlign.Start else TextAlign.Center,
+                fontWeight = FontWeight.Bold
             )
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(12.dp))
             Text(
                 text = description,
-                style = MaterialTheme.typography.bodyLarge.copy(shadow = WelcomeTextShadow),
-                color = AppPalette.White.copy(alpha = 0.9f),
-                textAlign = if(contentAlignment == Alignment.Start) TextAlign.Start else TextAlign.Center,
-                lineHeight = 30.sp
+                style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 26.sp),
+                color = AppPalette.White.copy(alpha = 0.86f),
+                textAlign = if (contentAlignment == Alignment.Start) TextAlign.Start else TextAlign.Center
             )
 
             if (showButton) {
-                Spacer(modifier = Modifier.height(48.dp))
+                Spacer(modifier = Modifier.height(28.dp))
                 Button(
                     onClick = onButtonClick,
-                    modifier = Modifier.fillMaxWidth().height(64.dp),
-                    shape = RoundedCornerShape(32.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(56.dp),
+                    shape = PillShape,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary
+                    ),
+                    elevation = ButtonDefaults.buttonElevation(defaultElevation = 4.dp)
                 ) {
-                    Text(buttonText, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, color = AppPalette.White)
+                    Text(
+                        text = buttonText,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp)
+                    )
                 }
             }
         }
@@ -353,33 +479,27 @@ fun ThankYouPrabhupadaScreen(
     currentLanguage: String,
     onContinue: () -> Unit
 ) {
-    var animationStarted by remember { mutableStateOf(false) }
+    var appeared by remember { mutableStateOf(false) }
+    val haptics = rememberAppHaptics()
+
     LaunchedEffect(Unit) {
-        delay(100)
-        animationStarted = true
+        delay(80)
+        appeared = true
     }
 
-    val imageScale by animateFloatAsState(
-        targetValue = if (animationStarted) 1.05f else 1.25f,
-        animationSpec = tween(durationMillis = 10000, easing = LinearOutSlowInEasing),
-        label = "imageScale"
+    val contentAlpha by animateFloatAsState(
+        targetValue = if (appeared) 1f else 0f,
+        animationSpec = tween(durationMillis = 700, easing = FastOutSlowInEasing),
+        label = "thankYouAlpha"
     )
-
-    val pillScale by animateFloatAsState(
-        targetValue = if (animationStarted) 1f else 6f,
-        animationSpec = tween(durationMillis = 1800, easing = FastOutSlowInEasing),
-        label = "pillScale"
-    )
-    
-    val pillAlpha by animateFloatAsState(
-        targetValue = if (animationStarted) 1f else 0f,
-        animationSpec = tween(durationMillis = 1200),
-        label = "pillAlpha"
+    val contentShift by animateDpAsState(
+        targetValue = if (appeared) 0.dp else 18.dp,
+        animationSpec = tween(durationMillis = 700, easing = FastOutSlowInEasing),
+        label = "thankYouShift"
     )
 
     val shloka = stringResource(R.string.vaishnava_pranam_shlok, currentLanguage)
     val shlokaMeaning = stringResource(R.string.vaishnava_pranam_meaning, currentLanguage)
-
     val buttonText = stringResource(R.string.hari_bol, currentLanguage)
     val titleText = stringResource(R.string.thank_you, currentLanguage)
     val subTitleText = stringResource(R.string.srila_prabhupada, currentLanguage)
@@ -388,88 +508,97 @@ fun ThankYouPrabhupadaScreen(
         Image(
             painter = painterResource(id = R.drawable.welcome_screen04_dhanyavaad_srila_prabhupada_ji),
             contentDescription = null,
-            modifier = Modifier.fillMaxSize().scale(imageScale),
+            modifier = Modifier.fillMaxSize(),
             contentScale = ContentScale.Crop
         )
 
-        Box(modifier = Modifier.fillMaxSize().background(AppPalette.Black.copy(alpha = 0.45f)))
+        EditorialScrim(topAlpha = 0.56f, middleAlpha = 0.16f, bottomAlpha = 0.90f)
 
-        // Content Layout
-        Box(modifier = Modifier.fillMaxSize().padding(24.dp)) {
-            // Top Content
-            Column(modifier = Modifier.align(Alignment.TopStart).padding(top = 40.dp)) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .padding(horizontal = 24.dp, vertical = 28.dp)
+                .graphicsLayer {
+                    alpha = contentAlpha
+                    translationY = contentShift.toPx()
+                },
+            verticalArrangement = Arrangement.SpaceBetween
+        ) {
+            // Top reverent heading + pranam shloka
+            Column(modifier = Modifier.padding(top = 16.dp)) {
                 Text(
                     text = titleText,
-                    style = MaterialTheme.typography.headlineLarge.copy(shadow = WelcomeTextShadow),
+                    style = MaterialTheme.typography.headlineLarge,
                     color = AppPalette.White,
-                    fontWeight = FontWeight.Black
+                    fontWeight = FontWeight.Bold
                 )
                 Text(
                     text = subTitleText,
-                    style = MaterialTheme.typography.headlineSmall.copy(shadow = WelcomeTextShadow),
-                    color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.Bold
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = Color(0xFFF3BA72),
+                    fontWeight = FontWeight.SemiBold
                 )
-                
-                Spacer(modifier = Modifier.height(32.dp))
-                
-                Text(
-                    text = shloka,
-                    style = MaterialTheme.typography.bodyLarge.copy(
-                        shadow = WelcomeTextShadow,
-                        lineHeight = 32.sp
-                    ),
-                    color = AppPalette.White,
-                    textAlign = TextAlign.Start,
-                    fontWeight = FontWeight.Medium
-                )
+
+                Spacer(modifier = Modifier.height(20.dp))
+
+                Surface(
+                    color = AppPalette.Black.copy(alpha = 0.34f),
+                    shape = RoundedCornerShape(18.dp),
+                    border = BorderStroke(1.dp, AppPalette.White.copy(alpha = 0.14f))
+                ) {
+                    Text(
+                        text = shloka,
+                        style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 28.sp),
+                        color = AppPalette.White,
+                        fontWeight = FontWeight.Medium,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)
+                    )
+                }
             }
 
-            // Bottom Area
+            // Bottom meaning + calm pill CTA
             Column(
                 modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(bottom = 60.dp),
+                    .fillMaxWidth()
+                    .padding(bottom = 12.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Surface(
-                    color = AppPalette.Black.copy(alpha = 0.3f),
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.padding(horizontal = 8.dp)
+                    color = AppPalette.Black.copy(alpha = 0.42f),
+                    shape = RoundedCornerShape(18.dp),
+                    border = BorderStroke(1.dp, AppPalette.White.copy(alpha = 0.16f)),
+                    modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
                         text = shlokaMeaning,
-                        modifier = Modifier.padding(12.dp),
-                        style = MaterialTheme.typography.headlineSmall.copy(
-                            shadow = IntenseTextShadow,
-                            fontSize = 18.sp,
-                            lineHeight = 28.sp
-                        ),
-                        color = AppPalette.White,
+                        modifier = Modifier.padding(horizontal = 18.dp, vertical = 14.dp),
+                        style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 25.sp),
+                        color = AppPalette.White.copy(alpha = 0.94f),
                         textAlign = TextAlign.Center
                     )
                 }
-                
-                Spacer(modifier = Modifier.height(40.dp))
 
-                val haptics = rememberAppHaptics()
-                Surface(
+                Spacer(modifier = Modifier.height(22.dp))
+
+                Button(
                     onClick = { haptics.performClick(); onContinue() },
                     modifier = Modifier
-                        .scale(pillScale)
-                        .graphicsLayer(alpha = pillAlpha),
-                    shape = RoundedCornerShape(50.dp),
-                    color = MaterialTheme.colorScheme.primary,
-                    shadowElevation = 12.dp
+                        .fillMaxWidth()
+                        .height(56.dp),
+                    shape = PillShape,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary
+                    ),
+                    elevation = ButtonDefaults.buttonElevation(defaultElevation = 4.dp)
                 ) {
                     Text(
                         text = buttonText.uppercase(),
-                        modifier = Modifier.padding(horizontal = 40.dp, vertical = 16.dp),
-                        style = TextStyle(shadow = WelcomeTextShadow),
-                        fontWeight = FontWeight.Black,
-                        fontSize = 22.sp,
-                        color = AppPalette.White,
-                        letterSpacing = 2.sp
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 17.sp,
+                        letterSpacing = 1.6.sp
                     )
                 }
             }
