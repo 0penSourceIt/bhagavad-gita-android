@@ -378,7 +378,7 @@ fun ImageExpandDialog(imageRes: Int, onDismiss: () -> Unit) {
         ) {
             Image(
                 painter = painterResource(id = imageRes),
-                contentDescription = "Expanded Chapter Image",
+                contentDescription = androidx.compose.ui.res.stringResource(R.string.expanded_chapter_image),
                 modifier = Modifier
                     .fillMaxWidth(0.95f)
                     .clip(RoundedCornerShape(16.dp)),
@@ -394,7 +394,7 @@ fun ImageExpandDialog(imageRes: Int, onDismiss: () -> Unit) {
             ) {
                 Icon(
                     imageVector = Icons.Default.Close,
-                    contentDescription = "Close",
+                    contentDescription = androidx.compose.ui.res.stringResource(R.string.close),
                     tint = AppPalette.White
                 )
             }

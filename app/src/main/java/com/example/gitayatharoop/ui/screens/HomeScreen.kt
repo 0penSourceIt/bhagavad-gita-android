@@ -365,7 +365,7 @@ fun GuruParamparaSection(currentLanguage: String, onNavigate: () -> Unit) {
             ) {
                 Image(
                     painter = painterResource(id = R.drawable.acharya_32_prabhupada_guru_parampara),
-                    contentDescription = "Prabhupada",
+                    contentDescription = stringResource(R.string.srila_prabhupada, currentLanguage),
                     modifier = Modifier.fillMaxSize(),
                     contentScale = ContentScale.Crop
                 )

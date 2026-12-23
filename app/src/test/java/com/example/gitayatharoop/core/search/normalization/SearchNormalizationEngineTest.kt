@@ -43,7 +43,6 @@ class SearchNormalizationEngineTest {
     fun `test roman user input variations`() {
         val kshetre = SearchNormalizationEngine.normalize("kshetre")
         val ksetre = SearchNormalizationEngine.normalize("ksetre")
-        val kshetra = SearchNormalizationEngine.normalize("kshetra")
         
         // Phonetic representation should handle sh/s equivalence
         assertEquals("ksetre", kshetre.phonetic)

@@ -66,7 +66,7 @@ fun GitaTopBar(
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "Back",
+                        contentDescription = stringResource(R.string.back, currentLanguage),
                         tint = MaterialTheme.colorScheme.onBackground,
                         modifier = Modifier.size(22.dp)
                     )
@@ -147,7 +147,7 @@ fun GitaTopBar(
                         ) {
                             Icon(
                                 imageVector = if (isGridView) Icons.AutoMirrored.Filled.List else Icons.Default.GridView,
-                                contentDescription = "Toggle View",
+                                contentDescription = stringResource(R.string.toggle_view, currentLanguage),
                                 tint = MaterialTheme.colorScheme.onBackground,
                                 modifier = Modifier.size(22.dp)
                             )
@@ -192,7 +192,7 @@ fun GitaTopBar(
                     ) {
                         Icon(
                             imageVector = Icons.Default.Search,
-                            contentDescription = "Search",
+                            contentDescription = stringResource(R.string.search, currentLanguage),
                             tint = MaterialTheme.colorScheme.onBackground,
                             modifier = Modifier.size(22.dp)
                         )

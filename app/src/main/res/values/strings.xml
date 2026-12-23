@@ -107,4 +107,9 @@
     <string name="parampara_section_gaudiya">Mahaprabhu &amp; Gaudiya Vaishnava Acharyas</string>
     <string name="vaishnava_pranam_shlok">vāñchā-kalpatarubhyaś ca kṛpā-sindhubhya eva ca ।\npatitānāṁ pāvanebhyo vaiṣṇavebhyo namo namaḥ ॥</string>
     <string name="vaishnava_pranam_meaning">I offer my respectful obeisances unto all the Vaiṣṇava devotees of the Lord. They are just like desire trees who can fulfill the desires of everyone, and they are full of compassion for the fallen conditioned souls.</string>
+    <string name="clear">Clear</string>
+    <string name="close">Close</string>
+    <string name="toggle_view">Toggle View</string>
+    <string name="toggle_header">Toggle Header</string>
+    <string name="expanded_chapter_image">Expanded chapter image</string>
 </resources>

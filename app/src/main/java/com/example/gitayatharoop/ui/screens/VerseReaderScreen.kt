@@ -82,8 +82,6 @@ fun VerseReaderScreen(
     var showAppearanceSheet by remember { mutableStateOf(false) }
     var showVerseSelectionSheet by remember { mutableStateOf(false) }
     var isFullScreen by remember { mutableStateOf(false) }
-    
-    val coroutineScope = rememberCoroutineScope()
 
     val sheetState = rememberModalBottomSheetState()
     val verseSheetState = rememberModalBottomSheetState()
@@ -127,9 +125,9 @@ fun VerseReaderScreen(
             }
         }
         onDispose {
-            val window = (context as? Activity)?.window
-            if (window != null) {
-                val insetsController = WindowCompat.getInsetsController(window, window.decorView)
+            val disposeWindow = (context as? Activity)?.window
+            if (disposeWindow != null) {
+                val insetsController = WindowCompat.getInsetsController(disposeWindow, disposeWindow.decorView)
                 insetsController.show(WindowInsetsCompat.Type.statusBars())
             }
             (context as? Activity)?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
@@ -148,9 +146,6 @@ fun VerseReaderScreen(
         onBookmarkClick = { viewModel.toggleBookmark(verse.chapterId, verse.verseNumber) },
         onSearchClick = onNavigateToSearch
     ) { padding ->
-        val context = LocalContext.current
-        val configuration = androidx.compose.ui.platform.LocalConfiguration.current
-        val isLandscape = configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
         Box(
             modifier = Modifier
                 .fillMaxSize()

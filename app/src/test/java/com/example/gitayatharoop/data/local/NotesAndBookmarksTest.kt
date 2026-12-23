@@ -1,13 +1,19 @@
 package com.example.gitayatharoop.data.local
 
 import android.content.Context
+import android.os.Looper
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.example.gitayatharoop.core.common.LanguageManager
 import com.example.gitayatharoop.data.local.dao.GitaDao
 import com.example.gitayatharoop.data.repository.GitaRepositoryImpl
 import com.example.gitayatharoop.ui.viewmodel.GitaViewModel
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.*
@@ -15,7 +21,9 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows
 import org.robolectric.annotation.Config
+import java.util.concurrent.atomic.AtomicReference
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
@@ -87,39 +95,61 @@ class NotesAndBookmarksTest {
         assertEquals(3, allBookmarks.size)
     }
 
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private fun <T> awaitState(flow: Flow<T>, predicate: (T) -> Boolean): T {
+        val result = AtomicReference<T?>()
+        val collectorJob = CoroutineScope(Dispatchers.Unconfined).launch {
+            flow.collect { value ->
+                if (predicate(value)) result.set(value)
+            }
+        }
+        try {
+            val deadline = System.currentTimeMillis() + 5_000L
+            while (result.get() == null && System.currentTimeMillis() < deadline) {
+                Shadows.shadowOf(Looper.getMainLooper()).idle()
+                Thread.sleep(10)
+            }
+            return result.get() ?: error("Timed out waiting for matching StateFlow emission")
+        } finally {
+            collectorJob.cancel()
+        }
+    }
+
     @Test
-    fun `test multi-chapter bookmark filtering in ViewModel`() = runBlocking {
-        repository.toggleBookmark(1, 1)
-        repository.toggleBookmark(2, 47)
-        repository.toggleBookmark(3, 10)
+    fun `test multi-chapter bookmark filtering in ViewModel`() {
+        runBlocking {
+            repository.toggleBookmark(1, 1)
+            repository.toggleBookmark(2, 47)
+            repository.toggleBookmark(3, 10)
+        }
 
         val viewModel = GitaViewModel(repository, LanguageManager(context))
 
         // Default: no chapter selected -> returns all 3 bookmarks
-        assertEquals(3, viewModel.filteredBookmarks.first { it.size == 3 }.size)
+        assertEquals(3, awaitState(viewModel.filteredBookmarks) { it.size == 3 }.size)
 
         // Select Chapter 1
         viewModel.toggleBookmarkChapterFilter(1)
-        var filtered = viewModel.filteredBookmarks.first { it.size == 1 }
+        var filtered = awaitState(viewModel.filteredBookmarks) { it.size == 1 }
         assertEquals(1, filtered.size)
         assertEquals(1, filtered[0].chapterId)
 
         // Multi-select: Add Chapter 3 (Chapters 1 & 3 selected)
         viewModel.toggleBookmarkChapterFilter(3)
-        filtered = viewModel.filteredBookmarks.first { it.size == 2 }
+        filtered = awaitState(viewModel.filteredBookmarks) { it.size == 2 }
         assertEquals(2, filtered.size)
         assertTrue(filtered.any { it.chapterId == 1 })
         assertTrue(filtered.any { it.chapterId == 3 })
 
         // Deselect Chapter 1 (only Chapter 3 selected)
         viewModel.toggleBookmarkChapterFilter(1)
-        filtered = viewModel.filteredBookmarks.first { it.size == 1 }
+        filtered = awaitState(viewModel.filteredBookmarks) { it.size == 1 }
         assertEquals(1, filtered.size)
         assertEquals(3, filtered[0].chapterId)
 
         // Reset to All Chapters by passing 0
         viewModel.toggleBookmarkChapterFilter(0)
-        assertEquals(3, viewModel.filteredBookmarks.first { it.size == 3 }.size)
+        assertEquals(3, awaitState(viewModel.filteredBookmarks) { it.size == 3 }.size)
     }
 
     @Test
@@ -166,31 +196,33 @@ class NotesAndBookmarksTest {
     }
 
     @Test
-    fun `test multi-chapter note filtering in ViewModel`() = runBlocking {
-        repository.saveNote(1, 1, "Note 1")
-        repository.saveNote(2, 47, "Note 2")
-        repository.saveNote(3, 10, "Note 3")
+    fun `test multi-chapter note filtering in ViewModel`() {
+        runBlocking {
+            repository.saveNote(1, 1, "Note 1")
+            repository.saveNote(2, 47, "Note 2")
+            repository.saveNote(3, 10, "Note 3")
+        }
 
         val viewModel = GitaViewModel(repository, LanguageManager(context))
 
         // Default: no chapter selected -> returns all 3 notes
-        assertEquals(3, viewModel.filteredNotes.first { it.size == 3 }.size)
+        assertEquals(3, awaitState(viewModel.filteredNotes) { it.size == 3 }.size)
 
         // Select Chapter 2
         viewModel.toggleNoteChapterFilter(2)
-        var filtered = viewModel.filteredNotes.first { it.size == 1 }
+        var filtered = awaitState(viewModel.filteredNotes) { it.size == 1 }
         assertEquals(1, filtered.size)
         assertEquals(2, filtered[0].chapterId)
 
         // Multi-select: Add Chapter 3 (Chapters 2 & 3 selected)
         viewModel.toggleNoteChapterFilter(3)
-        filtered = viewModel.filteredNotes.first { it.size == 2 }
+        filtered = awaitState(viewModel.filteredNotes) { it.size == 2 }
         assertEquals(2, filtered.size)
         assertTrue(filtered.any { it.chapterId == 2 })
         assertTrue(filtered.any { it.chapterId == 3 })
 
         // Reset to All Chapters by passing 0
         viewModel.toggleNoteChapterFilter(0)
-        assertEquals(3, viewModel.filteredNotes.first { it.size == 3 }.size)
+        assertEquals(3, awaitState(viewModel.filteredNotes) { it.size == 3 }.size)
     }
 }

@@ -300,8 +300,6 @@ fun FullScreenOnboardingSlide(
     animateContent: Boolean = false,
     bottomPadding: androidx.compose.ui.unit.Dp = 120.dp
 ) {
-    val titleLines = if (animateContent) title.split("\n").filter { it.isNotBlank() }.map { it.trim() } else listOf(title)
-
     Box(modifier = Modifier.fillMaxSize()) {
         Image(
             painter = painterResource(id = imageRes),

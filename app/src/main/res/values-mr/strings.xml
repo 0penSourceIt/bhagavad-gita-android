@@ -106,4 +106,9 @@
     <string name="parampara_section_gaudiya">महाप्रभू आणि गौडीय वैष्णव आचार्य</string>
     <string name="vaishnava_pranam_shlok">वाञ्छा-कल्पतरुभ्यश्च कृपा-सिन्धुभ्य एव च ।\nपतितानां पावनेभ्यो वैष्णवेभ्यो नमो नमः ॥</string>
     <string name="vaishnava_pranam_meaning">अर्थात्: सर्व शुभ इच्छा पूर्ण करणाऱ्या कल्पवृक्षासारख्या, करुणा व कृपेचे अथांग सागर असलेल्या आणि पतित जीवांना पावन करणाऱ्या वैष्णव भक्तांना मी वारंवार नमस्कार करतो.</string>
+    <string name="clear">साफ करा</string>
+    <string name="close">बंद करा</string>
+    <string name="toggle_view">दृश्य बदला</string>
+    <string name="toggle_header">शीर्षक उघडा/बंद करा</string>
+    <string name="expanded_chapter_image">मोठे अध्याय चित्र</string>
 </resources>

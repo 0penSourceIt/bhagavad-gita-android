@@ -77,7 +77,7 @@ fun SearchScreen(
                         trailingIcon = {
                             if (query.isNotEmpty()) {
                                 IconButton(onClick = { haptics.performClick(); onQueryChange("") }) {
-                                    Icon(Icons.Default.Close, contentDescription = "Clear", tint = MaterialTheme.colorScheme.onBackground)
+                                    Icon(Icons.Default.Close, contentDescription = stringResource(R.string.clear, currentLanguage), tint = MaterialTheme.colorScheme.onBackground)
                                 }
                             }
                         }
@@ -85,7 +85,7 @@ fun SearchScreen(
                 },
                 navigationIcon = {
                     IconButton(onClick = { haptics.performClick(); onBack() }) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = MaterialTheme.colorScheme.onBackground)
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back, currentLanguage), tint = MaterialTheme.colorScheme.onBackground)
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(

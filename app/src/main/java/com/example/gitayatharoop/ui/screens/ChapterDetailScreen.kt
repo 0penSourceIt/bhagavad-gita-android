@@ -116,7 +116,7 @@ fun ChapterDetailScreen(
                     ) {
                         Icon(
                             imageVector = if (isHeaderExpanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
-                            contentDescription = "Toggle Header",
+                            contentDescription = stringResource(R.string.toggle_header, currentLanguage),
                             tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.padding(4.dp)
                         )
