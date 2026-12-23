@@ -25,8 +25,6 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.NavigateBefore
-import androidx.compose.material.icons.automirrored.filled.NavigateNext
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.EditNote
@@ -69,8 +67,6 @@ fun ReaderBottomBar(
     displayVerse: String,
     totalVerses: Int,
     hasNote: Boolean = false,
-    onPrevClick: () -> Unit,
-    onNextClick: () -> Unit,
     onNoteClick: () -> Unit = {},
     onSettingsClick: () -> Unit,
     onVerseSelectionClick: () -> Unit,
@@ -94,31 +90,28 @@ fun ReaderBottomBar(
             Row(
                 modifier = Modifier
                     .navigationBarsPadding()
-                    .padding(horizontal = 10.dp, vertical = 2.dp)
+                    .padding(horizontal = 16.dp, vertical = 4.dp)
                     .fillMaxWidth()
                     .height(54.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                CircularNavButton(icon = Icons.AutoMirrored.Filled.NavigateBefore, onClick = onPrevClick)
                 CircularNavButton(icon = Icons.Default.Settings, onClick = onSettingsClick)
                 NoteCircularNavButton(
                     hasNote = hasNote,
                     contentDescription = stringResource(R.string.note_button_desc, lang),
                     onClick = onNoteClick
                 )
-                CircularNavButton(icon = Icons.Default.ScreenRotation, onClick = onRotateClick)
-                CircularNavButton(icon = Icons.Default.Fullscreen, onClick = onFullScreenClick)
 
                 Surface(
                     onClick = { haptics.performClick(); onVerseSelectionClick() },
                     color = colors.readerButtonSurface,
                     shape = PillShape,
                     border = BorderStroke(1.dp, borderColor),
-                    modifier = Modifier.height(38.dp).widthIn(min = 76.dp)
+                    modifier = Modifier.height(42.dp).widthIn(min = 96.dp)
                 ) {
                     Box(
-                        modifier = Modifier.padding(horizontal = 10.dp),
+                        modifier = Modifier.padding(horizontal = 14.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
@@ -131,7 +124,8 @@ fun ReaderBottomBar(
                     }
                 }
 
-                CircularNavButton(icon = Icons.AutoMirrored.Filled.NavigateNext, onClick = onNextClick)
+                CircularNavButton(icon = Icons.Default.ScreenRotation, onClick = onRotateClick)
+                CircularNavButton(icon = Icons.Default.Fullscreen, onClick = onFullScreenClick)
             }
         }
     }
@@ -155,14 +149,14 @@ private fun NoteCircularNavButton(
             shape = CircleShape,
             color = bg,
             border = BorderStroke(1.dp, border),
-            modifier = Modifier.size(38.dp)
+            modifier = Modifier.size(42.dp)
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Icon(
                     imageVector = if (hasNote) Icons.Default.EditNote else Icons.Outlined.EditNote,
                     contentDescription = contentDescription,
                     tint = tint,
-                    modifier = Modifier.size(21.dp)
+                    modifier = Modifier.size(22.dp)
                 )
             }
         }
@@ -187,14 +181,14 @@ fun CircularNavButton(icon: ImageVector, onClick: () -> Unit) {
         shape = CircleShape,
         color = colors.readerButtonSurface,
         border = BorderStroke(1.dp, colors.readerBorder),
-        modifier = Modifier.size(38.dp)
+        modifier = Modifier.size(42.dp)
     ) {
         Box(contentAlignment = Alignment.Center) {
             Icon(
                 icon,
                 null,
                 tint = colors.speakerText,
-                modifier = Modifier.size(20.dp)
+                modifier = Modifier.size(21.dp)
             )
         }
     }

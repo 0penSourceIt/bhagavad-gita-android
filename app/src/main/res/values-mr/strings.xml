@@ -94,6 +94,8 @@
     <string name="tutorial_step3_desc">दिवसा आणि रात्री वाचण्यासाठी लाइट किंवा डार्क मोड बदला.</string>
     <string name="tutorial_pinch_title">पिंच करून झूम करा</string>
     <string name="tutorial_pinch_desc">श्लोक आणि अर्थाचा फॉन्ट आकार वाढवण्यासाठी किंवा कमी करण्यासाठी दोन बोटांनी पिंच करा.</string>
+    <string name="tutorial_swipe_title">स्वाइप करून श्लोक बदला</string>
+    <string name="tutorial_swipe_desc">पुढील श्लोकासाठी डावीकडे आणि मागील श्लोकासाठी उजवीकडे स्वाइप करा — अगदी पुस्तकाचे पान उलटल्याप्रमाणे.</string>
     <string name="translation_not_available">अनुवाद उपलब्ध नाही.</string>
     <string name="bookmarked">बुकमार्क केलेले</string>
     <string name="shlokas_label">श्लोक</string>

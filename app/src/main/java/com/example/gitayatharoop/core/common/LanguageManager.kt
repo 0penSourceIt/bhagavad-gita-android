@@ -244,4 +244,12 @@ class LanguageManager @Inject constructor(
     fun setReaderTutorialCompleted(completed: Boolean = true) {
         prefs.edit().putBoolean("reader_tutorial_completed", completed).apply()
     }
+
+    fun isReaderSwipeTutorialCompleted(): Boolean {
+        return prefs.getBoolean("reader_swipe_tutorial_completed", false)
+    }
+
+    fun setReaderSwipeTutorialCompleted(completed: Boolean = true) {
+        prefs.edit().putBoolean("reader_swipe_tutorial_completed", completed).apply()
+    }
 }

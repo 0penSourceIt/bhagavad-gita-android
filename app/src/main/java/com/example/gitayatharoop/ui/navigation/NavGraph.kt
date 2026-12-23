@@ -94,7 +94,7 @@ fun resolveRestorableRoute(destinationRoute: String?, arguments: Bundle?): Strin
         }
         Screen.VerseReader.route -> {
             val chapterId = arguments?.getInt("chapterId") ?: return null
-            val verseId = arguments?.getInt("verseId") ?: return null
+            val verseId = arguments.getInt("verseId")
             if (chapterId in 1..18 && verseId >= 1) Screen.VerseReader.createRoute(chapterId, verseId) else null
         }
         Screen.Bookmarks.route -> Screen.Bookmarks.route
@@ -306,26 +306,6 @@ fun NavGraph() {
                 viewModel = viewModel,
                 verse = displayVerse,
                 onBack = { navController.popBackStackSafely() },
-                onNextVerse = {
-                    val nextVerseNum = displayVerse.rangeEnd?.let { it + 1 } ?: (displayVerse.verseNumber + 1)
-                    if (nextVerseNum <= displayVerse.totalVersesInChapter) {
-                        navController.navigate(Screen.VerseReader.createRoute(chapterId, nextVerseNum)) {
-                            popUpTo(Screen.VerseReader.route) { inclusive = true }
-                        }
-                    }
-                },
-                onPrevVerse = {
-                    if (displayVerse.verseNumber > 1) {
-                        navController.navigate(Screen.VerseReader.createRoute(chapterId, displayVerse.verseNumber - 1)) {
-                            popUpTo(Screen.VerseReader.route) { inclusive = true }
-                        }
-                    }
-                },
-                onVerseSelect = { newVerseId ->
-                    navController.navigate(Screen.VerseReader.createRoute(chapterId, newVerseId)) {
-                        popUpTo(Screen.VerseReader.route) { inclusive = true }
-                    }
-                },
                 onNavigateToSearch = { navController.navigate(Screen.Search.route) }
             )
         }

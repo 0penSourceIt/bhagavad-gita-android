@@ -95,6 +95,8 @@
     <string name="tutorial_step3_desc">Tap to toggle between Light Mode and Dark Mode for comfortable reading.</string>
     <string name="tutorial_pinch_title">Pinch to Zoom</string>
     <string name="tutorial_pinch_desc">Pinch with two fingers anywhere on text to increase or decrease font size.</string>
+    <string name="tutorial_swipe_title">Swipe to Turn Verses</string>
+    <string name="tutorial_swipe_desc">Swipe left for the next verse or right for the previous verse — just like turning book pages.</string>
     <string name="translation_not_available">Translation not available.</string>
     <string name="bookmarked">Bookmarked</string>
     <string name="shlokas_label">Shlokas</string>

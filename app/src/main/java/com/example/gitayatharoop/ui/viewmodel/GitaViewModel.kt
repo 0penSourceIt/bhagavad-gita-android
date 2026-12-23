@@ -338,6 +338,12 @@ class GitaViewModel @Inject constructor(
         isReaderTutorialCompleted.value = true
     }
 
+    val isReaderSwipeTutorialCompleted = MutableStateFlow(languageManager.isReaderSwipeTutorialCompleted())
+    fun completeReaderSwipeTutorial() {
+        languageManager.setReaderSwipeTutorialCompleted(true)
+        isReaderSwipeTutorialCompleted.value = true
+    }
+
     fun getLastReadChapter() = languageManager.getLastReadChapter()
     fun getLastReadVerse() = languageManager.getLastReadVerse()
 
