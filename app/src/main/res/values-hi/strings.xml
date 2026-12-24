@@ -259,6 +259,17 @@
     <string name="backup_full_data">संपूर्ण डेटा बैकअप (JSON)</string>
     <string name="restore_full_data">बैकअप पुनर्स्थापित करें</string>
     <string name="check_for_updates">अपडेट जाँचें</string>
+    <string name="add_custom_font">फ़ॉन्ट जोड़ें</string>
+    <string name="tutorial_selection_title">अध्ययन के लिए टेक्स्ट चुनें</string>
+    <string name="tutorial_selection_desc">किसी भी शब्द को दबाकर रखें और वाक्य चुनें। फिर नोट, टिप्पणी, हाइलाइट, कॉपी या शेयर चुनें।</string>
+    <string name="tutorial_study_hub_title">आपका श्लोक अध्ययन हब</string>
+    <string name="tutorial_study_hub_desc">यहाँ नोट्स (बोल्ड, इटैलिक, अंडरलाइन, वॉइस), टिप्पणियाँ और हाइलाइट्स (RGB रंग व हटाएँ) एक ही जगह हैं।</string>
+    <string name="update_checking">अपडेट जाँचा जा रहा है…</string>
+    <string name="update_downloading">ऐप के अंदर अपडेट डाउनलोड हो रहा है…</string>
+    <string name="update_available_msg">नया संस्करण %1$s उपलब्ध है!</string>
+    <string name="update_install_now">डाउनलोड व इंस्टॉल करें</string>
+    <string name="update_up_to_date">आप नवीनतम संस्करण का उपयोग कर रहे हैं।</string>
+    <string name="update_not_configured">इन-ऐप ऑटो-अपडेट तैयार है। GitHub APK रिलीज़ के लिए AppUpdateHelper.GITHUB_REPO सेट करें; Play Store / F-Droid अपने स्टोर से अपडेट करते हैं।</string>
     <string name="search_recent">हाल की खोजें</string>
     <string name="search_popular_topics">प्रमुख विषय</string>
     <string name="search_hint_reference">सुझाव: सीधे जाने के लिए 2.47 या 18.66 लिखें</string>

@@ -86,6 +86,8 @@ class GitaViewModel @Inject constructor(
     val englishFont = languageManager.englishFont
     val customDevFontInfo = languageManager.customDevFontInfo
     val customEnFontInfo = languageManager.customEnFontInfo
+    val customDevFonts = languageManager.customDevFonts
+    val customEnFonts = languageManager.customEnFonts
     val boldShlok = languageManager.boldShlok
     val showSynonyms = languageManager.showSynonyms
     val baseFontSize = languageManager.baseFontSize
@@ -133,6 +135,14 @@ class GitaViewModel @Inject constructor(
 
     fun importCustomFont(uri: Uri, slot: CustomFontSlot): Result<CustomFontInfo> {
         return languageManager.importCustomFont(uri, slot)
+    }
+
+    fun selectCustomFont(info: CustomFontInfo, slot: CustomFontSlot) {
+        languageManager.selectCustomFont(info, slot)
+    }
+
+    fun removeCustomFont(info: CustomFontInfo, slot: CustomFontSlot) {
+        languageManager.removeCustomFont(info, slot)
     }
 
     fun clearCustomFont(slot: CustomFontSlot) {
@@ -661,6 +671,18 @@ class GitaViewModel @Inject constructor(
     fun completeReaderSwipeTutorial() {
         languageManager.setReaderSwipeTutorialCompleted(true)
         isReaderSwipeTutorialCompleted.value = true
+    }
+
+    val isSelectionTutorialCompleted = MutableStateFlow(languageManager.isSelectionTutorialCompleted())
+    fun completeSelectionTutorial() {
+        languageManager.setSelectionTutorialCompleted(true)
+        isSelectionTutorialCompleted.value = true
+    }
+
+    val isStudyHubTutorialCompleted = MutableStateFlow(languageManager.isStudyHubTutorialCompleted())
+    fun completeStudyHubTutorial() {
+        languageManager.setStudyHubTutorialCompleted(true)
+        isStudyHubTutorialCompleted.value = true
     }
 
     fun getLastReadChapter() = languageManager.getLastReadChapter()

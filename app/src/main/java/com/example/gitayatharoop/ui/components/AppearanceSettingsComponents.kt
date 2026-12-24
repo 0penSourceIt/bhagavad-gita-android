@@ -158,6 +158,8 @@ fun FontSettingsSection(
     val enFont by viewModel.englishFont.collectAsState()
     val customDevInfo by viewModel.customDevFontInfo.collectAsState()
     val customEnInfo by viewModel.customEnFontInfo.collectAsState()
+    val customDevFonts by viewModel.customDevFonts.collectAsState()
+    val customEnFonts by viewModel.customEnFonts.collectAsState()
     val boldShlok by viewModel.boldShlok.collectAsState()
     val showSynonyms by viewModel.showSynonyms.collectAsState()
     val dynamicColor by viewModel.dynamicColor.collectAsState()
@@ -259,15 +261,15 @@ fun FontSettingsSection(
                         isSelected = devFont == DevanagariFontOption.NOTO_SERIF
                     )
                 )
-                customDevInfo?.let { info ->
+                customDevFonts.forEach { info ->
                     val customFamily = CustomFontManager.loadFontFamily(info.path) ?: NotoSansDevanagariFontFamily
                     add(
                         FontChipData(
-                            id = DevanagariFontOption.CUSTOM.code,
-                            label = stringResource(R.string.font_custom, currentLanguage),
-                            tag = info.displayName.substringBeforeLast('.').take(10),
+                            id = "custom:${info.path}",
+                            label = info.displayName.substringBeforeLast('.').take(16),
+                            tag = stringResource(R.string.font_custom, currentLanguage),
                             family = customFamily,
-                            isSelected = devFont == DevanagariFontOption.CUSTOM
+                            isSelected = devFont == DevanagariFontOption.CUSTOM && customDevInfo?.path == info.path
                         )
                     )
                 }
@@ -280,10 +282,17 @@ fun FontSettingsSection(
             customFontName = customDevInfo?.displayName,
             feedback = devFeedback,
             currentLanguage = currentLanguage,
-            onOptionClick = { id -> viewModel.setDevanagariFont(DevanagariFontOption.fromCode(id)) },
+            onOptionClick = { id ->
+                if (id.startsWith("custom:")) {
+                    val path = id.removePrefix("custom:")
+                    customDevFonts.find { it.path == path }?.let { viewModel.selectCustomFont(it, CustomFontSlot.DEVANAGARI) }
+                } else {
+                    viewModel.setDevanagariFont(DevanagariFontOption.fromCode(id))
+                }
+            },
             onLoadCustomClick = { devPicker.launch(arrayOf("*/*")) },
             onRemoveCustomClick = {
-                viewModel.clearCustomFont(CustomFontSlot.DEVANAGARI)
+                customDevInfo?.let { viewModel.removeCustomFont(it, CustomFontSlot.DEVANAGARI) }
                 devFeedback = true to removedText
             }
         )
@@ -321,15 +330,15 @@ fun FontSettingsSection(
                         isSelected = enFont == EnglishFontOption.NOTO_SERIF
                     )
                 )
-                customEnInfo?.let { info ->
+                customEnFonts.forEach { info ->
                     val customFamily = CustomFontManager.loadFontFamily(info.path) ?: InterFontFamily
                     add(
                         FontChipData(
-                            id = EnglishFontOption.CUSTOM.code,
-                            label = stringResource(R.string.font_custom, currentLanguage),
-                            tag = info.displayName.substringBeforeLast('.').take(10),
+                            id = "custom:${info.path}",
+                            label = info.displayName.substringBeforeLast('.').take(16),
+                            tag = stringResource(R.string.font_custom, currentLanguage),
                             family = customFamily,
-                            isSelected = enFont == EnglishFontOption.CUSTOM
+                            isSelected = enFont == EnglishFontOption.CUSTOM && customEnInfo?.path == info.path
                         )
                     )
                 }
@@ -343,10 +352,17 @@ fun FontSettingsSection(
             customFontName = customEnInfo?.displayName,
             feedback = enFeedback,
             currentLanguage = currentLanguage,
-            onOptionClick = { id -> viewModel.setEnglishFont(EnglishFontOption.fromCode(id)) },
+            onOptionClick = { id ->
+                if (id.startsWith("custom:")) {
+                    val path = id.removePrefix("custom:")
+                    customEnFonts.find { it.path == path }?.let { viewModel.selectCustomFont(it, CustomFontSlot.ENGLISH) }
+                } else {
+                    viewModel.setEnglishFont(EnglishFontOption.fromCode(id))
+                }
+            },
             onLoadCustomClick = { enPicker.launch(arrayOf("*/*")) },
             onRemoveCustomClick = {
-                viewModel.clearCustomFont(CustomFontSlot.ENGLISH)
+                customEnInfo?.let { viewModel.removeCustomFont(it, CustomFontSlot.ENGLISH) }
                 enFeedback = true to removedText
             }
         )
@@ -490,10 +506,7 @@ private fun FontPickerCard(
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = stringResource(
-                                if (customFontName != null) R.string.replace_custom_font else R.string.load_custom_font,
-                                currentLanguage
-                            ),
+                            text = stringResource(R.string.add_custom_font, currentLanguage),
                             fontSize = 11.5.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = colors.speakerText,

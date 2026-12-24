@@ -76,6 +76,7 @@ import com.example.gitayatharoop.ui.components.GitaAppScaffold
 import com.example.gitayatharoop.ui.components.ReaderPinchTutorialOverlay
 import com.example.gitayatharoop.ui.components.ReaderSwipeTutorialOverlay
 import com.example.gitayatharoop.ui.components.SacredDivider
+import com.example.gitayatharoop.ui.components.SelectionTutorialOverlay
 import com.example.gitayatharoop.ui.components.ShlokText
 import com.example.gitayatharoop.ui.navigation.Screen
 import com.example.gitayatharoop.ui.theme.AppColors
@@ -122,6 +123,7 @@ fun VerseReaderScreen(
     val isDarkTheme by viewModel.isDarkTheme.collectAsState()
     val isReaderSwipeTutorialCompleted by viewModel.isReaderSwipeTutorialCompleted.collectAsState()
     val isReaderTutorialCompleted by viewModel.isReaderTutorialCompleted.collectAsState()
+    val isSelectionTutorialCompleted by viewModel.isSelectionTutorialCompleted.collectAsState()
     val colors = AppColors.current
     val context = LocalContext.current
     val configuration = LocalConfiguration.current
@@ -668,6 +670,11 @@ fun VerseReaderScreen(
             ReaderPinchTutorialOverlay(
                 currentLanguage = currentLanguage,
                 onDismiss = { viewModel.completeReaderTutorial() }
+            )
+        } else if (!isSelectionTutorialCompleted) {
+            SelectionTutorialOverlay(
+                currentLanguage = currentLanguage,
+                onDismiss = { viewModel.completeSelectionTutorial() }
             )
         }
         } // end blur content wrapper

@@ -41,6 +41,12 @@ class LanguageManager @Inject constructor(
     private val _customEnFontInfo = MutableStateFlow(getCustomFontInfo(CustomFontSlot.ENGLISH))
     val customEnFontInfo: StateFlow<CustomFontInfo?> = _customEnFontInfo.asStateFlow()
 
+    private val _customDevFonts = MutableStateFlow(getCustomFonts(CustomFontSlot.DEVANAGARI))
+    val customDevFonts: StateFlow<List<CustomFontInfo>> = _customDevFonts.asStateFlow()
+
+    private val _customEnFonts = MutableStateFlow(getCustomFonts(CustomFontSlot.ENGLISH))
+    val customEnFonts: StateFlow<List<CustomFontInfo>> = _customEnFonts.asStateFlow()
+
     private val _boldShlok = MutableStateFlow(isBoldShlokEnabled())
     val boldShlok: StateFlow<Boolean> = _boldShlok.asStateFlow()
 
@@ -123,23 +129,91 @@ class LanguageManager @Inject constructor(
         return CustomFontInfo(path = path, displayName = name)
     }
 
+    fun getCustomFonts(slot: CustomFontSlot): List<CustomFontInfo> {
+        val raw = prefs.getString("custom_font_list_${slot.key}", null)
+        val list = if (!raw.isNullOrBlank()) {
+            raw.split("\n").mapNotNull { line ->
+                val parts = line.split("\t", limit = 2)
+                if (parts.size == 2 && CustomFontManager.loadFontFamily(parts[0]) != null) {
+                    CustomFontInfo(path = parts[0], displayName = parts[1])
+                } else null
+            }
+        } else emptyList()
+        if (list.isNotEmpty()) return list
+        // Backward compatibility: migrate legacy single custom font into the list!
+        val legacy = getCustomFontInfo(slot) ?: return emptyList()
+        saveCustomFontList(slot, listOf(legacy))
+        return listOf(legacy)
+    }
+
+    private fun saveCustomFontList(slot: CustomFontSlot, fonts: List<CustomFontInfo>) {
+        val encoded = fonts.joinToString("\n") { "${it.path}\t${it.displayName}" }
+        prefs.edit().putString("custom_font_list_${slot.key}", encoded).apply()
+    }
+
+    fun selectCustomFont(info: CustomFontInfo, slot: CustomFontSlot) {
+        prefs.edit()
+            .putString("custom_font_path_${slot.key}", info.path)
+            .putString("custom_font_name_${slot.key}", info.displayName)
+            .apply()
+        when (slot) {
+            CustomFontSlot.DEVANAGARI -> {
+                _customDevFontInfo.value = info
+                setDevanagariFont(DevanagariFontOption.CUSTOM)
+            }
+            CustomFontSlot.ENGLISH -> {
+                _customEnFontInfo.value = info
+                setEnglishFont(EnglishFontOption.CUSTOM)
+            }
+        }
+    }
+
+    fun removeCustomFont(info: CustomFontInfo, slot: CustomFontSlot) {
+        CustomFontManager.removeFontFile(info.path)
+        val updated = getCustomFonts(slot).filterNot { it.path == info.path }
+        saveCustomFontList(slot, updated)
+        val active = getCustomFontInfo(slot)
+        if (active?.path == info.path) {
+            val fallback = updated.lastOrNull()
+            if (fallback != null) {
+                selectCustomFont(fallback, slot)
+            } else {
+                prefs.edit()
+                    .remove("custom_font_path_${slot.key}")
+                    .remove("custom_font_name_${slot.key}")
+                    .apply()
+                when (slot) {
+                    CustomFontSlot.DEVANAGARI -> {
+                        _customDevFontInfo.value = null
+                        if (_devanagariFont.value == DevanagariFontOption.CUSTOM) {
+                            setDevanagariFont(DevanagariFontOption.NOTO_SANS)
+                        }
+                    }
+                    CustomFontSlot.ENGLISH -> {
+                        _customEnFontInfo.value = null
+                        if (_englishFont.value == EnglishFontOption.CUSTOM) {
+                            setEnglishFont(EnglishFontOption.INTER)
+                        }
+                    }
+                }
+            }
+        }
+        when (slot) {
+            CustomFontSlot.DEVANAGARI -> _customDevFonts.value = updated
+            CustomFontSlot.ENGLISH -> _customEnFonts.value = updated
+        }
+    }
+
     fun importCustomFont(uri: Uri, slot: CustomFontSlot): Result<CustomFontInfo> {
         val result = CustomFontManager.importFont(context, uri, slot)
         result.onSuccess { info ->
-            prefs.edit()
-                .putString("custom_font_path_${slot.key}", info.path)
-                .putString("custom_font_name_${slot.key}", info.displayName)
-                .apply()
+            val updated = getCustomFonts(slot) + info
+            saveCustomFontList(slot, updated)
             when (slot) {
-                CustomFontSlot.DEVANAGARI -> {
-                    _customDevFontInfo.value = info
-                    setDevanagariFont(DevanagariFontOption.CUSTOM)
-                }
-                CustomFontSlot.ENGLISH -> {
-                    _customEnFontInfo.value = info
-                    setEnglishFont(EnglishFontOption.CUSTOM)
-                }
+                CustomFontSlot.DEVANAGARI -> _customDevFonts.value = updated
+                CustomFontSlot.ENGLISH -> _customEnFonts.value = updated
             }
+            selectCustomFont(info, slot)
         }
         return result
     }
@@ -149,16 +223,19 @@ class LanguageManager @Inject constructor(
         prefs.edit()
             .remove("custom_font_path_${slot.key}")
             .remove("custom_font_name_${slot.key}")
+            .remove("custom_font_list_${slot.key}")
             .apply()
         when (slot) {
             CustomFontSlot.DEVANAGARI -> {
                 _customDevFontInfo.value = null
+                _customDevFonts.value = emptyList()
                 if (_devanagariFont.value == DevanagariFontOption.CUSTOM) {
                     setDevanagariFont(DevanagariFontOption.NOTO_SANS)
                 }
             }
             CustomFontSlot.ENGLISH -> {
                 _customEnFontInfo.value = null
+                _customEnFonts.value = emptyList()
                 if (_englishFont.value == EnglishFontOption.CUSTOM) {
                     setEnglishFont(EnglishFontOption.INTER)
                 }
@@ -251,6 +328,22 @@ class LanguageManager @Inject constructor(
 
     fun setReaderSwipeTutorialCompleted(completed: Boolean = true) {
         prefs.edit().putBoolean("reader_swipe_tutorial_completed", completed).apply()
+    }
+
+    fun isSelectionTutorialCompleted(): Boolean {
+        return prefs.getBoolean("selection_tutorial_completed", false)
+    }
+
+    fun setSelectionTutorialCompleted(completed: Boolean = true) {
+        prefs.edit().putBoolean("selection_tutorial_completed", completed).apply()
+    }
+
+    fun isStudyHubTutorialCompleted(): Boolean {
+        return prefs.getBoolean("study_hub_tutorial_completed", false)
+    }
+
+    fun setStudyHubTutorialCompleted(completed: Boolean = true) {
+        prefs.edit().putBoolean("study_hub_tutorial_completed", completed).apply()
     }
 
     fun getRecentSearches(): List<String> {

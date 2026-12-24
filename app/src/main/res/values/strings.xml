@@ -260,6 +260,17 @@
     <string name="backup_full_data">Backup All Data (JSON)</string>
     <string name="restore_full_data">Restore Backup</string>
     <string name="check_for_updates">Check for Updates</string>
+    <string name="add_custom_font">Add Font</string>
+    <string name="tutorial_selection_title">Select Text to Study</string>
+    <string name="tutorial_selection_desc">Long-press any word and drag to select a sentence. Then choose Note, Comment, Highlight, Copy, or Share.</string>
+    <string name="tutorial_study_hub_title">Your Verse Study Hub</string>
+    <string name="tutorial_study_hub_desc">Switch between Notes (bold, italic, underline, voice), Comments, and Highlights (RGB color wheel &amp; delete).</string>
+    <string name="update_checking">Checking for updates…</string>
+    <string name="update_downloading">Downloading update inside app…</string>
+    <string name="update_available_msg">New version %1$s is available!</string>
+    <string name="update_install_now">Download &amp; Install</string>
+    <string name="update_up_to_date">You are on the latest version.</string>
+    <string name="update_not_configured">In-app auto-update is ready. Set AppUpdateHelper.GITHUB_REPO to enable GitHub APK releases; Play Store / F-Droid builds auto-update via their store client.</string>
     <string name="search_recent">Recent Searches</string>
     <string name="search_popular_topics">Explore Topics</string>
     <string name="search_hint_reference">Tip: Type 2.47 or 18.66 to jump directly</string>

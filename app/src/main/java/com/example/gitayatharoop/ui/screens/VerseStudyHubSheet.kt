@@ -87,6 +87,7 @@ import com.example.gitayatharoop.data.local.entities.HighlightEntity
 import com.example.gitayatharoop.data.local.entities.NoteEntity
 import com.example.gitayatharoop.ui.components.DeleteConfirmationDialog
 import com.example.gitayatharoop.ui.components.RichNoteEditor
+import com.example.gitayatharoop.ui.components.StudyHubHintBanner
 import com.example.gitayatharoop.ui.theme.LocalFontConfig
 import com.example.gitayatharoop.ui.theme.PillShape
 import com.example.gitayatharoop.ui.viewmodel.GitaViewModel
@@ -125,6 +126,7 @@ fun VerseStudyHubSheetContent(
     }
     val verseNotes by notesFlow.collectAsState(initial = emptyList())
     val verseComments = remember(highlights) { highlights.filter { it.comment.isNotBlank() } }
+    val isStudyHubTutorialCompleted by viewModel.isStudyHubTutorialCompleted.collectAsState()
 
     var selectedTab by remember(chapterId, verseNumber, initialTab) { mutableIntStateOf(initialTab.coerceIn(0, 2)) }
     var isFullScreen by remember { mutableStateOf(false) }
@@ -215,6 +217,14 @@ fun VerseStudyHubSheetContent(
         }
 
         Spacer(modifier = Modifier.height(10.dp))
+
+        if (!isStudyHubTutorialCompleted) {
+            StudyHubHintBanner(
+                currentLanguage = currentLanguage,
+                onDismiss = { viewModel.completeStudyHubTutorial() }
+            )
+            Spacer(modifier = Modifier.height(10.dp))
+        }
 
         // 3 Segmented SSOT tabs: Notes | Comments | Highlights
         Row(

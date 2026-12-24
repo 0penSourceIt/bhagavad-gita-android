@@ -86,8 +86,12 @@ object CustomFontManager {
             }
 
             val dir = File(context.filesDir, FONTS_DIR).apply { mkdirs() }
-            val tempFile = File(dir, "${slot.key}_tmp.$ext")
-            val targetFile = File(dir, "${slot.key}_custom.$ext")
+            val safeName = displayName.substringBeforeLast('.')
+                .replace(Regex("[^A-Za-z0-9._-]"), "_")
+                .take(28)
+                .ifBlank { "font" }
+            val tempFile = File(dir, "${slot.key}_tmp_${System.currentTimeMillis()}.$ext")
+            val targetFile = File(dir, "${slot.key}_${System.currentTimeMillis()}_${safeName}.$ext")
 
             context.contentResolver.openInputStream(uri)?.use { input ->
                 tempFile.outputStream().use { output ->
@@ -120,14 +124,12 @@ object CustomFontManager {
                 error("Could not load font from the selected file.")
             }
 
-            // Remove any prior custom font for this slot
-            dir.listFiles { f -> f.name.startsWith("${slot.key}_custom.") }?.forEach { it.delete() }
+            // Keep all previously added custom fonts permanently until user explicitly removes one!
             if (!tempFile.renameTo(targetFile)) {
                 tempFile.copyTo(targetFile, overwrite = true)
                 tempFile.delete()
             }
 
-            typefaceCache.clear()
             CustomFontInfo(path = targetFile.absolutePath, displayName = displayName)
         }
     }
@@ -145,11 +147,21 @@ object CustomFontManager {
         }
     }
 
+    fun removeFontFile(path: String) {
+        try {
+            File(path).takeIf { it.exists() }?.delete()
+            typefaceCache.remove(path)
+        } catch (_: Exception) {
+        }
+    }
+
     fun clearCustomFont(context: Context, slot: CustomFontSlot) {
         val dir = File(context.filesDir, FONTS_DIR)
-        dir.listFiles { f -> f.name.startsWith("${slot.key}_custom.") || f.name.startsWith("${slot.key}_tmp.") }
-            ?.forEach { it.delete() }
-        typefaceCache.clear()
+        dir.listFiles { f -> f.name.startsWith("${slot.key}_") }
+            ?.forEach {
+                typefaceCache.remove(it.absolutePath)
+                it.delete()
+            }
     }
 
     private fun resolveDisplayName(context: Context, uri: Uri): String? {

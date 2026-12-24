@@ -5,6 +5,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.platform.LocalContext
 import com.example.gitayatharoop.core.common.AppUpdateHelper
+import com.example.gitayatharoop.core.common.UpdateCheckResult
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -57,6 +58,10 @@ fun ProfileScreen(
     val backupRestoredMsg = stringResource(R.string.backup_restored, currentLanguage)
     val backupInvalidMsg = stringResource(R.string.backup_invalid, currentLanguage)
     val versionLabel = remember(context) { AppUpdateHelper.getVersionLabel(context) }
+    var showUpdateDialog by remember { mutableStateOf(false) }
+    var updateResult by remember { mutableStateOf<UpdateCheckResult?>(null) }
+    var isCheckingUpdate by remember { mutableStateOf(false) }
+    var downloadProgress by remember { mutableStateOf<Float?>(null) }
 
     val fullBackupExportLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/json")
@@ -230,9 +235,13 @@ fun ProfileScreen(
                             icon = Icons.Default.SystemUpdate,
                             label = "${stringResource(R.string.check_for_updates, currentLanguage)} ($versionLabel)",
                             onClick = {
-                                val opened = AppUpdateHelper.openUpdateChannel(context)
-                                if (!opened) {
-                                    Toast.makeText(context, versionLabel, Toast.LENGTH_SHORT).show()
+                                showUpdateDialog = true
+                                isCheckingUpdate = true
+                                updateResult = null
+                                downloadProgress = null
+                                scope.launch {
+                                    updateResult = AppUpdateHelper.checkForUpdate(context)
+                                    isCheckingUpdate = false
                                 }
                             }
                         )
@@ -242,6 +251,92 @@ fun ProfileScreen(
             
             item { Spacer(modifier = Modifier.height(120.dp)) }
         }
+    }
+
+    if (showUpdateDialog) {
+        AlertDialog(
+            onDismissRequest = { if (downloadProgress == null) showUpdateDialog = false },
+            title = {
+                Text(
+                    "${stringResource(R.string.check_for_updates, currentLanguage)} ($versionLabel)",
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    when {
+                        downloadProgress != null -> {
+                            Text(stringResource(R.string.update_downloading, currentLanguage))
+                            LinearProgressIndicator(
+                                progress = { downloadProgress ?: 0f },
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+                        isCheckingUpdate -> {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                CircularProgressIndicator(modifier = Modifier.size(22.dp), strokeWidth = 2.dp)
+                                Text(stringResource(R.string.update_checking, currentLanguage))
+                            }
+                        }
+                        updateResult is UpdateCheckResult.UpdateAvailable -> {
+                            val rel = (updateResult as UpdateCheckResult.UpdateAvailable).release
+                            Text(
+                                text = stringResource(R.string.update_available_msg, currentLanguage, rel.versionName),
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            if (rel.releaseNotes.isNotBlank()) {
+                                Text(rel.releaseNotes, style = MaterialTheme.typography.bodySmall)
+                            }
+                        }
+                        updateResult is UpdateCheckResult.UpToDate -> {
+                            Text(stringResource(R.string.update_up_to_date, currentLanguage))
+                        }
+                        updateResult is UpdateCheckResult.NotConfigured -> {
+                            Text(
+                                text = stringResource(R.string.update_not_configured, currentLanguage),
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                        }
+                        updateResult is UpdateCheckResult.Error -> {
+                            val msg = (updateResult as UpdateCheckResult.Error).message
+                            Text(msg, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                val avail = updateResult as? UpdateCheckResult.UpdateAvailable
+                val apkUrl = avail?.release?.apkDownloadUrl
+                if (apkUrl != null && downloadProgress == null) {
+                    Button(
+                        onClick = {
+                            downloadProgress = 0f
+                            scope.launch {
+                                val res = AppUpdateHelper.downloadAndInstallApk(
+                                    context = context,
+                                    downloadUrl = apkUrl,
+                                    onProgress = { downloadProgress = it }
+                                )
+                                downloadProgress = null
+                                res.onFailure { err ->
+                                    updateResult = UpdateCheckResult.Error(err.message ?: "Install failed")
+                                }
+                                if (res.isSuccess) showUpdateDialog = false
+                            }
+                        }
+                    ) {
+                        Text(stringResource(R.string.update_install_now, currentLanguage))
+                    }
+                } else {
+                    TextButton(onClick = { showUpdateDialog = false }, enabled = downloadProgress == null) {
+                        Text(stringResource(R.string.done, currentLanguage))
+                    }
+                }
+            }
+        )
     }
 }
 
