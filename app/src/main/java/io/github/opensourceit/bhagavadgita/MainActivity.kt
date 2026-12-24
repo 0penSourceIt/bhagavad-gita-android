@@ -43,6 +43,7 @@ class MainActivity : ComponentActivity() {
 
     @Inject lateinit var jsonDataLoader: JsonDataLoader
     private var activeSystemBarColor: Color = AppPalette.WhiteSacred
+    private var hasTriggeredResumeInstall = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val splashScreen = installSplashScreen()
@@ -146,8 +147,12 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         applySystemBarsForColor(window, activeSystemBarColor)
-        if (AppUpdateHelper.isApkAlreadyDownloaded(this) && AppUpdateHelper.canInstallUnknownApps(this)) {
-            AppUpdateHelper.triggerApkInstall(this)
+        if (!hasTriggeredResumeInstall && AppUpdateHelper.isApkAlreadyDownloaded(this) && AppUpdateHelper.canInstallUnknownApps(this)) {
+            hasTriggeredResumeInstall = true
+            val res = AppUpdateHelper.triggerApkInstall(this)
+            if (res.isFailure) {
+                AppUpdateHelper.clearDownloadedApk(this)
+            }
         }
     }
 

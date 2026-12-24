@@ -113,6 +113,15 @@ object AppUpdateHelper {
         return file.exists() && file.length() > 100_000L
     }
 
+    fun clearDownloadedApk(context: Context) {
+        try {
+            val file = getDownloadedApkFile(context)
+            if (file.exists()) {
+                file.delete()
+            }
+        } catch (_: Exception) {}
+    }
+
     fun triggerApkInstall(context: Context): Result<Unit> {
         return runCatching {
             val apkFile = getDownloadedApkFile(context)
