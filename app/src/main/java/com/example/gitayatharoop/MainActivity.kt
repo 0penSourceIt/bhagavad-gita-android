@@ -1,7 +1,5 @@
 package com.example.gitayatharoop
 
-import android.graphics.drawable.ColorDrawable
-import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -20,6 +18,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -29,8 +28,10 @@ import com.example.gitayatharoop.core.common.stringResource
 import com.example.gitayatharoop.data.local.DataLoadState
 import com.example.gitayatharoop.data.local.JsonDataLoader
 import com.example.gitayatharoop.ui.navigation.NavGraph
+import com.example.gitayatharoop.ui.theme.AppPalette
 import com.example.gitayatharoop.ui.theme.FontConfig
 import com.example.gitayatharoop.ui.theme.GITAYatharoopTheme
+import com.example.gitayatharoop.ui.theme.applySystemBarsForColor
 import com.example.gitayatharoop.ui.theme.resolveDevanagariFontFamily
 import com.example.gitayatharoop.ui.theme.resolveEnglishFontFamily
 import com.example.gitayatharoop.ui.theme.shouldUseDarkSystemBarIcons
@@ -43,35 +44,33 @@ import javax.inject.Inject
 class MainActivity : ComponentActivity() {
 
     @Inject lateinit var jsonDataLoader: JsonDataLoader
+    private var activeSystemBarColor: Color = AppPalette.WhiteSacred
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val splashScreen = installSplashScreen()
-        splashScreen.setOnExitAnimationListener { splashScreenViewProvider ->
-            splashScreenViewProvider.remove()
-        }
         val settingsPrefs = getSharedPreferences("settings", MODE_PRIVATE)
         val initialTheme = AppThemeMode.fromCode(
             settingsPrefs.getString("theme_mode", null),
             settingsPrefs.getBoolean("is_dark_theme", false)
         )
-        val initialBg = themeBackgroundColor(initialTheme)
-        val initialBarColor = initialBg.toArgb()
-        val initialDarkIcons = shouldUseDarkSystemBarIcons(initialBg)
+        activeSystemBarColor = themeBackgroundColor(initialTheme)
+        val initialBarColor = activeSystemBarColor.toArgb()
+        val initialDarkIcons = shouldUseDarkSystemBarIcons(activeSystemBarColor)
         val initialBarStyle = if (initialDarkIcons) {
             SystemBarStyle.light(initialBarColor, initialBarColor)
         } else {
             SystemBarStyle.dark(initialBarColor)
+        }
+        splashScreen.setOnExitAnimationListener { splashScreenViewProvider ->
+            splashScreenViewProvider.remove()
+            applySystemBarsForColor(window, activeSystemBarColor)
         }
         super.onCreate(savedInstanceState)
         enableEdgeToEdge(
             statusBarStyle = initialBarStyle,
             navigationBarStyle = initialBarStyle
         )
-        window.setBackgroundDrawable(ColorDrawable(initialBarColor))
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            window.isStatusBarContrastEnforced = false
-            window.isNavigationBarContrastEnforced = false
-        }
+        applySystemBarsForColor(window, activeSystemBarColor)
         
         setContent {
             val viewModel: GitaViewModel = hiltViewModel()
@@ -101,7 +100,8 @@ class MainActivity : ComponentActivity() {
             GITAYatharoopTheme(
                 themeMode = themeMode,
                 dynamicColor = dynamicColor,
-                fontConfig = fontConfig
+                fontConfig = fontConfig,
+                onSystemBarBackgroundChanged = { activeSystemBarColor = it }
             ) {
                 LaunchedEffect(loadRetryTrigger) {
                     jsonDataLoader.loadInitialData()
@@ -127,6 +127,18 @@ class MainActivity : ComponentActivity() {
                     }
                 }
             }
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        applySystemBarsForColor(window, activeSystemBarColor)
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) {
+            applySystemBarsForColor(window, activeSystemBarColor)
         }
     }
 }

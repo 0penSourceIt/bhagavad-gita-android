@@ -5,6 +5,8 @@ import android.content.Context
 import android.content.ContextWrapper
 import android.graphics.drawable.ColorDrawable
 import android.os.Build
+import android.view.Window
+import android.view.WindowManager
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
@@ -12,6 +14,7 @@ import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
@@ -91,6 +94,7 @@ fun GITAYatharoopTheme(
     darkTheme: Boolean = themeMode.isDark,
     dynamicColor: Boolean = false,
     fontConfig: FontConfig = FontConfig(),
+    onSystemBarBackgroundChanged: ((Color) -> Unit)? = null,
     content: @Composable () -> Unit
 ) {
     val effectiveMode = if (themeMode == AppThemeMode.LIGHT && darkTheme) AppThemeMode.DARK else themeMode
@@ -128,22 +132,15 @@ fun GITAYatharoopTheme(
 
     val view = LocalView.current
     if (!view.isInEditMode) {
-        val barColor = colorScheme.background.toArgb()
-        val useDarkIcons = shouldUseDarkSystemBarIcons(colorScheme.background)
+        val backgroundColor = colorScheme.background
         SideEffect {
+            onSystemBarBackgroundChanged?.invoke(backgroundColor)
             val window = view.context.findActivity()?.window ?: return@SideEffect
-            @Suppress("DEPRECATION")
-            window.statusBarColor = barColor
-            @Suppress("DEPRECATION")
-            window.navigationBarColor = barColor
-            window.setBackgroundDrawable(ColorDrawable(barColor))
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                window.isStatusBarContrastEnforced = false
-                window.isNavigationBarContrastEnforced = false
-            }
-            val controller = WindowCompat.getInsetsController(window, window.decorView)
-            controller.isAppearanceLightStatusBars = useDarkIcons
-            controller.isAppearanceLightNavigationBars = useDarkIcons
+            applySystemBarsForColor(window, backgroundColor)
+        }
+        LaunchedEffect(backgroundColor) {
+            val window = view.context.findActivity()?.window ?: return@LaunchedEffect
+            applySystemBarsForColor(window, backgroundColor)
         }
     }
 
@@ -158,6 +155,34 @@ fun GITAYatharoopTheme(
             content = content
         )
     }
+}
+
+/**
+ * Single source of truth for applying system bar background colors and icon contrast.
+ * Called from both [GITAYatharoopTheme] and Activity lifecycle hooks so OEM skins
+ * (MIUI/HyperOS/ColorOS) and splash exit never leave stale status bar colors.
+ */
+internal fun applySystemBarsForColor(window: Window, backgroundColor: Color) {
+    val barColor = backgroundColor.toArgb()
+    val useDarkIcons = shouldUseDarkSystemBarIcons(backgroundColor)
+    window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS)
+    @Suppress("DEPRECATION")
+    window.clearFlags(
+        WindowManager.LayoutParams.FLAG_TRANSLUCENT_STATUS or
+            WindowManager.LayoutParams.FLAG_TRANSLUCENT_NAVIGATION
+    )
+    @Suppress("DEPRECATION")
+    window.statusBarColor = barColor
+    @Suppress("DEPRECATION")
+    window.navigationBarColor = barColor
+    window.setBackgroundDrawable(ColorDrawable(barColor))
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+        window.isStatusBarContrastEnforced = false
+        window.isNavigationBarContrastEnforced = false
+    }
+    val controller = WindowCompat.getInsetsController(window, window.decorView)
+    controller.isAppearanceLightStatusBars = useDarkIcons
+    controller.isAppearanceLightNavigationBars = useDarkIcons
 }
 
 /**
