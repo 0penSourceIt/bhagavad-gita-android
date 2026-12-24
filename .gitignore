@@ -56,4 +56,5 @@ Thumbs.db
 
 # User scratch / internal backup files
 /zfollow_files/
+/scripts/
 /scratch/
