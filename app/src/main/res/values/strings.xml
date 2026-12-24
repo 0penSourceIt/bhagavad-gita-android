@@ -254,6 +254,12 @@
     <string name="apply_color">Apply</string>
     <string name="done_selecting">Cancel</string>
     <string name="select_all">Select All</string>
+    <string name="upodghat_title">Introduction</string>
+    <string name="upodghat_subtitle">Preface, Setting the Scene &amp; Introduction</string>
+    <string name="backup_and_update_title">Data &amp; Updates</string>
+    <string name="backup_full_data">Backup All Data (JSON)</string>
+    <string name="restore_full_data">Restore Backup</string>
+    <string name="check_for_updates">Check for Updates</string>
     <string name="search_recent">Recent Searches</string>
     <string name="search_popular_topics">Explore Topics</string>
     <string name="search_hint_reference">Tip: Type 2.47 or 18.66 to jump directly</string>

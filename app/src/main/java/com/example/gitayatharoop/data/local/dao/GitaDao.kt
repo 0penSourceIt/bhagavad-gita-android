@@ -287,6 +287,9 @@ interface GitaDao {
     suspend fun updateHighlightLinkedNote(id: Int, linkedNoteId: Int?)
 
     // Stats
+    @Query("SELECT * FROM reading_history")
+    suspend fun getAllReadingHistorySync(): List<ReadingHistoryEntity>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun markVerseAsRead(history: ReadingHistoryEntity)
 

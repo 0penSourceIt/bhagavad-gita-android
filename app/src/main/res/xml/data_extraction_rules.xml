@@ -3,6 +3,7 @@
     <cloud-backup>
         <include domain="database" path="gita.db" />
         <include domain="sharedpref" path="settings.xml" />
+        <include domain="sharedpref" path="note_drafts.xml" />
         <exclude domain="database" path="gita.db-journal" />
         <exclude domain="database" path="gita.db-shm" />
         <exclude domain="database" path="gita.db-wal" />
@@ -10,6 +11,7 @@
     <device-transfer>
         <include domain="database" path="gita.db" />
         <include domain="sharedpref" path="settings.xml" />
+        <include domain="sharedpref" path="note_drafts.xml" />
         <exclude domain="database" path="gita.db-journal" />
         <exclude domain="database" path="gita.db-shm" />
         <exclude domain="database" path="gita.db-wal" />

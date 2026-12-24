@@ -87,6 +87,7 @@ sealed class Screen(val route: String) {
     }
     object Bookmarks : Screen("bookmarks")
     object Notes : Screen("notes")
+    object Upodghat : Screen("upodghat")
     object GuruParampara : Screen("guru_parampara")
 }
 
@@ -115,6 +116,7 @@ fun resolveRestorableRoute(destinationRoute: String?, arguments: Bundle?): Strin
         }
         Screen.Bookmarks.route -> Screen.Bookmarks.route
         Screen.Notes.route -> Screen.Notes.route
+        Screen.Upodghat.route -> Screen.Upodghat.route
         Screen.GuruParampara.route -> Screen.GuruParampara.route
         else -> null
     }
@@ -394,6 +396,15 @@ fun NavGraph() {
                 onBack = { navController.popBackStackSafely() }
             )
         }
+        composable(Screen.Upodghat.route) {
+            UpodghatScreen(
+                viewModel = viewModel,
+                onOpenBgVerse = { chId, vNum ->
+                    navController.navigate(Screen.VerseReader.createRoute(chId, vNum))
+                },
+                onBack = { navController.popBackStackSafely() }
+            )
+        }
         composable(Screen.GuruParampara.route) {
             GuruParamparaScreen(viewModel = viewModel, onBack = { navController.popBackStackSafely() })
         }
@@ -525,6 +536,9 @@ private fun ChaptersDestination(
         viewModel = viewModel,
         onChapterClick = { chapter ->
             navController.navigate(Screen.ChapterDetail.createRoute(chapter.id))
+        },
+        onUpodghatClick = {
+            navController.navigate(Screen.Upodghat.route)
         },
         onNavigateToHome = onNavigateToHome,
         onNavigateToProfile = onNavigateToProfile,

@@ -1,5 +1,11 @@
 package com.example.gitayatharoop.ui.screens
 
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.ui.platform.LocalContext
+import com.example.gitayatharoop.core.common.AppUpdateHelper
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -44,6 +50,47 @@ fun ProfileScreen(
 ) {
     val currentLanguage by viewModel.currentLanguage.collectAsState()
     val themeMode by viewModel.themeMode.collectAsState()
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+
+    val backupSavedMsg = stringResource(R.string.backup_saved, currentLanguage)
+    val backupRestoredMsg = stringResource(R.string.backup_restored, currentLanguage)
+    val backupInvalidMsg = stringResource(R.string.backup_invalid, currentLanguage)
+    val versionLabel = remember(context) { AppUpdateHelper.getVersionLabel(context) }
+
+    val fullBackupExportLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/json")
+    ) { uri ->
+        if (uri != null) {
+            scope.launch {
+                try {
+                    val json = viewModel.exportJournalBackupJson()
+                    context.contentResolver.openOutputStream(uri)?.use { out ->
+                        out.write(json.toByteArray(Charsets.UTF_8))
+                    }
+                    Toast.makeText(context, backupSavedMsg, Toast.LENGTH_SHORT).show()
+                } catch (_: Exception) {
+                    Toast.makeText(context, backupInvalidMsg, Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+    }
+
+    val fullBackupImportLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            scope.launch {
+                try {
+                    val json = context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
+                    val ok = json != null && viewModel.importJournalBackupJson(json)
+                    Toast.makeText(context, if (ok) backupRestoredMsg else backupInvalidMsg, Toast.LENGTH_SHORT).show()
+                } catch (_: Exception) {
+                    Toast.makeText(context, backupInvalidMsg, Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+    }
 
     GitaAppScaffold(
         viewModel = viewModel,
@@ -149,6 +196,48 @@ fun ProfileScreen(
                     viewModel = viewModel,
                     currentLanguage = currentLanguage
                 )
+            }
+
+            // Full Data Retention: Backup / Restore for uninstall, reinstall & new phone migration
+            item {
+                Text(
+                    stringResource(R.string.backup_and_update_title, currentLanguage),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.65f),
+                    modifier = Modifier.padding(start = 8.dp, bottom = 12.dp)
+                )
+
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = AppCardDefaults.controlSurfaceColor(),
+                    border = AppCardDefaults.border(),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column {
+                        ProfileMenuItem(
+                            icon = Icons.Default.CloudUpload,
+                            label = stringResource(R.string.backup_full_data, currentLanguage),
+                            onClick = { fullBackupExportLauncher.launch("gita_yatharoop_backup.json") }
+                        )
+                        HorizontalDivider(modifier = Modifier.padding(horizontal = 20.dp), color = AppCardDefaults.borderColor())
+                        ProfileMenuItem(
+                            icon = Icons.Default.CloudDownload,
+                            label = stringResource(R.string.restore_full_data, currentLanguage),
+                            onClick = { fullBackupImportLauncher.launch(arrayOf("application/json", "*/*")) }
+                        )
+                        HorizontalDivider(modifier = Modifier.padding(horizontal = 20.dp), color = AppCardDefaults.borderColor())
+                        ProfileMenuItem(
+                            icon = Icons.Default.SystemUpdate,
+                            label = "${stringResource(R.string.check_for_updates, currentLanguage)} ($versionLabel)",
+                            onClick = {
+                                val opened = AppUpdateHelper.openUpdateChannel(context)
+                                if (!opened) {
+                                    Toast.makeText(context, versionLabel, Toast.LENGTH_SHORT).show()
+                                }
+                            }
+                        )
+                    }
+                }
             }
             
             item { Spacer(modifier = Modifier.height(120.dp)) }

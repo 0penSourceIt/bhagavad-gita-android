@@ -4,6 +4,7 @@ import com.example.gitayatharoop.data.local.entities.BookmarkCollectionEntity
 import com.example.gitayatharoop.data.local.entities.BookmarkEntity
 import com.example.gitayatharoop.data.local.entities.HighlightEntity
 import com.example.gitayatharoop.data.local.entities.NoteEntity
+import com.example.gitayatharoop.data.local.entities.ReadingHistoryEntity
 import com.google.gson.Gson
 import com.google.gson.GsonBuilder
 
@@ -31,13 +32,33 @@ enum class MasteryStatus(val code: Int) {
     }
 }
 
+/**
+ * Snapshot of user preferences included in full backups (v2) for seamless new-phone migration.
+ */
+data class UserPreferencesBackup(
+    val language: String? = null,
+    val themeMode: String? = null,
+    val baseFontSize: Float? = null,
+    val showSynonyms: Boolean? = null,
+    val boldShlok: Boolean? = null,
+    val lastReadChapter: Int? = null,
+    val lastReadVerse: Int? = null,
+    val lastScreen: String? = null
+)
+
+/**
+ * Full User Data Backup payload (backward-compatible with v1 backups!).
+ * Preserves Notes, Highlights, Comments, Bookmarks, Collections, Reading Progress, and Preferences.
+ */
 data class JournalBackupPayload(
-    val version: Int = 1,
+    val version: Int = 2,
     val exportedAt: Long = System.currentTimeMillis(),
     val notes: List<NoteEntity> = emptyList(),
     val highlights: List<HighlightEntity> = emptyList(),
     val bookmarks: List<BookmarkEntity> = emptyList(),
-    val collections: List<BookmarkCollectionEntity> = emptyList()
+    val collections: List<BookmarkCollectionEntity> = emptyList(),
+    val readingHistory: List<ReadingHistoryEntity> = emptyList(),
+    val preferences: UserPreferencesBackup? = null
 )
 
 object JournalBackupHelper {

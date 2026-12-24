@@ -478,10 +478,12 @@ class GitaRepositoryImpl @Inject constructor(
 
     override suspend fun exportJournalBackup(): com.example.gitayatharoop.core.common.JournalBackupPayload {
         return com.example.gitayatharoop.core.common.JournalBackupPayload(
+            version = 2,
             notes = gitaDao.getAllNotesSync(),
             highlights = gitaDao.getAllHighlightsSync(),
             bookmarks = gitaDao.getAllBookmarksSync(),
-            collections = gitaDao.getAllBookmarkCollectionsSync()
+            collections = gitaDao.getAllBookmarkCollectionsSync(),
+            readingHistory = gitaDao.getAllReadingHistorySync()
         )
     }
 
@@ -490,6 +492,7 @@ class GitaRepositoryImpl @Inject constructor(
         payload.bookmarks.forEach { gitaDao.insertBookmark(it) }
         payload.notes.forEach { gitaDao.insertNote(it) }
         payload.highlights.forEach { gitaDao.insertHighlight(it) }
+        payload.readingHistory.orEmpty().forEach { gitaDao.markVerseAsRead(it) }
     }
 
     override suspend fun saveNewNoteAndReturnId(

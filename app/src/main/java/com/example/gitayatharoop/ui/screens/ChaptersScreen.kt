@@ -3,6 +3,7 @@ package com.example.gitayatharoop.ui.screens
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
@@ -21,6 +22,7 @@ import com.example.gitayatharoop.R
 fun ChaptersScreen(
     viewModel: GitaViewModel,
     onChapterClick: (Chapter) -> Unit,
+    onUpodghatClick: () -> Unit = {},
     onNavigateToHome: () -> Unit,
     onNavigateToProfile: () -> Unit,
     onNavigateToSearch: () -> Unit,
@@ -74,6 +76,13 @@ fun ChaptersScreen(
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                         verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
+                        // Standalone Upodghāt button card placed right above Chapter 1 (full-width span)
+                        item(key = "upodghat_card", span = { GridItemSpan(gridColumns) }) {
+                            UpodghatButtonCard(
+                                currentLanguage = currentLanguage,
+                                onClick = onUpodghatClick
+                            )
+                        }
                         items(
                             items = chapters,
                             key = { it.id },
@@ -98,6 +107,13 @@ fun ChaptersScreen(
                         ),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
+                        // Standalone Upodghāt button card placed right above Chapter 1
+                        item(key = "upodghat_card") {
+                            UpodghatButtonCard(
+                                currentLanguage = currentLanguage,
+                                onClick = onUpodghatClick
+                            )
+                        }
                         items(
                             items = chapters,
                             key = { it.id },

@@ -13,6 +13,7 @@ import com.example.gitayatharoop.core.common.JournalBackupHelper
 import com.example.gitayatharoop.core.common.LanguageManager
 import com.example.gitayatharoop.core.common.NoteSortOrder
 import com.example.gitayatharoop.core.common.NoteTag
+import com.example.gitayatharoop.core.common.UserPreferencesBackup
 import com.example.gitayatharoop.data.local.entities.BookmarkCollectionEntity
 import com.example.gitayatharoop.data.local.entities.BookmarkEntity
 import com.example.gitayatharoop.data.local.entities.HighlightEntity
@@ -453,13 +454,41 @@ class GitaViewModel @Inject constructor(
     }
 
     suspend fun exportJournalBackupJson(): String {
-        val payload = repository.exportJournalBackup()
+        val prefsSnapshot = UserPreferencesBackup(
+            language = languageManager.getSelectedLanguage(),
+            themeMode = languageManager.getThemeMode().name,
+            baseFontSize = languageManager.getFontSize(),
+            showSynonyms = languageManager.isShowSynonymsEnabled(),
+            boldShlok = languageManager.isBoldShlokEnabled(),
+            lastReadChapter = languageManager.getLastReadChapter(),
+            lastReadVerse = languageManager.getLastReadVerse(),
+            lastScreen = languageManager.getLastScreen()
+        )
+        val payload = repository.exportJournalBackup().copy(
+            version = 2,
+            preferences = prefsSnapshot
+        )
         return JournalBackupHelper.encode(payload)
     }
 
     suspend fun importJournalBackupJson(json: String): Boolean {
         val payload = JournalBackupHelper.decode(json) ?: return false
         repository.importJournalBackup(payload)
+        payload.preferences?.let { prefs ->
+            prefs.language?.let { setLanguage(it) }
+            prefs.themeMode?.let { modeName ->
+                AppThemeMode.entries.find { it.name == modeName }?.let { setThemeMode(it) }
+            }
+            prefs.baseFontSize?.let { setFontSize(it) }
+            prefs.showSynonyms?.let { setShowSynonyms(it) }
+            prefs.boldShlok?.let { setBoldShlok(it) }
+            val ch = prefs.lastReadChapter
+            val v = prefs.lastReadVerse
+            if (ch != null && v != null && ch in 1..18 && v >= 1) {
+                languageManager.saveLastRead(ch, v)
+            }
+            prefs.lastScreen?.let { languageManager.saveLastScreen(it) }
+        }
         return true
     }
 

@@ -253,6 +253,12 @@
     <string name="apply_color">लागू करें</string>
     <string name="done_selecting">रद्द करें</string>
     <string name="select_all">सभी चुनें</string>
+    <string name="upodghat_title">भूमिका / आमुख</string>
+    <string name="upodghat_subtitle">भूमिका, आमुख और पृष्ठभूमि पढ़ें</string>
+    <string name="backup_and_update_title">डेटा और अपडेट</string>
+    <string name="backup_full_data">संपूर्ण डेटा बैकअप (JSON)</string>
+    <string name="restore_full_data">बैकअप पुनर्स्थापित करें</string>
+    <string name="check_for_updates">अपडेट जाँचें</string>
     <string name="search_recent">हाल की खोजें</string>
     <string name="search_popular_topics">प्रमुख विषय</string>
     <string name="search_hint_reference">सुझाव: सीधे जाने के लिए 2.47 या 18.66 लिखें</string>
