@@ -94,11 +94,11 @@ fun ThemeModePicker(
         options.forEach { (mode, labelRes, _) ->
             val isSelected = selectedMode == mode
             val bgColor by animateColorAsState(
-                targetValue = if (isSelected) MaterialTheme.colorScheme.primaryContainer else AppCardDefaults.containerColor(),
+                targetValue = if (isSelected) AppCardDefaults.activeContainerColor() else AppCardDefaults.containerColor(),
                 label = "themeBg"
             )
             val borderColor by animateColorAsState(
-                targetValue = if (isSelected) MaterialTheme.colorScheme.primary else AppCardDefaults.borderColor(),
+                targetValue = if (isSelected) AppCardDefaults.activeBorderColor() else AppCardDefaults.borderColor(),
                 label = "themeBorder"
             )
             val haptics = rememberAppHaptics()
@@ -412,19 +412,23 @@ private fun FontPickerCard(
 
             Spacer(modifier = Modifier.height(10.dp))
 
-            // Compact modern segmented font choice pills (same tokens as ReaderBottomBar)
+            // Compact modern segmented font choice pills (soft-tinted active style matching ThemeModePicker)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 options.forEach { opt ->
                     val bg by animateColorAsState(
-                        targetValue = if (opt.isSelected) MaterialTheme.colorScheme.primary else colors.readerButtonSurface,
+                        targetValue = if (opt.isSelected) AppCardDefaults.activeContainerColor() else AppCardDefaults.containerColor(),
                         label = "fontChipBg"
                     )
                     val fg by animateColorAsState(
-                        targetValue = if (opt.isSelected) MaterialTheme.colorScheme.onPrimary else colors.speakerText,
+                        targetValue = if (opt.isSelected) AppCardDefaults.activeContentColor() else colors.speakerText,
                         label = "fontChipFg"
+                    )
+                    val borderCol by animateColorAsState(
+                        targetValue = if (opt.isSelected) AppCardDefaults.activeBorderColor() else AppCardDefaults.borderColor(),
+                        label = "fontChipBorder"
                     )
                     Surface(
                         onClick = {
@@ -436,7 +440,7 @@ private fun FontPickerCard(
                             .height(36.dp),
                         shape = PillShape,
                         color = bg,
-                        border = if (opt.isSelected) null else BorderStroke(1.dp, colors.readerBorder)
+                        border = BorderStroke(if (opt.isSelected) 1.5.dp else 1.dp, borderCol)
                     ) {
                         Box(
                             modifier = Modifier.padding(horizontal = 8.dp),

@@ -52,6 +52,7 @@ import com.example.gitayatharoop.domain.model.Chapter
 import com.example.gitayatharoop.domain.model.Verse
 import com.example.gitayatharoop.ui.components.GitaAppScaffold
 import com.example.gitayatharoop.ui.components.ShlokText
+import com.example.gitayatharoop.ui.theme.AppCardDefaults
 import com.example.gitayatharoop.ui.theme.AppPalette
 import com.example.gitayatharoop.ui.theme.AppColors
 import com.example.gitayatharoop.ui.theme.PillShape
@@ -255,29 +256,34 @@ fun ResumeCard(
 
                 Spacer(modifier = Modifier.height(18.dp))
 
-                Button(
+                Surface(
                     onClick = { haptics.performClick(); onContinue() },
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(48.dp),
                     shape = PillShape,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = primary,
-                        contentColor = MaterialTheme.colorScheme.onPrimary
-                    ),
-                    elevation = ButtonDefaults.buttonElevation(defaultElevation = 2.dp, pressedElevation = 0.dp)
+                    color = AppCardDefaults.activeContainerColor(),
+                    border = AppCardDefaults.activeBorder()
                 ) {
-                    Text(
-                        text = stringResource(R.string.resume, currentLanguage),
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 15.sp
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxSize(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center
+                    ) {
+                        Text(
+                            text = stringResource(R.string.resume, currentLanguage),
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 15.sp,
+                            color = AppCardDefaults.activeContentColor()
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                            contentDescription = null,
+                            tint = AppCardDefaults.activeContentColor(),
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
                 }
             }
         }

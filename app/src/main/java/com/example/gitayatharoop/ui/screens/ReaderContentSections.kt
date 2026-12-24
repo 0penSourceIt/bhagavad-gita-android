@@ -333,27 +333,31 @@ fun VerseFooterNavRow(
         if (canGoPrev) {
             Surface(
                 onClick = { haptics.performClick(); onPrevClick() },
-                modifier = Modifier.weight(1f),
-                shape = MaterialTheme.shapes.medium,
-                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
+                modifier = Modifier
+                    .weight(1f)
+                    .height(48.dp),
+                shape = PillShape,
+                color = AppCardDefaults.containerColor(),
+                border = AppCardDefaults.border()
             ) {
                 Row(
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                    modifier = Modifier.padding(horizontal = 16.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.Center
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        tint = AppColors.current.speakerText,
                         modifier = Modifier.size(18.dp)
                     )
+                    Spacer(modifier = Modifier.width(6.dp))
                     Text(
                         text = stringResource(R.string.previous_verse_label, lang),
                         fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = AppColors.current.speakerText,
+                        maxLines = 1
                     )
                 }
             }
@@ -367,12 +371,15 @@ fun VerseFooterNavRow(
                 }
             },
             enabled = canGoNext,
-            modifier = Modifier.weight(if (canGoPrev) 1.3f else 1f),
-            shape = MaterialTheme.shapes.medium,
-            color = if (canGoNext) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+            modifier = Modifier
+                .weight(1f)
+                .height(48.dp),
+            shape = PillShape,
+            color = if (canGoNext) AppCardDefaults.activeContainerColor() else AppCardDefaults.containerColor(),
+            border = if (canGoNext) AppCardDefaults.activeBorder() else AppCardDefaults.border()
         ) {
             Row(
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                modifier = Modifier.padding(horizontal = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center
             ) {
@@ -383,14 +390,15 @@ fun VerseFooterNavRow(
                     ),
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Bold,
-                    color = if (canGoNext) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
+                    color = if (canGoNext) AppCardDefaults.activeContentColor() else MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1
                 )
                 if (canGoNext) {
-                    Spacer(modifier = Modifier.width(8.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowForward,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onPrimary,
+                        tint = AppCardDefaults.activeContentColor(),
                         modifier = Modifier.size(18.dp)
                     )
                 }

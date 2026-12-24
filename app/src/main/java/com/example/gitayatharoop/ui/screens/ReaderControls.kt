@@ -295,13 +295,13 @@ fun LanguageButton(modifier: Modifier = Modifier, label: String, isSelected: Boo
         modifier = modifier.height(40.dp),
         onClick = { haptics.performClick(); onClick() },
         shape = PillShape,
-        color = if (isSelected) MaterialTheme.colorScheme.primary else AppCardDefaults.containerColor(),
-        border = if (isSelected) null else AppCardDefaults.border()
+        color = if (isSelected) AppCardDefaults.activeContainerColor() else AppCardDefaults.containerColor(),
+        border = if (isSelected) AppCardDefaults.activeBorder() else AppCardDefaults.border()
     ) {
         Box(modifier = Modifier.padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
             Text(
                 text = label,
-                color = if (isSelected) MaterialTheme.colorScheme.onPrimary else colors.speakerText,
+                color = if (isSelected) AppCardDefaults.activeContentColor() else colors.speakerText,
                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
                 fontSize = 12.sp
             )
