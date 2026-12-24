@@ -76,30 +76,25 @@ object AppPalette {
     val Gray = Color(0xFF8A8076)
     val Transparent = Color(0x00000000)
 
-    // 4 Serene Yoga Category Accents (replaces jarring 18 rainbow colors)
-    private val YogaKarma = Color(0xFFB3541E)   // Terracotta Saffron (Ch 1–3, 5)
-    private val YogaJnana = Color(0xFF3F5E78)   // Slate Indigo (Ch 4, 13–15)
-    private val YogaDhyana = Color(0xFF4F6F52)  // Sacred Sage (Ch 6, 8, 16–17)
-    private val YogaBhakti = Color(0xFF8E5A2B)  // Antique Bronze-Gold (Ch 7, 9–12, 18)
-
-    val ChapterCategorical = listOf(
-        YogaKarma,  // 1
-        YogaJnana,  // 2
-        YogaKarma,  // 3
-        YogaJnana,  // 4
-        YogaKarma,  // 5
-        YogaDhyana, // 6
-        YogaBhakti, // 7
-        YogaDhyana, // 8
-        YogaBhakti, // 9
-        YogaBhakti, // 10
-        YogaBhakti, // 11
-        YogaBhakti, // 12
-        YogaJnana,  // 13
-        YogaJnana,  // 14
-        YogaJnana,  // 15
-        YogaDhyana, // 16
-        YogaDhyana, // 17
-        YogaBhakti  // 18
+    // 6 Harmonious Non-Colliding Chapter Chip Accents (cycles cleanly: zero adjacent collisions!)
+    // Distinct Light & Dark sets ensure crisp readability against BOTH Light/Sepia and Dark/AMOLED card surfaces.
+    val ChapterChipAccentsLight = listOf(
+        Color(0xFFA84A18), // Terracotta Copper
+        Color(0xFF1C6573), // Deep Teal
+        Color(0xFF2F6B3E), // Sacred Sage
+        Color(0xFF7A3E6B), // Royal Lotus Plum
+        Color(0xFF31518F), // Indigo Cobalt
+        Color(0xFF8F5E00)  // Warm Haldi Gold
     )
+
+    val ChapterChipAccentsDark = listOf(
+        Color(0xFFF09A6A), // Soft Terracotta
+        Color(0xFF66C4D4), // Luminous Teal
+        Color(0xFF7DCE8E), // Soft Sage
+        Color(0xFFDF96CC), // Lotus Rose
+        Color(0xFF88AEF2), // Soft Cobalt
+        Color(0xFFF2C14E)  // Warm Haldi
+    )
+
+    val ChapterCategorical = ChapterChipAccentsLight
 }

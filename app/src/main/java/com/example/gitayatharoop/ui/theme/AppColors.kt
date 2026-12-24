@@ -39,9 +39,10 @@ object AppColors {
         @androidx.compose.runtime.Composable
         get() = LocalGitaColors.current
 
-    fun getChapterCategoryColor(chapterNumber: Int): Color {
-        val index = (chapterNumber - 1).coerceAtLeast(0) % AppPalette.ChapterCategorical.size
-        return AppPalette.ChapterCategorical[index]
+    fun getChapterCategoryColor(chapterNumber: Int, isDark: Boolean = false): Color {
+        val palette = if (isDark) AppPalette.ChapterChipAccentsDark else AppPalette.ChapterChipAccentsLight
+        val index = (chapterNumber - 1).coerceAtLeast(0) % palette.size
+        return palette[index]
     }
 }
 

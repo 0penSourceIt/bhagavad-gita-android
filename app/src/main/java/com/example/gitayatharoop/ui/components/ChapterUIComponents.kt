@@ -22,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -282,8 +283,9 @@ fun ChapterListCard(
                         )
                     }
 
-                    // 2. Key Points (Moved Down & Horizontally Scrollable)
-                    val chipColor = AppColors.getChapterCategoryColor(chapter.number)
+                    // 2. Key Points (theme-aware distinct accent per chapter card — zero adjacent collisions)
+                    val isDarkSurface = MaterialTheme.colorScheme.background.luminance() < 0.25f
+                    val chipColor = AppColors.getChapterCategoryColor(chapter.number, isDark = isDarkSurface)
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -293,7 +295,7 @@ fun ChapterListCard(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         keyPoints.forEach { point ->
-                            KeyPointChip(point, chipColor)
+                            KeyPointChip(point, chipColor, isDark = isDarkSurface)
                         }
                     }
 
@@ -342,19 +344,19 @@ fun ChapterListCard(
 fun KeyPointChip(
     text: String,
     chipColor: Color,
+    isDark: Boolean = false
 ) {
     Surface(
         shape = RoundedCornerShape(50),
-        color = chipColor.copy(alpha = 0.12f),
+        color = chipColor.copy(alpha = if (isDark) 0.18f else 0.12f),
+        border = BorderStroke(1.dp, chipColor.copy(alpha = if (isDark) 0.45f else 0.30f))
     ) {
         Text(
             text = text,
-            color = chipColor.copy(alpha = 0.95f),
-            fontSize = 12.sp,
-            fontWeight = FontWeight.Medium,
-            modifier = Modifier.padding(
-                horizontal = 8.dp,
-            )
+            color = chipColor,
+            fontSize = 11.5.sp,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp)
         )
     }
 }
