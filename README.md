@@ -121,21 +121,50 @@ Designed as a calm daily starting point:
 
 ---
 
-## 📸 Screenshots
+## 📸 Screenshots Showcase
 
-> *Add your app screenshots under `docs/screenshots/` using the filenames below to populate this showcase automatically.*
+<div align="center">
 
-| 🏠 Home Screen | 📚 Chapters (Grid/List) | 📖 Verse Reader | 📜 Upodghāt |
-| :---: | :---: | :---: | :---: |
-| ![Home Screen](docs/screenshots/HomeScreenView.png) | ![Chapters Screen](docs/screenshots/.png) | ![Verse Reader](docs/screenshots/reader.png) | ![Upodghat Screen](docs/screenshots/upodghat.png) |
+<table align="center">
+  <tr>
+    <td align="center" valign="top"><b>🌳 Guru Paramparā</b></td>
+    <td align="center" valign="top"><b>🏠 Home Screen</b></td>
+    <td align="center" valign="top"><b>📚 Chapter List</b></td>
+    <td align="center" valign="top"><b>📱 Chapter Grid</b></td>
+  </tr>
+  <tr>
+    <td align="center" valign="top"><img src="docs/screenshots/guru_parampara.jpg" height="480" alt="Guru Paramparā" /></td>
+    <td align="center" valign="top"><img src="docs/screenshots/HomeScreenView.jpg" height="480" alt="Home Screen" /></td>
+    <td align="center" valign="top"><img src="docs/screenshots/Chapter_ListView%20Gt.jpg" height="480" alt="Chapter List" /></td>
+    <td align="center" valign="top"><img src="docs/screenshots/Chapter_GridView%20Gt.jpg" height="480" alt="Chapter Grid" /></td>
+  </tr>
+  <tr>
+    <td align="center" valign="top"><b>📄 Shlok List</b></td>
+    <td align="center" valign="top"><b>🔲 Shlok Grid</b></td>
+    <td align="center" valign="top"><b>📖 Shlok Detail</b></td>
+    <td align="center" valign="top"><b>💬 Comment & Highlight</b></td>
+  </tr>
+  <tr>
+    <td align="center" valign="top"><img src="docs/screenshots/Shlok_ListView%20Gt.jpg" height="480" alt="Shlok List" /></td>
+    <td align="center" valign="top"><img src="docs/screenshots/Shlok_GridView.jpg" height="480" alt="Shlok Grid" /></td>
+    <td align="center" valign="top"><img src="docs/screenshots/Shlok_DetailScreen.jpg" height="480" alt="Shlok DetailScreen" /></td>
+    <td align="center" valign="top"><img src="docs/screenshots/Comment_%26_Highlight.jpg" height="480" alt="Comment Highlight" /></td>
+  </tr>
+  <tr>
+    <td align="center" valign="top"><b>📝 Notes Section</b></td>
+    <td align="center" valign="top"><b>🔍 Smart Search</b></td>
+    <td align="center" valign="top"><b>⚙️ Profile Settings</b></td>
+    <td align="center" valign="top"></td>
+  </tr>
+  <tr>
+    <td align="center" valign="top"><img src="docs/screenshots/Notes_Section.jpg" height="480" alt="Notes Section" /></td>
+    <td align="center" valign="top"><img src="docs/screenshots/Smart_Search.jpg" height="480" alt="Smart Search" /></td>
+    <td align="center" valign="top"><img src="docs/screenshots/Profile_Settings.jpg" height="480" alt="Profile Settings" /></td>
+    <td align="center" valign="top"></td>
+  </tr>
+</table>
 
-| 🔍 Cross-Script Search | ✍️ Study Hub (Notes & Highlights) | 🌳 Guru Paramparā | 🌙 Dark / AMOLED Theme |
-| :---: | :---: | :---: | :---: |
-| ![Search Screen](docs/screenshots/search.png) | ![Study Hub](docs/screenshots/study_hub.png) | ![Guru Parampara](docs/screenshots/parampara.png) | ![Dark Mode](docs/screenshots/dark_mode.png) |
-
-<!--
-Tip: Recommended capture size: 1080×2400 PNG (compressed with TinyPNG/pngquant to keep the repo light).
--->
+</div>
 
 ---
 
