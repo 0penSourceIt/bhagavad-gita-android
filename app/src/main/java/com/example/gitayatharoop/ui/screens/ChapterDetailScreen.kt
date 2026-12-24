@@ -157,16 +157,6 @@ fun ChapterDetailScreen(
 
                         Spacer(modifier = Modifier.height(16.dp))
 
-                        Text(
-                            text = stringResource(R.string.chapter_summary, currentLanguage),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.primary,
-                            fontWeight = FontWeight.Black,
-                            letterSpacing = 1.sp
-                        )
-
-                        Spacer(modifier = Modifier.height(12.dp))
-
                         Card(
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(16.dp),
@@ -175,14 +165,25 @@ fun ChapterDetailScreen(
                             ),
                             border = BorderStroke(1.dp, colors.translationBorder)
                         ) {
-                            Text(
-                                text = chapter.summary,
-                                fontFamily = com.example.gitayatharoop.ui.theme.getContentFontFamily(currentLanguage),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                lineHeight = 20.sp,
-                                modifier = Modifier.padding(16.dp)
-                            )
+                            Column(modifier = Modifier.padding(16.dp)) {
+                                Text(
+                                    text = stringResource(R.string.chapter_summary, currentLanguage),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    fontWeight = FontWeight.Black,
+                                    letterSpacing = 1.sp
+                                )
+
+                                Spacer(modifier = Modifier.height(8.dp))
+
+                                Text(
+                                    text = chapter.summary,
+                                    fontFamily = com.example.gitayatharoop.ui.theme.getContentFontFamily(currentLanguage),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    lineHeight = 20.sp
+                                )
+                            }
                         }
 
                         Spacer(modifier = Modifier.height(16.dp))
