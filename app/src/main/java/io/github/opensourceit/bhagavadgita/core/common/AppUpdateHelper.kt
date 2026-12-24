@@ -40,7 +40,7 @@ sealed class UpdateCheckResult {
 object AppUpdateHelper {
 
     /** Configure your GitHub repo slug ("owner/repo") to enable live in-app APK updates. */
-    const val GITHUB_REPO: String = ""
+    const val GITHUB_REPO: String = "0penSourceIt/bhagavad-gita-android"
 
     fun getVersionName(context: Context): String {
         return try {
