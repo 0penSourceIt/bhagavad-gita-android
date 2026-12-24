@@ -22,6 +22,7 @@ import androidx.compose.material.icons.rounded.BorderColor
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -41,6 +42,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.gitayatharoop.R
+import com.example.gitayatharoop.core.common.PurportBlock
+import com.example.gitayatharoop.core.common.PurportFormatter
 import com.example.gitayatharoop.core.common.SynonymParser
 import com.example.gitayatharoop.core.common.rememberAppHaptics
 import com.example.gitayatharoop.core.common.stringResource
@@ -103,13 +106,19 @@ fun SynonymsSection(text: String, baseFontSize: Float, lang: String) {
         val annotatedString = remember(synonyms, fontSize, termColor, defColor) {
             buildAnnotatedString {
                 synonyms.forEachIndexed { index, synonym ->
-                    pushStyle(SpanStyle(color = termColor, fontWeight = FontWeight.SemiBold, fontSize = fontSize.sp))
-                    append(synonym.term)
-                    pop()
-                    pushStyle(SpanStyle(color = defColor, fontWeight = FontWeight.Normal, fontSize = fontSize.sp))
-                    append(" — ")
-                    append(synonym.definition)
-                    pop()
+                    if (synonym.term.isNotEmpty()) {
+                        pushStyle(SpanStyle(color = termColor, fontWeight = FontWeight.SemiBold, fontSize = fontSize.sp))
+                        append(synonym.term)
+                        pop()
+                        pushStyle(SpanStyle(color = defColor, fontWeight = FontWeight.Normal, fontSize = fontSize.sp))
+                        append(" — ")
+                        append(synonym.definition)
+                        pop()
+                    } else {
+                        pushStyle(SpanStyle(color = defColor, fontWeight = FontWeight.Normal, fontSize = fontSize.sp))
+                        append(synonym.definition)
+                        pop()
+                    }
                     if (index < synonyms.size - 1) {
                         append(";  ")
                     }
@@ -151,9 +160,13 @@ fun EditorialTranslationBlock(
     val accentColor = colors.haldiText
 
     Column(modifier = Modifier.fillMaxWidth()) {
-        SectionHeader(stringResource(R.string.translation_heading, lang))
+        SectionHeader(
+            title = stringResource(R.string.translation_heading, lang),
+            onShareClick = onShareClick,
+            shareContentDescription = stringResource(R.string.share_verse, lang)
+        )
 
-        // Uses unified AppCardDefaults surface/border and drawBehind left stripe (no IntrinsicSize.Min clipping!)
+        // Clean book-style Bhavarth card (Copy/Highlight live in direct 1-step selection bar!)
         Surface(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(16.dp),
@@ -186,29 +199,6 @@ fun EditorialTranslationBlock(
                     onSelectionAction = onSelectionAction,
                     modifier = Modifier.fillMaxWidth()
                 )
-
-                Spacer(modifier = Modifier.height(14.dp))
-
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    ReaderActionPill(
-                        icon = Icons.Rounded.BorderColor,
-                        label = stringResource(R.string.highlight_action, lang),
-                        onClick = { haptics.performClick(); onHighlightClick() }
-                    )
-                    ReaderActionPill(
-                        icon = Icons.Rounded.ContentCopy,
-                        label = stringResource(R.string.copy_verse, lang),
-                        onClick = { haptics.performClick(); onCopyClick() }
-                    )
-                    ReaderActionPill(
-                        icon = Icons.Rounded.Share,
-                        label = stringResource(R.string.share_verse, lang),
-                        onClick = { haptics.performClick(); onShareClick() }
-                    )
-                }
             }
         }
     }
@@ -247,7 +237,6 @@ private fun ReaderActionPill(
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun PurportSection(
     purport: String,
@@ -255,22 +244,25 @@ fun PurportSection(
     lang: String,
     highlights: List<HighlightEntity> = emptyList(),
     isDark: Boolean = false,
-    onParagraphLongPress: (String) -> Unit = {},
+    onShareClick: (() -> Unit)? = null,
+    onBgRefTap: (Int, Int) -> Unit = { _, _ -> },
     onHighlightItemTap: (HighlightEntity) -> Unit = {},
     onSelectionAction: (HighlightDialogMode, String) -> Unit = { _, _ -> }
 ) {
     val colors = AppColors.current
     val headingColor = colors.synonymHeading
-    val haptics = rememberAppHaptics()
+    val citationColor = MaterialTheme.colorScheme.primary
     val fontSize = (baseFontSize * 1.22f).coerceAtLeast(14f)
-    val paragraphs = remember(purport) {
-        purport.split("\n\n").map { it.trim() }.filter { it.isNotEmpty() }
-    }
+    val blocks = remember(purport) { PurportFormatter.parseBlocks(purport) }
 
     Column(modifier = Modifier.fillMaxWidth()) {
-        SectionHeader(stringResource(R.string.purport, lang))
+        SectionHeader(
+            title = stringResource(R.string.purport, lang),
+            onShareClick = onShareClick,
+            shareContentDescription = stringResource(R.string.share_verse, lang)
+        )
 
-        if (paragraphs.isEmpty()) {
+        if (blocks.isEmpty()) {
             Text(
                 text = stringResource(R.string.no_purport, lang),
                 fontFamily = getContentFontFamily(lang),
@@ -281,27 +273,84 @@ fun PurportSection(
                 modifier = Modifier.fillMaxWidth()
             )
         } else {
-            paragraphs.forEachIndexed { idx, para ->
-                InteractiveHighlightedText(
-                    text = para,
-                    highlights = highlights,
-                    isDark = isDark,
-                    fontFamily = getContentFontFamily(lang),
-                    fontSize = fontSize.sp,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.92f),
-                    lineHeight = (fontSize * 1.65f).sp,
-                    currentLanguage = lang,
-                    textAlign = TextAlign.Start,
-                    style = LocalTextStyle.current.copy(
-                        lineBreak = LineBreak.Paragraph,
-                        hyphens = Hyphens.None
-                    ),
-                    onHighlightTap = onHighlightItemTap,
-                    onSelectionAction = onSelectionAction,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = if (idx < paragraphs.lastIndex) 14.dp else 0.dp)
-                )
+            blocks.forEachIndexed { idx, block ->
+                val bottomGap = if (idx < blocks.lastIndex) 14.dp else 0.dp
+                when (block) {
+                    is PurportBlock.QuotedVerse -> {
+                        val accent = MaterialTheme.colorScheme.primary.copy(alpha = 0.65f)
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = if (isDark) 0.42f else 0.52f),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 8.dp)
+                                .padding(bottom = bottomGap)
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .drawBehind {
+                                        drawRect(
+                                            color = accent,
+                                            size = Size(width = 3.dp.toPx(), height = size.height)
+                                        )
+                                    }
+                                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                block.lines.forEach { verseLine ->
+                                    val isDev = verseLine.any { it in '\u0900'..'\u097F' }
+                                    InteractiveHighlightedText(
+                                        text = verseLine,
+                                        highlights = highlights,
+                                        isDark = isDark,
+                                        fontFamily = getContentFontFamily(lang, isDevanagari = isDev),
+                                        fontSize = (fontSize * 0.96f).sp,
+                                        color = colors.shlokText,
+                                        lineHeight = (fontSize * 1.55f).sp,
+                                        currentLanguage = lang,
+                                        textAlign = TextAlign.Center,
+                                        style = LocalTextStyle.current.copy(
+                                            fontWeight = FontWeight.Medium
+                                        ),
+                                        onHighlightTap = onHighlightItemTap,
+                                        onBgRefTap = onBgRefTap,
+                                        onSelectionAction = onSelectionAction,
+                                        modifier = Modifier.fillMaxWidth()
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    is PurportBlock.Prose -> {
+                        val styledProse = remember(block.text, headingColor, citationColor) {
+                            PurportFormatter.styleProse(block.text, headingColor, citationColor)
+                        }
+                        InteractiveHighlightedText(
+                            text = block.text,
+                            highlights = highlights,
+                            isDark = isDark,
+                            fontFamily = getContentFontFamily(lang),
+                            fontSize = fontSize.sp,
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.92f),
+                            lineHeight = (fontSize * 1.65f).sp,
+                            currentLanguage = lang,
+                            textAlign = TextAlign.Start,
+                            style = LocalTextStyle.current.copy(
+                                lineBreak = LineBreak.Paragraph,
+                                hyphens = Hyphens.None
+                            ),
+                            baseStyledText = styledProse,
+                            onHighlightTap = onHighlightItemTap,
+                            onBgRefTap = onBgRefTap,
+                            onSelectionAction = onSelectionAction,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(bottom = bottomGap)
+                        )
+                    }
+                }
             }
         }
 
@@ -409,15 +458,38 @@ fun VerseFooterNavRow(
 }
 
 @Composable
-fun SectionHeader(title: String) {
-    Text(
-        text = title.uppercase(),
-        style = MaterialTheme.typography.titleSmall.copy(fontSize = 16.sp),
-        color = MaterialTheme.colorScheme.primary,
-        fontWeight = FontWeight.Bold,
-        letterSpacing = 0.9.sp,
+fun SectionHeader(
+    title: String,
+    onShareClick: (() -> Unit)? = null,
+    shareContentDescription: String = "Share"
+) {
+    val haptics = rememberAppHaptics()
+    Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(bottom = 12.dp)
-    )
+            .padding(bottom = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Text(
+            text = title.uppercase(),
+            style = MaterialTheme.typography.titleSmall.copy(fontSize = 16.sp),
+            color = MaterialTheme.colorScheme.primary,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = 0.9.sp
+        )
+        if (onShareClick != null) {
+            IconButton(
+                onClick = { haptics.performClick(); onShareClick() },
+                modifier = Modifier.size(32.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Share,
+                    contentDescription = shareContentDescription,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+        }
+    }
 }

@@ -253,6 +253,7 @@
     <string name="update_color">Update Color</string>
     <string name="apply_color">Apply</string>
     <string name="done_selecting">Cancel</string>
+    <string name="select_all">Select All</string>
     <string name="search_recent">Recent Searches</string>
     <string name="search_popular_topics">Explore Topics</string>
     <string name="search_hint_reference">Tip: Type 2.47 or 18.66 to jump directly</string>

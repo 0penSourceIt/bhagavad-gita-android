@@ -93,6 +93,7 @@ fun VerseReaderScreen(
     verse: Verse,
     onBack: () -> Unit,
     onNavigateToSearch: (Int) -> Unit,
+    onOpenBgVerse: (Int, Int) -> Unit = { _, _ -> },
     initialOpenNotesTab: Int? = null,
     initialReadMode: Boolean = false,
     initialNoteId: Int? = null
@@ -170,6 +171,7 @@ fun VerseReaderScreen(
     val noteSavedMsg = stringResource(R.string.note_saved, currentLanguage)
     val noteDeletedMsg = stringResource(R.string.note_deleted, currentLanguage)
     val highlightSavedMsg = stringResource(R.string.highlight_saved, currentLanguage)
+    val highlightDeletedMsg = stringResource(R.string.highlight_deleted, currentLanguage)
     val undoLabel = stringResource(R.string.undo, currentLanguage)
     val copiedMsg = stringResource(R.string.verse_copied, currentLanguage)
 
@@ -344,6 +346,7 @@ fun VerseReaderScreen(
                             onSelectionAction = { fieldType, mode, selectedText ->
                                 pendingAdaptiveDialog = Triple(fieldType, mode, selectedText)
                             },
+                            onBgRefTap = onOpenBgVerse,
                             onPrevClick = { jumpToPage(pageIndex - 1) },
                             onNextClick = { jumpToPage(pageIndex + 1) }
                         )
@@ -362,7 +365,7 @@ fun VerseReaderScreen(
                         modifier = Modifier.align(Alignment.BottomCenter),
                         displayVerse = displayVerseNumber,
                         totalVerses = effectiveTotalVerses,
-                        hasNote = currentNote != null,
+                        hasNote = currentNote != null || activeHighlights.isNotEmpty(),
                         onNoteClick = { showNoteSheet = true },
                         onSettingsClick = { showAppearanceSheet = true },
                         onVerseSelectionClick = { showVerseSelectionSheet = true },
@@ -685,8 +688,22 @@ fun VerseReaderScreen(
                 focusedHighlight = focusedHighlight?.copy(colorKey = colorKey)
             },
             onDeleteHighlight = { id ->
+                val backup = focusedHighlight
                 viewModel.deleteHighlight(id)
                 focusedHighlight = null
+                if (backup != null) {
+                    coroutineScope.launch {
+                        snackbarHostState.currentSnackbarData?.dismiss()
+                        val res = snackbarHostState.showSnackbar(
+                            message = highlightDeletedMsg,
+                            actionLabel = undoLabel,
+                            duration = SnackbarDuration.Long
+                        )
+                        if (res == SnackbarResult.ActionPerformed) {
+                            viewModel.restoreHighlight(backup)
+                        }
+                    }
+                }
             },
             onOpenInHub = { tabIndex, noteId ->
                 focusedHighlight = null
@@ -718,6 +735,7 @@ private fun VersePageContent(
     onHighlightRequest: (fieldType: String, sourceText: String) -> Unit,
     onHighlightItemTap: (HighlightEntity) -> Unit = {},
     onSelectionAction: (fieldType: String, mode: HighlightDialogMode, selectedText: String) -> Unit = { _, _, _ -> },
+    onBgRefTap: (Int, Int) -> Unit = { _, _ -> },
     onPrevClick: () -> Unit,
     onNextClick: () -> Unit
 ) {
@@ -906,16 +924,17 @@ private fun VersePageContent(
 
             Spacer(modifier = Modifier.height(28.dp))
 
-            // 5. Book-paced Purport (long-press any word -> drag -> floating Note | Comment | Highlight bar!)
+            // 5. Book-paced Purport (quoted shlokas, italic scriptures, Ācārya tint, tappable BG refs, icon-only Share!)
             PurportSection(
                 purport = verse.purport,
                 baseFontSize = baseFontSize,
                 lang = currentLanguage,
                 highlights = purportHighlights,
                 isDark = isDark,
-                onParagraphLongPress = { para ->
-                    onHighlightRequest("PURPORT", para)
-                },
+                onShareClick = if (verse.purport.isNotBlank()) {
+                    { sharePlainText(context, "$shareText\n\n${verse.purport.trim()}") }
+                } else null,
+                onBgRefTap = onBgRefTap,
                 onHighlightItemTap = onHighlightItemTap,
                 onSelectionAction = { mode, selectedText ->
                     onSelectionAction("PURPORT", mode, selectedText)

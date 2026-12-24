@@ -342,6 +342,9 @@ fun NavGraph() {
                 onNavigateToSearch = { chId ->
                     navController.navigate(Screen.Search.createRoute(chId))
                 },
+                onOpenBgVerse = { chId, vNum ->
+                    navController.navigate(Screen.VerseReader.createRoute(chId, vNum))
+                },
                 initialOpenNotesTab = openNotesTab,
                 initialReadMode = readMode,
                 initialNoteId = noteId

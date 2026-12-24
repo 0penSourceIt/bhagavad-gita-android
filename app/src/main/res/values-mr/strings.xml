@@ -252,6 +252,7 @@
     <string name="update_color">रंग बदला</string>
     <string name="apply_color">लागू करा</string>
     <string name="done_selecting">रद्द करा</string>
+    <string name="select_all">सर्व निवडा</string>
     <string name="search_recent">अलीकडील शोध</string>
     <string name="search_popular_topics">प्रमुख विषय</string>
     <string name="search_hint_reference">टीप: थेट जाण्यासाठी 2.47 किंवा 18.66 लिहा</string>

@@ -17,6 +17,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -40,9 +41,22 @@ import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.rounded.BorderColor
 import androidx.compose.material.icons.rounded.ChatBubble
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.EditNote
+import androidx.compose.material.icons.rounded.SelectAll
+import androidx.compose.material.icons.rounded.Share
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalTextToolbar
+import androidx.compose.ui.platform.TextToolbar
+import androidx.compose.ui.platform.TextToolbarStatus
+import androidx.compose.ui.text.input.OffsetMapping
+import androidx.compose.ui.text.input.TransformedText
+import androidx.compose.ui.text.input.VisualTransformation
+import com.example.gitayatharoop.core.common.PurportFormatter
 import androidx.compose.material3.Button
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ElevatedCard
@@ -96,6 +110,55 @@ import com.example.gitayatharoop.ui.theme.PillShape
 
 private const val HIGHLIGHT_TAG = "hl_id"
 
+/**
+ * Suppresses Android's system floating Copy/Paste/Select All menu so it never covers
+ * our app's custom Note | Comment | Highlight | Copy | Share | Select All bar.
+ */
+private object NoOpTextToolbar : TextToolbar {
+    override val status: TextToolbarStatus = TextToolbarStatus.Hidden
+    override fun hide() {}
+    override fun showMenu(
+        rect: Rect,
+        onCopyRequested: (() -> Unit)?,
+        onPasteRequested: (() -> Unit)?,
+        onCutRequested: (() -> Unit)?,
+        onSelectAllRequested: (() -> Unit)?
+    ) {}
+}
+
+/**
+ * Keeps saved highlights visibly tinted inside read-only BasicTextField while dragging selection handles.
+ * Uses OffsetMapping.Identity because text length is never modified.
+ */
+private class HighlightVisualTransformation(
+    private val highlights: List<HighlightEntity>,
+    private val isDark: Boolean
+) : VisualTransformation {
+    override fun filter(text: AnnotatedString): TransformedText {
+        if (highlights.isEmpty() || text.text.isEmpty()) {
+            return TransformedText(text, OffsetMapping.Identity)
+        }
+        val raw = text.text
+        val styled = buildAnnotatedString {
+            append(raw)
+            highlights.forEach { h ->
+                val needle = h.selectedText.trim()
+                if (needle.length < 2) return@forEach
+                val bg = HighlightColor.resolveBackground(h.colorKey, isDark)
+                val ink = HighlightColor.resolveInk(h.colorKey, isDark)
+                var from = 0
+                while (from < raw.length) {
+                    val idx = raw.indexOf(needle, startIndex = from, ignoreCase = false)
+                    if (idx < 0) break
+                    addStyle(SpanStyle(background = bg, color = ink), idx, idx + needle.length)
+                    from = idx + needle.length
+                }
+            }
+        }
+        return TransformedText(styled, OffsetMapping.Identity)
+    }
+}
+
 data class InteractiveHighlightResult(
     val annotated: AnnotatedString,
     val inlineContent: Map<String, InlineTextContent>
@@ -118,10 +181,11 @@ private fun findWordRangeAt(text: String, offset: Int): TextRange {
 fun buildInteractiveHighlights(
     text: String,
     highlights: List<HighlightEntity>,
-    isDark: Boolean
+    isDark: Boolean,
+    baseStyledText: AnnotatedString? = null
 ): InteractiveHighlightResult {
     if (highlights.isEmpty() || text.isEmpty()) {
-        return InteractiveHighlightResult(AnnotatedString(text), emptyMap())
+        return InteractiveHighlightResult(baseStyledText ?: AnnotatedString(text), emptyMap())
     }
 
     data class MatchSpan(val start: Int, val end: Int, val highlight: HighlightEntity)
@@ -152,7 +216,7 @@ fun buildInteractiveHighlights(
     val inlineMap = mutableMapOf<String, InlineTextContent>()
     if (badgeInsertions.isEmpty()) {
         val annotated = buildAnnotatedString {
-            append(text)
+            if (baseStyledText != null) append(baseStyledText) else append(text)
             matches.forEach { m ->
                 addStyle(
                     style = SpanStyle(
@@ -178,7 +242,13 @@ fun buildInteractiveHighlights(
         var pos = 0
         for (endPos in insertedAt) {
             val safeEnd = endPos.coerceIn(pos, text.length)
-            if (safeEnd > pos) append(text.substring(pos, safeEnd))
+            if (safeEnd > pos) {
+                if (baseStyledText != null && safeEnd <= baseStyledText.length) {
+                    append(baseStyledText.subSequence(pos, safeEnd))
+                } else {
+                    append(text.substring(pos, safeEnd))
+                }
+            }
             badgeInsertions[endPos].orEmpty().forEach { m ->
                 val h = m.highlight
                 val swatch = HighlightColor.resolveSwatch(h.colorKey, isDark)
@@ -212,7 +282,13 @@ fun buildInteractiveHighlights(
             }
             pos = safeEnd
         }
-        if (pos < text.length) append(text.substring(pos))
+        if (pos < text.length) {
+            if (baseStyledText != null && pos <= baseStyledText.length) {
+                append(baseStyledText.subSequence(pos, baseStyledText.length))
+            } else {
+                append(text.substring(pos))
+            }
+        }
 
         matches.forEach { m ->
             val shiftBeforeStart = insertedAt.count { it <= m.start }
@@ -256,12 +332,16 @@ fun InteractiveHighlightedText(
     textAlign: TextAlign = TextAlign.Start,
     style: TextStyle = LocalTextStyle.current,
     modifier: Modifier = Modifier,
+    baseStyledText: AnnotatedString? = null,
     onHighlightTap: (HighlightEntity) -> Unit = {},
+    onBgRefTap: (Int, Int) -> Unit = { _, _ -> },
     onSelectionAction: (mode: HighlightDialogMode, selectedText: String) -> Unit = { _, _ -> },
     onLongPress: (() -> Unit)? = null
 ) {
-    val result = remember(text, highlights, isDark) {
-        buildInteractiveHighlights(text, highlights, isDark)
+    val context = LocalContext.current
+    val copiedMsg = stringResource(R.string.verse_copied, currentLanguage)
+    val result = remember(text, highlights, isDark, baseStyledText) {
+        buildInteractiveHighlights(text, highlights, isDark, baseStyledText)
     }
     val highlightMap = remember(highlights) { highlights.associateBy { it.id } }
     var layoutResult by remember { mutableStateOf<TextLayoutResult?>(null) }
@@ -278,83 +358,133 @@ fun InteractiveHighlightedText(
                 text.substring(s, e).trim()
             }
         }
+        val highlightTransformation = remember(highlights, isDark) {
+            HighlightVisualTransformation(highlights, isDark)
+        }
 
         Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            // Equal-weight 3-option floating action bar (NO default/opaque Highlight CTA!)
+            // Compact 2-row custom action bar (system phone Copy/Paste menu is suppressed via NoOpTextToolbar!)
             Surface(
-                shape = PillShape,
+                shape = RoundedCornerShape(16.dp),
                 color = MaterialTheme.colorScheme.surface,
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.45f)),
                 shadowElevation = 6.dp,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                Column(
+                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 6.dp),
+                    verticalArrangement = Arrangement.spacedBy(5.dp)
                 ) {
-                    EqualActionChip(
-                        icon = Icons.Rounded.EditNote,
-                        label = stringResource(R.string.add_linked_note, currentLanguage),
-                        enabled = selectedStr.isNotEmpty(),
-                        onClick = {
-                            onSelectionAction(HighlightDialogMode.NOTE, selectedStr)
-                            isSelecting = false
-                        },
-                        modifier = Modifier.weight(1f)
-                    )
-                    EqualActionChip(
-                        icon = Icons.Outlined.ChatBubbleOutline,
-                        label = stringResource(R.string.add_comment, currentLanguage),
-                        enabled = selectedStr.isNotEmpty(),
-                        onClick = {
-                            onSelectionAction(HighlightDialogMode.COMMENT, selectedStr)
-                            isSelecting = false
-                        },
-                        modifier = Modifier.weight(1f)
-                    )
-                    EqualActionChip(
-                        icon = Icons.Rounded.BorderColor,
-                        label = stringResource(R.string.highlight_action, currentLanguage),
-                        enabled = selectedStr.isNotEmpty(),
-                        onClick = {
-                            onSelectionAction(HighlightDialogMode.HIGHLIGHT, selectedStr)
-                            isSelecting = false
-                        },
-                        modifier = Modifier.weight(1f)
-                    )
-                    IconButton(
-                        onClick = { isSelecting = false },
-                        modifier = Modifier.size(30.dp)
+                    // Row 1: Equal-weight primary study actions (NO opaque default Highlight CTA)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
-                        Icon(
-                            Icons.Rounded.Close,
-                            contentDescription = stringResource(R.string.cancel, currentLanguage),
-                            modifier = Modifier.size(16.dp)
+                        EqualActionChip(
+                            icon = Icons.Rounded.EditNote,
+                            label = stringResource(R.string.add_linked_note, currentLanguage),
+                            enabled = selectedStr.isNotEmpty(),
+                            onClick = {
+                                onSelectionAction(HighlightDialogMode.NOTE, selectedStr)
+                                isSelecting = false
+                            },
+                            modifier = Modifier.weight(1f)
                         )
+                        EqualActionChip(
+                            icon = Icons.Outlined.ChatBubbleOutline,
+                            label = stringResource(R.string.add_comment, currentLanguage),
+                            enabled = selectedStr.isNotEmpty(),
+                            onClick = {
+                                onSelectionAction(HighlightDialogMode.COMMENT, selectedStr)
+                                isSelecting = false
+                            },
+                            modifier = Modifier.weight(1f)
+                        )
+                        EqualActionChip(
+                            icon = Icons.Rounded.BorderColor,
+                            label = stringResource(R.string.highlight_action, currentLanguage),
+                            enabled = selectedStr.isNotEmpty(),
+                            onClick = {
+                                onSelectionAction(HighlightDialogMode.HIGHLIGHT, selectedStr)
+                                isSelecting = false
+                            },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+
+                    // Row 2: Copy | Share | Select All | Close
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        EqualActionChip(
+                            icon = Icons.Rounded.ContentCopy,
+                            label = stringResource(R.string.copy_verse, currentLanguage),
+                            enabled = selectedStr.isNotEmpty(),
+                            onClick = {
+                                copyTextToClipboard(context, "Bhagavad Gita", selectedStr, copiedMsg)
+                                isSelecting = false
+                            },
+                            modifier = Modifier.weight(1f)
+                        )
+                        EqualActionChip(
+                            icon = Icons.Rounded.Share,
+                            label = stringResource(R.string.share_verse, currentLanguage),
+                            enabled = selectedStr.isNotEmpty(),
+                            onClick = {
+                                sharePlainText(context, selectedStr)
+                                isSelecting = false
+                            },
+                            modifier = Modifier.weight(1f)
+                        )
+                        EqualActionChip(
+                            icon = Icons.Rounded.SelectAll,
+                            label = stringResource(R.string.select_all, currentLanguage),
+                            enabled = true,
+                            onClick = {
+                                selectionValue = TextFieldValue(text, TextRange(0, text.length))
+                            },
+                            modifier = Modifier.weight(1.1f)
+                        )
+                        IconButton(
+                            onClick = { isSelecting = false },
+                            modifier = Modifier.size(30.dp)
+                        ) {
+                            Icon(
+                                Icons.Rounded.Close,
+                                contentDescription = stringResource(R.string.cancel, currentLanguage),
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
                     }
                 }
             }
 
-            Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.28f),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                BasicTextField(
-                    value = selectionValue,
-                    onValueChange = { updated -> selectionValue = updated.copy(text = text) },
-                    readOnly = true,
-                    textStyle = style.copy(
-                        fontFamily = fontFamily,
-                        fontSize = fontSize,
-                        color = color,
-                        lineHeight = lineHeight,
-                        textAlign = textAlign
-                    ),
-                    modifier = Modifier.fillMaxWidth().padding(10.dp)
-                )
+            // Suppress OS default toolbar & keep existing highlights visible while dragging handles!
+            CompositionLocalProvider(LocalTextToolbar provides NoOpTextToolbar) {
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.22f),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    BasicTextField(
+                        value = selectionValue,
+                        onValueChange = { updated -> selectionValue = updated.copy(text = text) },
+                        readOnly = true,
+                        visualTransformation = highlightTransformation,
+                        textStyle = style.copy(
+                            fontFamily = fontFamily,
+                            fontSize = fontSize,
+                            color = color,
+                            lineHeight = lineHeight,
+                            textAlign = textAlign
+                        ),
+                        modifier = Modifier.fillMaxWidth().padding(10.dp)
+                    )
+                }
             }
         }
     } else {
@@ -373,11 +503,23 @@ fun InteractiveHighlightedText(
                     onTap = { pos ->
                         val layout = layoutResult ?: return@detectTapGestures
                         val offset = layout.getOffsetForPosition(pos)
-                        val hit = result.annotated
+                        val hlHit = result.annotated
                             .getStringAnnotations(tag = HIGHLIGHT_TAG, start = offset, end = offset)
                             .firstOrNull()
-                        val target = hit?.item?.toIntOrNull()?.let { highlightMap[it] }
-                        if (target != null) onHighlightTap(target)
+                        val hlTarget = hlHit?.item?.toIntOrNull()?.let { highlightMap[it] }
+                        if (hlTarget != null) {
+                            onHighlightTap(hlTarget)
+                            return@detectTapGestures
+                        }
+                        val bgHit = result.annotated
+                            .getStringAnnotations(tag = PurportFormatter.BG_REF_TAG, start = offset, end = offset)
+                            .firstOrNull()
+                        val parts = bgHit?.item?.split(":")
+                        if (parts != null && parts.size == 2) {
+                            val ch = parts[0].toIntOrNull()
+                            val v = parts[1].toIntOrNull()
+                            if (ch != null && v != null) onBgRefTap(ch, v)
+                        }
                     },
                     onLongPress = { pos ->
                         if (onLongPress != null) {
@@ -628,17 +770,23 @@ fun HighlightFocusPopupOverlay(
 
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 FilledTonalButton(
                                     onClick = { haptics.performClick(); isEditingComment = true },
                                     shape = PillShape,
-                                    modifier = Modifier.weight(1f)
+                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
+                                    modifier = Modifier.weight(1f).height(36.dp)
                                 ) {
-                                    Icon(Icons.Rounded.Edit, contentDescription = null, modifier = Modifier.size(15.dp))
+                                    Icon(Icons.Rounded.Edit, contentDescription = null, modifier = Modifier.size(14.dp))
                                     Spacer(modifier = Modifier.width(4.dp))
-                                    Text(stringResource(R.string.add_comment, currentLanguage), fontSize = 12.sp)
+                                    Text(
+                                        text = stringResource(R.string.add_comment, currentLanguage),
+                                        fontSize = 11.5.sp,
+                                        maxLines = 1,
+                                        softWrap = false
+                                    )
                                 }
                                 FilledTonalButton(
                                     onClick = {
@@ -647,23 +795,31 @@ fun HighlightFocusPopupOverlay(
                                         onOpenInHub(tab, linkedNote?.id)
                                     },
                                     shape = PillShape,
-                                    modifier = Modifier.weight(1f)
+                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
+                                    modifier = Modifier.weight(1.15f).height(36.dp)
                                 ) {
-                                    Icon(Icons.AutoMirrored.Rounded.OpenInNew, contentDescription = null, modifier = Modifier.size(15.dp))
+                                    Icon(Icons.AutoMirrored.Rounded.OpenInNew, contentDescription = null, modifier = Modifier.size(14.dp))
                                     Spacer(modifier = Modifier.width(4.dp))
-                                    Text(stringResource(R.string.open_in_tab, currentLanguage), fontSize = 12.sp)
+                                    Text(
+                                        text = stringResource(R.string.open_in_tab, currentLanguage),
+                                        fontSize = 11.5.sp,
+                                        maxLines = 1,
+                                        softWrap = false
+                                    )
                                 }
                                 IconButton(
                                     onClick = {
                                         haptics.performClick()
                                         onDeleteHighlight(highlight.id)
                                         onDismiss()
-                                    }
+                                    },
+                                    modifier = Modifier.size(36.dp)
                                 ) {
                                     Icon(
                                         Icons.Rounded.DeleteOutline,
                                         contentDescription = stringResource(R.string.delete, currentLanguage),
-                                        tint = MaterialTheme.colorScheme.error
+                                        tint = MaterialTheme.colorScheme.error,
+                                        modifier = Modifier.size(19.dp)
                                     )
                                 }
                             }

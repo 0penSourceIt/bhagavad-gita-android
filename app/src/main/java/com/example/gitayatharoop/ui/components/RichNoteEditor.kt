@@ -8,7 +8,14 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.ui.focus.onFocusEvent
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -59,6 +66,7 @@ import com.example.gitayatharoop.ui.theme.PillShape
  * Provides live Bold (**), Italic (*), Underline (__), Bullet (•), Checklist (- [ ]),
  * Quote (>), Voice-to-Text, and auto-detected verse reference chips.
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun RichNoteEditor(
     value: TextFieldValue,
@@ -75,6 +83,8 @@ fun RichNoteEditor(
     val mdAccent = MaterialTheme.colorScheme.primary
     val transformation = remember(mdAccent) { MarkdownVisualTransformation(mdAccent) }
     val voiceUnavailableMsg = stringResource(R.string.note_voice_unavailable, currentLanguage)
+    val bringIntoViewRequester = remember { BringIntoViewRequester() }
+    val coroutineScope = rememberCoroutineScope()
 
     val voiceLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartActivityForResult()
@@ -186,6 +196,15 @@ fun RichNoteEditor(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = minHeight, max = maxHeight)
+                .bringIntoViewRequester(bringIntoViewRequester)
+                .onFocusEvent { state ->
+                    if (state.isFocused) {
+                        coroutineScope.launch {
+                            delay(240L)
+                            bringIntoViewRequester.bringIntoView()
+                        }
+                    }
+                }
         )
 
         if (showVerseLinkChips) {

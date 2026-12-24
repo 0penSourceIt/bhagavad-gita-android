@@ -601,7 +601,6 @@ private fun NoteEditModePane(
     onDelete: (NoteEntity) -> Unit,
     onCancel: () -> Unit
 ) {
-    val context = LocalContext.current
     val haptics = rememberAppHaptics()
 
     var title by remember(existingNote?.id) { mutableStateOf(existingNote?.title ?: "") }
@@ -614,40 +613,6 @@ private fun NoteEditModePane(
         mutableStateOf(NoteTag.parseTags(existingNote?.tags))
     }
     var showDeleteConfirm by remember { mutableStateOf(false) }
-
-    val mdAccent = MaterialTheme.colorScheme.primary
-    val transformation = remember(mdAccent) { MarkdownVisualTransformation(mdAccent) }
-    val voiceUnavailableMsg = stringResource(R.string.note_voice_unavailable, currentLanguage)
-    val voiceLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.StartActivityForResult()
-    ) { res ->
-        if (res.resultCode == Activity.RESULT_OK) {
-            val spoken = res.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()?.trim()
-            if (!spoken.isNullOrEmpty()) {
-                val sep = if (fieldValue.text.isBlank() || fieldValue.text.endsWith("\n") || fieldValue.text.endsWith(" ")) "" else " "
-                val updated = fieldValue.text + sep + spoken
-                fieldValue = TextFieldValue(updated, TextRange(updated.length))
-            }
-        }
-    }
-
-    fun formatSelection(prefix: String, suffix: String = "", linePrefix: Boolean = false) {
-        val t = fieldValue.text
-        val s = minOf(fieldValue.selection.start, fieldValue.selection.end).coerceIn(0, t.length)
-        val e = maxOf(fieldValue.selection.start, fieldValue.selection.end).coerceIn(s, t.length)
-        val updated: String
-        val cursor: Int
-        if (linePrefix) {
-            val ls = t.lastIndexOf('\n', (s - 1).coerceAtLeast(0)).let { if (it < 0) 0 else it + 1 }
-            updated = t.substring(0, ls) + prefix + t.substring(ls)
-            cursor = e + prefix.length
-        } else {
-            val sel = t.substring(s, e)
-            updated = t.substring(0, s) + prefix + sel + suffix + t.substring(e)
-            cursor = if (sel.isEmpty()) s + prefix.length else e + prefix.length + suffix.length
-        }
-        fieldValue = TextFieldValue(updated, TextRange(cursor.coerceIn(0, updated.length)))
-    }
 
     Column(
         modifier = Modifier
