@@ -126,7 +126,7 @@ object QuoteCardShareHelper {
             alpha = 180
             textAlign = Paint.Align.CENTER
         }
-        canvas.drawText("Gita Yatharoop", width / 2f, height - 108f, footerPaint)
+        canvas.drawText("Gītā • Bhagavad Gita", width / 2f, height - 108f, footerPaint)
 
         val dir = File(context.cacheDir, "shared_quotes").apply { mkdirs() }
         val file = File(dir, "bg_${chapterNumber}_${verseNumber}.png")

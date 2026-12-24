@@ -31,7 +31,7 @@ fun SplashScreen(
     ) {
         Image(
             painter = painterResource(id = R.drawable.gita_app_splash_screen),
-            contentDescription = "GITA Yatharoop Splash Screen",
+            contentDescription = "Gītā Splash Screen",
             modifier = Modifier.fillMaxSize(),
             contentScale = ContentScale.Fit
         )

@@ -1,13 +1,15 @@
 <div align="center">
 
-<img src="app/src/main/res/drawable/gita_app_icon.jpg" alt="GITA Yatharoop App Icon" width="136" style="border-radius: 28px;" />
+<img src="app/src/main/res/drawable/gita_app_icon.jpg" alt="Gītā App Icon" width="136" style="border-radius: 28px;" />
 
 <p><sub>॥ ॐ नमो भगवते वासुदेवाय ॥</sub></p>
 
-# 🪔 GITA Yatharoop
-### श्रीमद्भगवद्गीता यथारूप • *Bhagavad-gītā As It Is*
+# 🪔 Gītā: Bhagavad Gita Reader
+### गीता • *Offline Multilingual Companion (EN • हिंदी • मराठी)*
 
-**A serene, offline-first Android companion to read, search, reflect, and preserve your study of Śrīla Prabhupāda's *Bhagavad-gītā As It Is* — all in one peaceful place.**
+**A serene, offline-first Android reader to study, search, reflect, and preserve your notes on Śrīla Prabhupāda's *Bhagavad-gītā As It Is* — all in one peaceful place.**
+
+<sub>Launcher Label: <strong>Gītā</strong> (EN) • <strong>गीता</strong> (HI / MR)</sub>
 
 <p>
   <img src="https://img.shields.io/badge/Platform-Android%207.0%2B%20(API%2024--34)-B3541E?style=flat-square&logo=android&logoColor=white" alt="Android" />
@@ -40,9 +42,9 @@
 
 ---
 
-## 🪷 About GITA Yatharoop
+## 🪷 About Gītā
 
-**GITA Yatharoop** brings the timeless wisdom of the *Bhagavad-gītā* into a calm, distraction-free mobile reading experience — built with **warm book-like paper themes, crisp Devanāgarī & Latin typography, offline speed, and thoughtful personal study tools**.
+**Gītā** brings the timeless wisdom of the *Bhagavad-gītā* into a calm, distraction-free mobile reading experience — built with **warm book-like paper themes, crisp Devanāgarī & Latin typography, offline speed, and thoughtful personal study tools**.
 
 No ads. No subscriptions. No tracking. No internet required after install.
 
@@ -137,8 +139,8 @@ Tip: Recommended capture size: 1080×2400 PNG (compressed with TinyPNG/pngquant 
 
 ### Build from Source
 ```bash
-git clone https://github.com/YOUR_USERNAME/GITAYatharoop.git
-cd GITAYatharoop
+git clone https://github.com/YOUR_USERNAME/bhagavad-gita-android.git
+cd bhagavad-gita-android
 
 # Build Debug APK
 ./gradlew assembleDebug
@@ -176,6 +178,6 @@ For any commercial or official publishing permission regarding the sacred texts,
 *॥ हरे कृष्ण हरे कृष्ण कृष्ण कृष्ण हरे हरे ।*
 *हरे राम हरे राम राम राम हरे हरे ॥*
 
-<sub>Made with devotion for peaceful daily reading • <strong>GITA Yatharoop</strong></sub>
+<sub>Made with devotion for peaceful daily reading • <strong>Gītā: Bhagavad Gita Reader</strong></sub>
 
 </div>
