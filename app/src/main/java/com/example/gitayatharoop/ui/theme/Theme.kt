@@ -1,5 +1,9 @@
 package com.example.gitayatharoop.ui.theme
 
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
+import android.graphics.drawable.ColorDrawable
 import android.os.Build
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
@@ -8,7 +12,13 @@ import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowCompat
 import com.example.gitayatharoop.core.common.AppThemeMode
 
 private val DarkColorScheme = darkColorScheme(
@@ -116,6 +126,27 @@ fun GITAYatharoopTheme(
         else -> GitaColorsLight
     }
 
+    val view = LocalView.current
+    if (!view.isInEditMode) {
+        val barColor = colorScheme.background.toArgb()
+        val useDarkIcons = shouldUseDarkSystemBarIcons(colorScheme.background)
+        SideEffect {
+            val window = view.context.findActivity()?.window ?: return@SideEffect
+            @Suppress("DEPRECATION")
+            window.statusBarColor = barColor
+            @Suppress("DEPRECATION")
+            window.navigationBarColor = barColor
+            window.setBackgroundDrawable(ColorDrawable(barColor))
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                window.isStatusBarContrastEnforced = false
+                window.isNavigationBarContrastEnforced = false
+            }
+            val controller = WindowCompat.getInsetsController(window, window.decorView)
+            controller.isAppearanceLightStatusBars = useDarkIcons
+            controller.isAppearanceLightNavigationBars = useDarkIcons
+        }
+    }
+
     CompositionLocalProvider(
         LocalGitaColors provides gitaColors,
         LocalFontConfig provides fontConfig
@@ -127,4 +158,24 @@ fun GITAYatharoopTheme(
             content = content
         )
     }
+}
+
+/**
+ * Returns true when system bar icons/text should be dark (for light/sepia surfaces),
+ * and false when they should be white (for dark/AMOLED surfaces).
+ */
+internal fun shouldUseDarkSystemBarIcons(background: Color): Boolean =
+    background.luminance() >= 0.5f
+
+internal fun themeBackgroundColor(mode: AppThemeMode): Color = when (mode) {
+    AppThemeMode.AMOLED -> AppPalette.AmoledBlack
+    AppThemeMode.DARK -> AppPalette.DeepBlack
+    AppThemeMode.SEPIA -> AppPalette.SepiaBackground
+    AppThemeMode.LIGHT -> AppPalette.WhiteSacred
+}
+
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
 }

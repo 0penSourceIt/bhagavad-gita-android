@@ -52,6 +52,7 @@ import androidx.navigation.NavController
 import androidx.navigation.NavHostController
 
 sealed class Screen(val route: String) {
+    object Splash : Screen("splash")
     object Welcome : Screen("welcome")
     object OnboardingPager : Screen("onboarding_pager")
     object Personalize : Screen("personalize")
@@ -139,12 +140,12 @@ fun NavGraph() {
     val context = LocalContext.current
 
     val onboardingCompleted = remember { viewModel.isOnboardingCompleted() }
-    val startDestination = if (onboardingCompleted) Screen.MainPager.route else Screen.Welcome.route
+    val startDestination = Screen.Splash.route
     var hasRestoredSession by rememberSaveable { mutableStateOf(false) }
 
-    // Restore user's exact last screen on cold start / after swipe from recents
-    LaunchedEffect(Unit) {
-        if (!hasRestoredSession && onboardingCompleted) {
+    // Restore user's exact last screen after Splash Screen finishes
+    LaunchedEffect(hasRestoredSession) {
+        if (hasRestoredSession && onboardingCompleted) {
             val lastRoute = viewModel.getLastScreen()
             if (!lastRoute.isNullOrBlank() && lastRoute != Screen.MainPager.route) {
                 val chapterId = extractChapterIdFromVerseReaderRoute(lastRoute)
@@ -160,7 +161,6 @@ fun NavGraph() {
                 }
             }
         }
-        hasRestoredSession = true
     }
 
     // Persist active screen so reopening continues where the user left off
@@ -223,6 +223,17 @@ fun NavGraph() {
             ) + fadeOut(animationSpec = tween(150))
         }
     ) {
+        composable(Screen.Splash.route) {
+            SplashScreen(
+                onSplashFinished = {
+                    val nextRoute = if (onboardingCompleted) Screen.MainPager.route else Screen.Welcome.route
+                    navController.navigate(nextRoute) {
+                        popUpTo(Screen.Splash.route) { inclusive = true }
+                    }
+                    hasRestoredSession = true
+                }
+            )
+        }
         composable(Screen.Welcome.route) {
             WelcomeFlow(
                 currentLanguage = currentLanguage,

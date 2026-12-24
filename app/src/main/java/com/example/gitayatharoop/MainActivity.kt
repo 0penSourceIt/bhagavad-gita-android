@@ -1,5 +1,7 @@
 package com.example.gitayatharoop
 
+import android.graphics.drawable.ColorDrawable
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -18,8 +20,10 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.toArgb
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.example.gitayatharoop.core.common.AppThemeMode
 import com.example.gitayatharoop.core.common.CustomFontManager
 import com.example.gitayatharoop.core.common.stringResource
 import com.example.gitayatharoop.data.local.DataLoadState
@@ -29,6 +33,8 @@ import com.example.gitayatharoop.ui.theme.FontConfig
 import com.example.gitayatharoop.ui.theme.GITAYatharoopTheme
 import com.example.gitayatharoop.ui.theme.resolveDevanagariFontFamily
 import com.example.gitayatharoop.ui.theme.resolveEnglishFontFamily
+import com.example.gitayatharoop.ui.theme.shouldUseDarkSystemBarIcons
+import com.example.gitayatharoop.ui.theme.themeBackgroundColor
 import com.example.gitayatharoop.ui.viewmodel.GitaViewModel
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
@@ -39,13 +45,37 @@ class MainActivity : ComponentActivity() {
     @Inject lateinit var jsonDataLoader: JsonDataLoader
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        installSplashScreen()
+        val splashScreen = installSplashScreen()
+        splashScreen.setOnExitAnimationListener { splashScreenViewProvider ->
+            splashScreenViewProvider.remove()
+        }
+        val settingsPrefs = getSharedPreferences("settings", MODE_PRIVATE)
+        val initialTheme = AppThemeMode.fromCode(
+            settingsPrefs.getString("theme_mode", null),
+            settingsPrefs.getBoolean("is_dark_theme", false)
+        )
+        val initialBg = themeBackgroundColor(initialTheme)
+        val initialBarColor = initialBg.toArgb()
+        val initialDarkIcons = shouldUseDarkSystemBarIcons(initialBg)
+        val initialBarStyle = if (initialDarkIcons) {
+            SystemBarStyle.light(initialBarColor, initialBarColor)
+        } else {
+            SystemBarStyle.dark(initialBarColor)
+        }
         super.onCreate(savedInstanceState)
+        enableEdgeToEdge(
+            statusBarStyle = initialBarStyle,
+            navigationBarStyle = initialBarStyle
+        )
+        window.setBackgroundDrawable(ColorDrawable(initialBarColor))
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            window.isStatusBarContrastEnforced = false
+            window.isNavigationBarContrastEnforced = false
+        }
         
         setContent {
             val viewModel: GitaViewModel = hiltViewModel()
             val themeMode by viewModel.themeMode.collectAsState()
-            val isDarkTheme by viewModel.isDarkTheme.collectAsState()
             val dynamicColor by viewModel.dynamicColor.collectAsState()
             val devanagariFontOpt by viewModel.devanagariFont.collectAsState()
             val englishFontOpt by viewModel.englishFont.collectAsState()
@@ -65,20 +95,6 @@ class MainActivity : ComponentActivity() {
                     devanagariOption = devanagariFontOpt,
                     englishOption = englishFontOpt,
                     boldShlok = boldShlok
-                )
-            }
-
-            // Update status bar and navigation bar icons based on theme
-            LaunchedEffect(isDarkTheme) {
-                enableEdgeToEdge(
-                    statusBarStyle = SystemBarStyle.auto(
-                        android.graphics.Color.TRANSPARENT,
-                        android.graphics.Color.TRANSPARENT,
-                    ) { isDarkTheme },
-                    navigationBarStyle = SystemBarStyle.auto(
-                        android.graphics.Color.argb(0xe6, 0xFF, 0xFF, 0xFF),
-                        android.graphics.Color.argb(0x80, 0x1b, 0x1b, 0x1b),
-                    ) { isDarkTheme }
                 )
             }
 
