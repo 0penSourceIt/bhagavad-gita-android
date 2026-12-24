@@ -159,6 +159,7 @@ fun VerseReaderScreen(
     var studyHubInitialNoteId by remember(initialNoteId) { mutableStateOf(initialNoteId) }
     var pendingLinkedHighlight by remember { mutableStateOf<Pair<Int, String>?>(null) }
     var pendingHighlightTarget by remember { mutableStateOf<Pair<String, String>?>(null) }
+    var pendingAdaptiveDialog by remember { mutableStateOf<Triple<String, HighlightDialogMode, String>?>(null) }
     var focusedHighlight by remember { mutableStateOf<HighlightEntity?>(null) }
 
     val sheetState = rememberModalBottomSheetState()
@@ -340,6 +341,9 @@ fun VerseReaderScreen(
                             onHighlightItemTap = { hl ->
                                 focusedHighlight = hl
                             },
+                            onSelectionAction = { fieldType, mode, selectedText ->
+                                pendingAdaptiveDialog = Triple(fieldType, mode, selectedText)
+                            },
                             onPrevClick = { jumpToPage(pageIndex - 1) },
                             onNextClick = { jumpToPage(pageIndex + 1) }
                         )
@@ -399,6 +403,89 @@ fun VerseReaderScreen(
                         }
                     }
                 }
+            }
+        }
+
+        // Direct 1-step Unified Adaptive Dialog (Highlight / Comment / Note) with RGB Color Wheel
+        pendingAdaptiveDialog?.let { (fieldType, mode, selectedText) ->
+            ModalBottomSheet(
+                onDismissRequest = { pendingAdaptiveDialog = null },
+                sheetState = highlightSheetState,
+                containerColor = MaterialTheme.colorScheme.surface
+            ) {
+                AdaptiveHighlightSheetContent(
+                    mode = mode,
+                    selectedText = selectedText,
+                    isDark = isDarkTheme,
+                    currentLanguage = currentLanguage,
+                    onSaveHighlight = { colorKey ->
+                        viewModel.saveHighlight(
+                            chapterId = activeVerse.chapterId,
+                            verseNumber = activeVerse.verseNumber,
+                            language = currentLanguage,
+                            fieldType = fieldType,
+                            selectedText = selectedText,
+                            colorKey = colorKey
+                        )
+                        pendingAdaptiveDialog = null
+                        coroutineScope.launch {
+                            snackbarHostState.currentSnackbarData?.dismiss()
+                            snackbarHostState.showSnackbar(
+                                message = highlightSavedMsg,
+                                duration = SnackbarDuration.Short
+                            )
+                        }
+                    },
+                    onSaveComment = { colorKey, comment ->
+                        coroutineScope.launch {
+                            viewModel.saveHighlightAndReturnId(
+                                chapterId = activeVerse.chapterId,
+                                verseNumber = activeVerse.verseNumber,
+                                language = currentLanguage,
+                                fieldType = fieldType,
+                                selectedText = selectedText,
+                                colorKey = colorKey,
+                                comment = comment
+                            )
+                            pendingAdaptiveDialog = null
+                            snackbarHostState.currentSnackbarData?.dismiss()
+                            snackbarHostState.showSnackbar(
+                                message = highlightSavedMsg,
+                                duration = SnackbarDuration.Short
+                            )
+                        }
+                    },
+                    onSaveNote = { colorKey, title, content, tags, isPinned ->
+                        coroutineScope.launch {
+                            val hlId = viewModel.saveHighlightAndReturnId(
+                                chapterId = activeVerse.chapterId,
+                                verseNumber = activeVerse.verseNumber,
+                                language = currentLanguage,
+                                fieldType = fieldType,
+                                selectedText = selectedText,
+                                colorKey = colorKey
+                            )
+                            viewModel.createNewNote(
+                                chapterId = activeVerse.chapterId,
+                                verseNumber = activeVerse.verseNumber,
+                                content = content,
+                                tags = tags,
+                                title = title,
+                                isPinned = isPinned,
+                                onCreated = { newId ->
+                                    if (hlId > 0) viewModel.updateHighlightLinkedNote(hlId, newId)
+                                }
+                            )
+                            pendingAdaptiveDialog = null
+                            snackbarHostState.currentSnackbarData?.dismiss()
+                            snackbarHostState.showSnackbar(
+                                message = noteSavedMsg,
+                                duration = SnackbarDuration.Short
+                            )
+                        }
+                    },
+                    onDismiss = { pendingAdaptiveDialog = null }
+                )
             }
         }
 
@@ -593,6 +680,10 @@ fun VerseReaderScreen(
                 viewModel.updateHighlightComment(id, comment)
                 focusedHighlight = focusedHighlight?.copy(comment = comment)
             },
+            onUpdateColor = { id, colorKey ->
+                viewModel.updateHighlightColor(id, colorKey)
+                focusedHighlight = focusedHighlight?.copy(colorKey = colorKey)
+            },
             onDeleteHighlight = { id ->
                 viewModel.deleteHighlight(id)
                 focusedHighlight = null
@@ -626,6 +717,7 @@ private fun VersePageContent(
     copiedMsg: String,
     onHighlightRequest: (fieldType: String, sourceText: String) -> Unit,
     onHighlightItemTap: (HighlightEntity) -> Unit = {},
+    onSelectionAction: (fieldType: String, mode: HighlightDialogMode, selectedText: String) -> Unit = { _, _, _ -> },
     onPrevClick: () -> Unit,
     onNextClick: () -> Unit
 ) {
@@ -806,12 +898,15 @@ private fun VersePageContent(
                         onHighlightRequest("TRANSLATION", verse.translation)
                     }
                 },
-                onHighlightItemTap = onHighlightItemTap
+                onHighlightItemTap = onHighlightItemTap,
+                onSelectionAction = { mode, selectedText ->
+                    onSelectionAction("TRANSLATION", mode, selectedText)
+                }
             )
 
             Spacer(modifier = Modifier.height(28.dp))
 
-            // 5. Book-paced Purport (long-press any paragraph to highlight / add quote to note!)
+            // 5. Book-paced Purport (long-press any word -> drag -> floating Note | Comment | Highlight bar!)
             PurportSection(
                 purport = verse.purport,
                 baseFontSize = baseFontSize,
@@ -821,7 +916,10 @@ private fun VersePageContent(
                 onParagraphLongPress = { para ->
                     onHighlightRequest("PURPORT", para)
                 },
-                onHighlightItemTap = onHighlightItemTap
+                onHighlightItemTap = onHighlightItemTap,
+                onSelectionAction = { mode, selectedText ->
+                    onSelectionAction("PURPORT", mode, selectedText)
+                }
             )
 
             Spacer(modifier = Modifier.height(28.dp))

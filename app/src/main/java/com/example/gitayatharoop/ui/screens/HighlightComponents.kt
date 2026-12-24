@@ -316,18 +316,33 @@ fun HighlightQuoteSheetContent(
                 }
             }
         } else {
-            // 3 clean actions: Highlight | Comment | Note (Comment & Note auto-save the highlight!)
+            // Actions: 3 EQUAL-WEIGHT buttons (Note | Comment | Highlight — NO default/opaque CTA!)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 FilledTonalButton(
+                    onClick = { haptics.performClick(); onAddToNote(chosenText, selectedColor) },
+                    shape = PillShape,
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp),
+                    modifier = Modifier.weight(1f).height(44.dp)
+                ) {
+                    Icon(Icons.Rounded.EditNote, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text(
+                        text = stringResource(R.string.add_linked_note, currentLanguage),
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1
+                    )
+                }
+                FilledTonalButton(
                     onClick = { haptics.performClick(); showCommentInput = true },
                     shape = PillShape,
                     contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp),
-                    modifier = Modifier.weight(1f).height(46.dp)
+                    modifier = Modifier.weight(1f).height(44.dp)
                 ) {
-                    Icon(Icons.Outlined.ChatBubbleOutline, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Icon(Icons.Outlined.ChatBubbleOutline, contentDescription = null, modifier = Modifier.size(15.dp))
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
                         text = stringResource(R.string.add_comment, currentLanguage),
@@ -337,25 +352,10 @@ fun HighlightQuoteSheetContent(
                     )
                 }
                 FilledTonalButton(
-                    onClick = { haptics.performClick(); onAddToNote(chosenText, selectedColor) },
-                    shape = PillShape,
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp),
-                    modifier = Modifier.weight(1f).height(46.dp)
-                ) {
-                    Icon(Icons.Rounded.EditNote, contentDescription = null, modifier = Modifier.size(17.dp))
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(
-                        text = stringResource(R.string.add_linked_note, currentLanguage),
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1
-                    )
-                }
-                Button(
                     onClick = { haptics.performClick(); onSaveHighlight(chosenText, selectedColor) },
                     shape = PillShape,
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp),
-                    modifier = Modifier.weight(1.15f).height(46.dp)
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp),
+                    modifier = Modifier.weight(1f).height(44.dp)
                 ) {
                     Icon(Icons.Rounded.BorderColor, contentDescription = null, modifier = Modifier.size(15.dp))
                     Spacer(modifier = Modifier.width(4.dp))
@@ -363,7 +363,7 @@ fun HighlightQuoteSheetContent(
                         text = stringResource(R.string.highlight_action, currentLanguage) +
                             if (hasPartialSelection) " ✦" else "",
                         fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold,
+                        fontWeight = FontWeight.SemiBold,
                         maxLines = 1
                     )
                 }

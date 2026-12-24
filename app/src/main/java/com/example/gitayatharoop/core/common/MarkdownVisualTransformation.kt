@@ -9,13 +9,21 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.OffsetMapping
 import androidx.compose.ui.text.input.TransformedText
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextDecoration
 
 /**
- * Live WYSIWYG-lite Markdown VisualTransformation for note editing.
+ * Single-Source-of-Truth Rich Note formatter & LIVE WYSIWYG-lite VisualTransformation.
  *
- * Keeps raw Markdown (`**bold**`, `*italic*`, `> quote`, `- [ ] `, `- [x] `) untouched in storage
- * while rendering real bold, italic, quote bars, and checkboxes LIVE as the user types.
- * Uses explicit monotonic mapping arrays so cursor & selection never crash or jump on any IME.
+ * Supports:
+ *  - **bold**      -> Bold
+ *  - *italic*      -> Italic
+ *  - __underline__ -> Underline
+ *  - > quote       -> ▎ accent quote bar + italic text
+ *  - - [ ] task    -> ☐ task
+ *  - - [x] task    -> ☑ task
+ *
+ * Storage remains clean plain Markdown (100% compatible with Room DB, JSON backup & Markdown export),
+ * while editors AND read surfaces across the entire app render identical rich formatting.
  */
 class MarkdownVisualTransformation(
     private val accentColor: Color = Color(0xFF8B5A2B)
@@ -28,11 +36,8 @@ class MarkdownVisualTransformation(
         }
 
         val out = StringBuilder(raw.length)
-        // Maps each original index [0..raw.length] -> transformed index
         val origToTrans = IntArray(raw.length + 1)
-        // Maps each transformed index [0..out.length] -> original index (built dynamically)
         val transToOrigList = ArrayList<Int>(raw.length + 1)
-
         val styles = mutableListOf<Triple<Int, Int, SpanStyle>>()
 
         fun emitChar(ch: Char, origIdx: Int) {
@@ -76,21 +81,8 @@ class MarkdownVisualTransformation(
                         origToTrans[i] = tStart
                         origToTrans[i + 1] = tStart + 1
                         styles.add(Triple(tStart, tStart + 1, SpanStyle(color = accentColor, fontWeight = FontWeight.Bold)))
-                        val lineEnd = raw.indexOf('\n', i + 2).let { if (it < 0) raw.length else it }
-                        // Keep quote body styled softly when loop emits it
                         i += 2
                         atLineStart = false
-                        // Track quote line span after we finish — simple italic tint handled inline below:
-                        if (lineEnd > i) {
-                            val qStart = out.length
-                            var q = i
-                            while (q < lineEnd) {
-                                // Process nested bold/italic inside quote cleanly by simply letting normal loop run,
-                                // or record quote span estimate; we apply subtle style after loop via newline scan.
-                                q++
-                            }
-                            styles.add(Triple(qStart, qStart, SpanStyle())) // placeholder ignored
-                        }
                         continue
                     }
                 }
@@ -111,8 +103,29 @@ class MarkdownVisualTransformation(
                             emitChar(raw[i], i)
                             i++
                         }
-                        val spanEnd = out.length
-                        styles.add(Triple(spanStart, spanEnd, SpanStyle(fontWeight = FontWeight.Bold)))
+                        styles.add(Triple(spanStart, out.length, SpanStyle(fontWeight = FontWeight.Bold)))
+                        mapHidden(close)
+                        mapHidden(close + 1)
+                        i = close + 2
+                        atLineStart = false
+                        continue
+                    }
+                }
+                raw.startsWith("__", i) -> {
+                    val close = raw.indexOf("__", i + 2)
+                    val newline = raw.indexOf('\n', i + 2)
+                    val validClose = close > i + 2 && (newline < 0 || close < newline)
+                    if (validClose) {
+                        mapHidden(i)
+                        mapHidden(i + 1)
+                        val spanStart = out.length
+                        i += 2
+                        while (i < close) {
+                            origToTrans[i] = out.length
+                            emitChar(raw[i], i)
+                            i++
+                        }
+                        styles.add(Triple(spanStart, out.length, SpanStyle(textDecoration = TextDecoration.Underline)))
                         mapHidden(close)
                         mapHidden(close + 1)
                         i = close + 2
@@ -133,8 +146,7 @@ class MarkdownVisualTransformation(
                             emitChar(raw[i], i)
                             i++
                         }
-                        val spanEnd = out.length
-                        styles.add(Triple(spanStart, spanEnd, SpanStyle(fontStyle = FontStyle.Italic)))
+                        styles.add(Triple(spanStart, out.length, SpanStyle(fontStyle = FontStyle.Italic)))
                         mapHidden(close)
                         i = close + 1
                         atLineStart = false
@@ -162,7 +174,6 @@ class MarkdownVisualTransformation(
                     addStyle(style, start, end)
                 }
             }
-            // Apply subtle italic + muted style to quote lines starting with ▎
             var lineStart = 0
             while (lineStart < transText.length) {
                 val nl = transText.indexOf('\n', lineStart).let { if (it < 0) transText.length else it }
@@ -186,3 +197,11 @@ class MarkdownVisualTransformation(
         return TransformedText(annotated, mapping)
     }
 }
+
+/**
+ * Global SSOT helper for rendering formatted Notes & Comments everywhere (cards, popups, read mode).
+ */
+fun renderRichNote(
+    text: String,
+    accentColor: Color = Color(0xFF8B5A2B)
+): AnnotatedString = MarkdownVisualTransformation(accentColor).filter(AnnotatedString(text)).text

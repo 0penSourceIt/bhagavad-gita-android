@@ -2,9 +2,13 @@ package com.example.gitayatharoop.data.local
 
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
+import com.example.gitayatharoop.core.common.HighlightColor
+import com.example.gitayatharoop.core.common.renderRichNote
 import androidx.room.Room
 import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
@@ -44,12 +48,14 @@ class StudyHubV4Test {
 
     @Test
     fun markdownVisualTransformationHidesMarkersAndKeepsOffsetMappingSafe() {
-        val sample = "**Bold** and *italic*\n> Quoted line\n- [ ] Todo\n- [x] Done\nUnclosed *star"
+        val sample = "**Bold**, __underlined__, and *italic*\n> Quoted line\n- [ ] Todo\n- [x] Done\nUnclosed *star"
         val transformed = MarkdownVisualTransformation().filter(AnnotatedString(sample))
         val out = transformed.text.text
 
         assertTrue("Expected markers stripped for bold: $out", !out.contains("**Bold**"))
+        assertTrue("Expected markers stripped for underline: $out", !out.contains("__underlined__"))
         assertTrue("Expected Bold present: $out", out.contains("Bold"))
+        assertTrue("Expected underlined present: $out", out.contains("underlined"))
         assertTrue("Expected italic present: $out", out.contains("italic"))
         assertTrue("Expected quote bar: $out", out.contains("▎ Quoted line"))
         assertTrue("Expected unchecked box: $out", out.contains("☐ Todo"))
@@ -57,7 +63,9 @@ class StudyHubV4Test {
         assertTrue("Unclosed star stays literal: $out", out.contains("Unclosed *star"))
 
         assertTrue(transformed.text.spanStyles.any { it.item.fontWeight == FontWeight.Bold })
+        assertTrue(transformed.text.spanStyles.any { it.item.textDecoration == TextDecoration.Underline })
         assertTrue(transformed.text.spanStyles.any { it.item.fontStyle == FontStyle.Italic })
+        assertEquals(out, renderRichNote(sample).text)
 
         // Verify OffsetMapping stays in bounds and monotonic across every single index
         var prevT = 0
@@ -141,5 +149,22 @@ class StudyHubV4Test {
         migrated.execSQL("INSERT INTO highlights (chapter_id, verse_number, language, field_type, selected_text, color_key, timestamp, comment, linked_note_id) VALUES (12, 17, 'mr', 'TRANSLATION', 'भक्त', 'GOLD', 1, 'Nice', 5)")
         helper.close()
         dbFile.delete()
+    }
+
+    @Test
+    fun customRgbHexColorsResolveWithWcagReadableInk() {
+        assertTrue(HighlightColor.isCustomHex("#E57373"))
+        assertEquals("#E57373", HighlightColor.toHexKey(Color(0xFFE57373)))
+        assertEquals(6, HighlightColor.entries.size)
+
+        // Dark custom background in light mode gets light ink for readability
+        val darkHex = "#1A237E"
+        val lightModeInk = HighlightColor.resolveInk(darkHex, isDark = false)
+        assertTrue("Expected light ink on dark hex $darkHex", lightModeInk.red > 0.9f)
+
+        // Very bright custom background in dark mode gets dark ink for readability
+        val brightHex = "#FFF59D"
+        val darkModeInk = HighlightColor.resolveInk(brightHex, isDark = true)
+        assertTrue("Expected dark ink on bright hex $brightHex", darkModeInk.red < 0.2f)
     }
 }

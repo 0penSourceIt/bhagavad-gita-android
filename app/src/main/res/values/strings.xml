@@ -245,6 +245,14 @@
     <string name="no_verse_highlights_desc">Select text in this verse, translation, or purport to highlight it here.</string>
     <string name="no_verse_notes_desc">Tap New Note to write your reflection on this verse.</string>
     <string name="note_highlight_hint">Long-press and select text to highlight it</string>
+    <string name="highlight_rose">Rose</string>
+    <string name="highlight_lavender">Lavender</string>
+    <string name="highlight_mint">Mint</string>
+    <string name="more_colors">More</string>
+    <string name="pick_color">Pick Highlight Color</string>
+    <string name="update_color">Update Color</string>
+    <string name="apply_color">Apply</string>
+    <string name="done_selecting">Cancel</string>
     <string name="search_recent">Recent Searches</string>
     <string name="search_popular_topics">Explore Topics</string>
     <string name="search_hint_reference">Tip: Type 2.47 or 18.66 to jump directly</string>

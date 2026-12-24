@@ -244,6 +244,14 @@
     <string name="no_verse_highlights_desc">हायलाइट करण्यासाठी श्लोक, भावार्थ किंवा तात्पर्याचा भाग निवडा.</string>
     <string name="no_verse_notes_desc">या श्लोकावर विचार लिहिण्यासाठी नवीन नोट दाबा.</string>
     <string name="note_highlight_hint">हायलाइट करण्यासाठी मजकूर दाबून निवडा</string>
+    <string name="highlight_rose">गुलाबी</string>
+    <string name="highlight_lavender">लॅव्हेंडर</string>
+    <string name="highlight_mint">मिंट</string>
+    <string name="more_colors">अधिक</string>
+    <string name="pick_color">हायलाइट रंग निवडा</string>
+    <string name="update_color">रंग बदला</string>
+    <string name="apply_color">लागू करा</string>
+    <string name="done_selecting">रद्द करा</string>
     <string name="search_recent">अलीकडील शोध</string>
     <string name="search_popular_topics">प्रमुख विषय</string>
     <string name="search_hint_reference">टीप: थेट जाण्यासाठी 2.47 किंवा 18.66 लिहा</string>

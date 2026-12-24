@@ -14,6 +14,7 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontStyle
 import com.example.gitayatharoop.core.common.JournalBackupHelper
 import com.example.gitayatharoop.core.common.NoteSortOrder
+import com.example.gitayatharoop.core.common.renderRichNote
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
@@ -503,7 +504,7 @@ fun NotesListScreen(
                                 currentLanguage = currentLanguage,
                                 showVerseRef = true,
                                 onOpen = { onOpenStudyHub(hl.chapterId, hl.verseNumber, 2) },
-                                onRecolor = { newColor -> viewModel.updateHighlightColor(hl.id, newColor.key) },
+                                onRecolor = { newKey -> viewModel.updateHighlightColor(hl.id, newKey) },
                                 onSaveComment = { comment -> viewModel.updateHighlightComment(hl.id, comment) },
                                 onDelete = {
                                     val backup = hl
@@ -570,8 +571,10 @@ fun NotesListScreen(
                                         color = MaterialTheme.colorScheme.primary
                                     )
                                     Spacer(modifier = Modifier.height(6.dp))
+                                    val accent = MaterialTheme.colorScheme.primary
+                                    val renderedTrash = remember(note.content, accent) { renderRichNote(note.content, accent) }
                                     Text(
-                                        text = note.content,
+                                        text = renderedTrash,
                                         fontSize = 13.sp,
                                         maxLines = 3,
                                         overflow = TextOverflow.Ellipsis,
@@ -824,7 +827,8 @@ fun NoteCard(
         JournalBackupHelper.extractVerseRefs(note.content)
             .filterNot { it.first == note.chapterId && it.second == note.verseNumber }
     }
-    val renderedContent = remember(note.content) { renderSimpleMarkdown(note.content) }
+    val accent = MaterialTheme.colorScheme.primary
+    val renderedContent = remember(note.content, accent) { renderRichNote(note.content, accent) }
     val copiedMsg = stringResource(R.string.note_copied, currentLanguage)
     val displayVerse = remember(note.verseNumber, verse?.rangeEnd, currentLanguage) {
         if (verse?.rangeEnd != null) {

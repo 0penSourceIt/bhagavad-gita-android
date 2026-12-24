@@ -142,7 +142,8 @@ fun EditorialTranslationBlock(
     onCopyClick: () -> Unit,
     onShareClick: () -> Unit,
     onHighlightClick: () -> Unit = {},
-    onHighlightItemTap: (HighlightEntity) -> Unit = {}
+    onHighlightItemTap: (HighlightEntity) -> Unit = {},
+    onSelectionAction: (HighlightDialogMode, String) -> Unit = { _, _ -> }
 ) {
     val colors = AppColors.current
     val haptics = rememberAppHaptics()
@@ -178,9 +179,11 @@ fun EditorialTranslationBlock(
                     fontSize = fontSize.sp,
                     color = colors.haldiText,
                     lineHeight = (fontSize * 1.62f).sp,
+                    currentLanguage = lang,
                     textAlign = TextAlign.Start,
                     style = LocalTextStyle.current.copy(fontWeight = FontWeight.Medium),
                     onHighlightTap = onHighlightItemTap,
+                    onSelectionAction = onSelectionAction,
                     modifier = Modifier.fillMaxWidth()
                 )
 
@@ -253,7 +256,8 @@ fun PurportSection(
     highlights: List<HighlightEntity> = emptyList(),
     isDark: Boolean = false,
     onParagraphLongPress: (String) -> Unit = {},
-    onHighlightItemTap: (HighlightEntity) -> Unit = {}
+    onHighlightItemTap: (HighlightEntity) -> Unit = {},
+    onSelectionAction: (HighlightDialogMode, String) -> Unit = { _, _ -> }
 ) {
     val colors = AppColors.current
     val headingColor = colors.synonymHeading
@@ -286,16 +290,14 @@ fun PurportSection(
                     fontSize = fontSize.sp,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.92f),
                     lineHeight = (fontSize * 1.65f).sp,
+                    currentLanguage = lang,
                     textAlign = TextAlign.Start,
                     style = LocalTextStyle.current.copy(
                         lineBreak = LineBreak.Paragraph,
                         hyphens = Hyphens.None
                     ),
                     onHighlightTap = onHighlightItemTap,
-                    onLongPress = {
-                        haptics.performClick()
-                        onParagraphLongPress(para)
-                    },
+                    onSelectionAction = onSelectionAction,
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(bottom = if (idx < paragraphs.lastIndex) 14.dp else 0.dp)

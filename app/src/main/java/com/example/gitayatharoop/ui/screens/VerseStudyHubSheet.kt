@@ -81,10 +81,12 @@ import com.example.gitayatharoop.core.common.MarkdownVisualTransformation
 import com.example.gitayatharoop.core.common.NoteTag
 import com.example.gitayatharoop.core.common.format
 import com.example.gitayatharoop.core.common.rememberAppHaptics
+import com.example.gitayatharoop.core.common.renderRichNote
 import com.example.gitayatharoop.core.common.stringResource
 import com.example.gitayatharoop.data.local.entities.HighlightEntity
 import com.example.gitayatharoop.data.local.entities.NoteEntity
 import com.example.gitayatharoop.ui.components.DeleteConfirmationDialog
+import com.example.gitayatharoop.ui.components.RichNoteEditor
 import com.example.gitayatharoop.ui.theme.LocalFontConfig
 import com.example.gitayatharoop.ui.theme.PillShape
 import com.example.gitayatharoop.ui.viewmodel.GitaViewModel
@@ -394,8 +396,12 @@ fun VerseStudyHubSheetContent(
                                                         )
                                                     }
                                                 }
+                                                val accent = MaterialTheme.colorScheme.primary
+                                                val previewText = remember(note.content, accent) {
+                                                    renderRichNote(note.content, accent)
+                                                }
                                                 Text(
-                                                    text = note.content,
+                                                    text = previewText,
                                                     style = MaterialTheme.typography.bodySmall,
                                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                                     maxLines = 2,
@@ -464,7 +470,7 @@ fun VerseStudyHubSheetContent(
                                     currentLanguage = currentLanguage,
                                     showVerseRef = false,
                                     onOpen = {},
-                                    onRecolor = { newColor -> viewModel.updateHighlightColor(hl.id, newColor.key) },
+                                    onRecolor = { newColorKey -> viewModel.updateHighlightColor(hl.id, newColorKey) },
                                     onSaveComment = { text -> viewModel.updateHighlightComment(hl.id, text) },
                                     onDelete = { viewModel.deleteHighlight(hl.id) }
                                 )
@@ -675,78 +681,16 @@ private fun NoteEditModePane(
             }
         }
 
-        // Formatting + Voice toolbar
-        Surface(
-            shape = RoundedCornerShape(12.dp),
-            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.22f)),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 2.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(modifier = Modifier.horizontalScroll(rememberScrollState())) {
-                    IconButton(onClick = { formatSelection("**", "**") }, modifier = Modifier.size(34.dp)) {
-                        Icon(Icons.Rounded.FormatBold, contentDescription = "Bold", modifier = Modifier.size(18.dp))
-                    }
-                    IconButton(onClick = { formatSelection("*", "*") }, modifier = Modifier.size(34.dp)) {
-                        Icon(Icons.Rounded.FormatItalic, contentDescription = "Italic", modifier = Modifier.size(18.dp))
-                    }
-                    IconButton(onClick = { formatSelection("• ", linePrefix = true) }, modifier = Modifier.size(34.dp)) {
-                        Icon(Icons.AutoMirrored.Rounded.FormatListBulleted, contentDescription = "Bullet", modifier = Modifier.size(18.dp))
-                    }
-                    IconButton(onClick = { formatSelection("- [ ] ", linePrefix = true) }, modifier = Modifier.size(34.dp)) {
-                        Icon(Icons.Rounded.CheckBox, contentDescription = "Checklist", modifier = Modifier.size(18.dp))
-                    }
-                    IconButton(onClick = { formatSelection("> ", linePrefix = true) }, modifier = Modifier.size(34.dp)) {
-                        Icon(Icons.Rounded.FormatQuote, contentDescription = "Quote", modifier = Modifier.size(18.dp))
-                    }
-                }
-                IconButton(
-                    onClick = {
-                        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-                            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                        }
-                        try {
-                            voiceLauncher.launch(intent)
-                        } catch (_: ActivityNotFoundException) {
-                            Toast.makeText(context, voiceUnavailableMsg, Toast.LENGTH_SHORT).show()
-                        }
-                    },
-                    modifier = Modifier.size(34.dp)
-                ) {
-                    Icon(Icons.Rounded.Mic, contentDescription = "Voice", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
-                }
-            }
-        }
-
-        // Editor with LIVE MarkdownVisualTransformation (no raw * while typing!)
-        OutlinedTextField(
+        // SSOT RichNoteEditor (Bold, Italic, Underline, Bullet, Checklist, Quote, Voice, Verse links!)
+        RichNoteEditor(
             value = fieldValue,
             onValueChange = { fieldValue = it },
-            visualTransformation = transformation,
-            placeholder = { Text(stringResource(R.string.notes_placeholder, currentLanguage)) },
-            shape = RoundedCornerShape(14.dp),
-            modifier = Modifier.fillMaxWidth().heightIn(min = 136.dp, max = 280.dp)
+            placeholder = stringResource(R.string.notes_placeholder, currentLanguage),
+            currentLanguage = currentLanguage,
+            minHeight = 136.dp,
+            maxHeight = 280.dp,
+            showVerseLinkChips = true
         )
-
-        val detectedRefs = remember(fieldValue.text) { JournalBackupHelper.extractVerseRefs(fieldValue.text) }
-        if (detectedRefs.isNotEmpty()) {
-            Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                detectedRefs.forEach { (ch, v) ->
-                    Surface(shape = PillShape, color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f)) {
-                        Text(
-                            text = "BG ${ch.format(currentLanguage)}.${v.format(currentLanguage)}",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                        )
-                    }
-                }
-            }
-        }
 
         Row(
             modifier = Modifier.fillMaxWidth(),
