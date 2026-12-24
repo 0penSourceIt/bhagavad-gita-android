@@ -1,10 +1,17 @@
 package io.github.opensourceit.bhagavadgita.core.common
 
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
+import android.provider.Settings
+import androidx.core.app.NotificationCompat
 import androidx.core.content.FileProvider
+import io.github.opensourceit.bhagavadgita.MainActivity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -42,6 +49,9 @@ object AppUpdateHelper {
     /** Configure your GitHub repo slug ("owner/repo") to enable live in-app APK updates. */
     const val GITHUB_REPO: String = "0penSourceIt/bhagavad-gita-android"
 
+    private const val NOTIFICATION_CHANNEL_ID = "gita_app_updates"
+    private const val NOTIFICATION_ID = 1001
+
     fun getVersionName(context: Context): String {
         return try {
             val info = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -71,6 +81,99 @@ object AppUpdateHelper {
             if (r != c) return r > c
         }
         return false
+    }
+
+    fun canInstallUnknownApps(context: Context): Boolean {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            context.packageManager.canRequestPackageInstalls()
+        } else {
+            true
+        }
+    }
+
+    fun openInstallUnknownAppsSettings(context: Context) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val intent = Intent(
+                Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                Uri.parse("package:${context.packageName}")
+            ).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            context.startActivity(intent)
+        }
+    }
+
+    fun getDownloadedApkFile(context: Context): File {
+        val updatesDir = File(context.cacheDir, "updates").apply { mkdirs() }
+        return File(updatesDir, "gita_update.apk")
+    }
+
+    fun isApkAlreadyDownloaded(context: Context): Boolean {
+        val file = getDownloadedApkFile(context)
+        return file.exists() && file.length() > 100_000L
+    }
+
+    fun triggerApkInstall(context: Context): Result<Unit> {
+        return runCatching {
+            val apkFile = getDownloadedApkFile(context)
+            if (!apkFile.exists() || apkFile.length() < 100_000L) {
+                error("Downloaded APK file not found")
+            }
+            val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", apkFile)
+            val installIntent = Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(uri, "application/vnd.android.package-archive")
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            context.startActivity(installIntent)
+        }
+    }
+
+    fun showUpdateNotification(context: Context, release: AppReleaseInfo) {
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                if (androidx.core.content.ContextCompat.checkSelfPermission(
+                        context,
+                        android.Manifest.permission.POST_NOTIFICATIONS
+                    ) != PackageManager.PERMISSION_GRANTED
+                ) {
+                    return
+                }
+            }
+            val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                val channel = NotificationChannel(
+                    NOTIFICATION_CHANNEL_ID,
+                    "App Updates",
+                    NotificationManager.IMPORTANCE_DEFAULT
+                ).apply {
+                    description = "Notifications for new releases of Gītā app"
+                }
+                notificationManager.createNotificationChannel(channel)
+            }
+
+            val intent = Intent(context, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                putExtra("OPEN_UPDATE_DIALOG", true)
+            }
+            val pendingIntent = PendingIntent.getActivity(
+                context,
+                0,
+                intent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+
+            val builder = NotificationCompat.Builder(context, NOTIFICATION_CHANNEL_ID)
+                .setSmallIcon(android.R.drawable.stat_sys_download_done)
+                .setContentTitle("🚀 Gītā App Update Available (${release.versionName})")
+                .setContentText("Tap to download & install the latest version.")
+                .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+                .setAutoCancel(true)
+                .setContentIntent(pendingIntent)
+
+            notificationManager.notify(NOTIFICATION_ID, builder.build())
+        } catch (_: Exception) {
+            // Ignored if notification permissions not granted
+        }
     }
 
     suspend fun checkForUpdate(context: Context): UpdateCheckResult = withContext(Dispatchers.IO) {
@@ -122,8 +225,7 @@ object AppUpdateHelper {
         onProgress: (Float) -> Unit
     ): Result<Unit> = withContext(Dispatchers.IO) {
         runCatching {
-            val updatesDir = File(context.cacheDir, "updates").apply { mkdirs() }
-            val apkFile = File(updatesDir, "gita_update.apk")
+            val apkFile = getDownloadedApkFile(context)
             val conn = (URL(downloadUrl).openConnection() as HttpURLConnection).apply {
                 instanceFollowRedirects = true
                 connectTimeout = 15_000
@@ -151,12 +253,9 @@ object AppUpdateHelper {
             } finally {
                 conn.disconnect()
             }
-            val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", apkFile)
-            val installIntent = Intent(Intent.ACTION_VIEW).apply {
-                setDataAndType(uri, "application/vnd.android.package-archive")
-                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+            if (canInstallUnknownApps(context)) {
+                triggerApkInstall(context).getOrThrow()
             }
-            context.startActivity(installIntent)
         }
     }
 }

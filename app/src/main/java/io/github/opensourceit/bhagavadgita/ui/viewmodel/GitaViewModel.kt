@@ -519,6 +519,32 @@ class GitaViewModel @Inject constructor(
 
     fun getNoteById(id: Int) = repository.getNoteById(id)
 
+    // Auto In-App Update
+    private val _availableUpdate = MutableStateFlow<io.github.opensourceit.bhagavadgita.core.common.AppReleaseInfo?>(null)
+    val availableUpdate: StateFlow<io.github.opensourceit.bhagavadgita.core.common.AppReleaseInfo?> = _availableUpdate.asStateFlow()
+
+    private val _showAutoUpdateDialog = MutableStateFlow(false)
+    val showAutoUpdateDialog: StateFlow<Boolean> = _showAutoUpdateDialog.asStateFlow()
+
+    fun checkForAppUpdatesOnLaunch(context: android.content.Context) {
+        viewModelScope.launch {
+            val result = io.github.opensourceit.bhagavadgita.core.common.AppUpdateHelper.checkForUpdate(context)
+            if (result is io.github.opensourceit.bhagavadgita.core.common.UpdateCheckResult.UpdateAvailable) {
+                _availableUpdate.value = result.release
+                _showAutoUpdateDialog.value = true
+                io.github.opensourceit.bhagavadgita.core.common.AppUpdateHelper.showUpdateNotification(context, result.release)
+            }
+        }
+    }
+
+    fun openAutoUpdateDialog() {
+        _showAutoUpdateDialog.value = true
+    }
+
+    fun dismissAutoUpdateDialog() {
+        _showAutoUpdateDialog.value = false
+    }
+
     fun createNewNote(
         chapterId: Int,
         verseNumber: Int,

@@ -324,7 +324,12 @@ fun ProfileScreen(
                                 res.onFailure { err ->
                                     updateResult = UpdateCheckResult.Error(err.message ?: "Install failed")
                                 }
-                                if (res.isSuccess) showUpdateDialog = false
+                                if (res.isSuccess) {
+                                    if (!AppUpdateHelper.canInstallUnknownApps(context)) {
+                                        AppUpdateHelper.openInstallUnknownAppsSettings(context)
+                                    }
+                                    showUpdateDialog = false
+                                }
                             }
                         }
                     ) {

@@ -5,24 +5,21 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.hilt.navigation.compose.hiltViewModel
+import io.github.opensourceit.bhagavadgita.core.common.AppReleaseInfo
 import io.github.opensourceit.bhagavadgita.core.common.AppThemeMode
+import io.github.opensourceit.bhagavadgita.core.common.AppUpdateHelper
 import io.github.opensourceit.bhagavadgita.core.common.CustomFontManager
 import io.github.opensourceit.bhagavadgita.core.common.stringResource
 import io.github.opensourceit.bhagavadgita.data.local.DataLoadState
@@ -38,6 +35,7 @@ import io.github.opensourceit.bhagavadgita.ui.theme.shouldUseDarkSystemBarIcons
 import io.github.opensourceit.bhagavadgita.ui.theme.themeBackgroundColor
 import io.github.opensourceit.bhagavadgita.ui.viewmodel.GitaViewModel
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 @AndroidEntryPoint
@@ -85,6 +83,14 @@ class MainActivity : ComponentActivity() {
             val dataLoadState by jsonDataLoader.loadState.collectAsState()
             var loadRetryTrigger by remember { mutableIntStateOf(0) }
 
+            val availableUpdate by viewModel.availableUpdate.collectAsState()
+            val showAutoUpdateDialog by viewModel.showAutoUpdateDialog.collectAsState()
+            val context = LocalContext.current
+
+            LaunchedEffect(Unit) {
+                viewModel.checkForAppUpdatesOnLaunch(context)
+            }
+
             val fontConfig = remember(devanagariFontOpt, englishFontOpt, customDevInfo, customEnInfo, boldShlok) {
                 val customDev = CustomFontManager.loadFontFamily(customDevInfo?.path)
                 val customEn = CustomFontManager.loadFontFamily(customEnInfo?.path)
@@ -113,6 +119,13 @@ class MainActivity : ComponentActivity() {
                 ) {
                     NavGraph()
 
+                    if (showAutoUpdateDialog && availableUpdate != null) {
+                        AutoUpdateDialog(
+                            release = availableUpdate!!,
+                            onDismiss = { viewModel.dismissAutoUpdateDialog() }
+                        )
+                    }
+
                     if (dataLoadState is DataLoadState.Error) {
                         AlertDialog(
                             onDismissRequest = {},
@@ -133,6 +146,9 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         applySystemBarsForColor(window, activeSystemBarColor)
+        if (AppUpdateHelper.isApkAlreadyDownloaded(this) && AppUpdateHelper.canInstallUnknownApps(this)) {
+            AppUpdateHelper.triggerApkInstall(this)
+        }
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
@@ -141,4 +157,139 @@ class MainActivity : ComponentActivity() {
             applySystemBarsForColor(window, activeSystemBarColor)
         }
     }
+}
+
+@Composable
+fun AutoUpdateDialog(
+    release: AppReleaseInfo,
+    onDismiss: () -> Unit
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var downloadProgress by remember { mutableStateOf<Float?>(null) }
+    var errorMessage by remember { mutableStateOf<String?>(null) }
+    var needsPermissionHint by remember { mutableStateOf(false) }
+
+    AlertDialog(
+        onDismissRequest = { if (downloadProgress == null) onDismiss() },
+        title = {
+            Column {
+                Text(
+                    text = "🚀 New Update Available!",
+                    fontWeight = FontWeight.Bold,
+                    style = MaterialTheme.typography.titleMedium
+                )
+                Text(
+                    text = "Version ${release.versionName}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (release.releaseNotes.isNotBlank()) {
+                    Text(
+                        text = release.releaseNotes,
+                        style = MaterialTheme.typography.bodySmall,
+                        maxLines = 6
+                    )
+                }
+
+                if (downloadProgress != null) {
+                    val percent = ((downloadProgress ?: 0f) * 100).toInt()
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(
+                                text = "Downloading update...",
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Text(
+                                text = "$percent%",
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                        LinearProgressIndicator(
+                            progress = { downloadProgress ?: 0f },
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                }
+
+                if (needsPermissionHint) {
+                    Card(
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.4f)
+                        )
+                    ) {
+                        Text(
+                            text = "⚠️ 'Install Unknown Apps' permission required. Tap Allow in Settings to complete update.",
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.padding(10.dp),
+                            color = MaterialTheme.colorScheme.onErrorContainer
+                        )
+                    }
+                }
+
+                if (errorMessage != null) {
+                    Text(
+                        text = errorMessage!!,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            val apkUrl = release.apkDownloadUrl
+            if (needsPermissionHint) {
+                Button(
+                    onClick = {
+                        AppUpdateHelper.openInstallUnknownAppsSettings(context)
+                    }
+                ) {
+                    Text("Allow in Settings")
+                }
+            } else if (apkUrl != null && downloadProgress == null) {
+                Button(
+                    onClick = {
+                        downloadProgress = 0f
+                        errorMessage = null
+                        scope.launch {
+                            val res = AppUpdateHelper.downloadAndInstallApk(
+                                context = context,
+                                downloadUrl = apkUrl,
+                                onProgress = { downloadProgress = it }
+                            )
+                            downloadProgress = null
+                            if (res.isSuccess) {
+                                if (!AppUpdateHelper.canInstallUnknownApps(context)) {
+                                    needsPermissionHint = true
+                                } else {
+                                    onDismiss()
+                                }
+                            } else {
+                                errorMessage = res.exceptionOrNull()?.message ?: "Download failed"
+                            }
+                        }
+                    }
+                ) {
+                    Text("Download & Install")
+                }
+            }
+        },
+        dismissButton = {
+            if (downloadProgress == null) {
+                TextButton(onClick = onDismiss) {
+                    Text("Later")
+                }
+            }
+        }
+    )
 }
