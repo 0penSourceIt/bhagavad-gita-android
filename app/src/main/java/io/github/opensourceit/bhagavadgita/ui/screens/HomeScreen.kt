@@ -1,0 +1,736 @@
+package io.github.opensourceit.bhagavadgita.ui.screens
+
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.automirrored.filled.MenuBook
+import androidx.compose.material.icons.automirrored.filled.NavigateNext
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.material.icons.outlined.BookmarkBorder
+import io.github.opensourceit.bhagavadgita.core.common.AppLanguage
+import io.github.opensourceit.bhagavadgita.core.common.format
+import io.github.opensourceit.bhagavadgita.core.common.stringResource
+import io.github.opensourceit.bhagavadgita.R
+import io.github.opensourceit.bhagavadgita.domain.model.Chapter
+import io.github.opensourceit.bhagavadgita.domain.model.Verse
+import io.github.opensourceit.bhagavadgita.ui.components.GitaAppScaffold
+import io.github.opensourceit.bhagavadgita.ui.components.ShlokText
+import io.github.opensourceit.bhagavadgita.ui.theme.AppCardDefaults
+import io.github.opensourceit.bhagavadgita.ui.theme.AppPalette
+import io.github.opensourceit.bhagavadgita.ui.theme.AppColors
+import io.github.opensourceit.bhagavadgita.ui.theme.PillShape
+import io.github.opensourceit.bhagavadgita.ui.viewmodel.GitaViewModel
+import io.github.opensourceit.bhagavadgita.core.common.rememberAppHaptics
+
+@Composable
+fun HomeScreen(
+    viewModel: GitaViewModel,
+    onVerseClick: (Int, Int) -> Unit,
+    onNavigateToChapters: () -> Unit,
+    onNavigateToProfile: () -> Unit,
+    onNavigateToSearch: () -> Unit,
+    onNavigateToParampara: () -> Unit,
+    onNavigateToBookmarks: () -> Unit,
+    showBottomBar: Boolean = true
+) {
+    val currentLanguage by viewModel.currentLanguage.collectAsState()
+    val shlokOfTheDay by viewModel.shlokOfTheDay.collectAsState()
+    val progressMap by viewModel.allReadingProgress.collectAsState()
+    val chapters by viewModel.chapters.collectAsState()
+    val bookmarks by viewModel.bookmarks.collectAsState()
+    val lastChapterId = viewModel.getLastReadChapter()
+    val lastVerseNum = viewModel.getLastReadVerse()
+    val lastChapterTitle = remember(chapters, lastChapterId) {
+        chapters.firstOrNull { it.id == lastChapterId }?.name
+    }
+    val progress = progressMap[lastChapterId] ?: 0
+
+    GitaAppScaffold(
+        viewModel = viewModel,
+        title = stringResource(R.string.home_title, currentLanguage),
+        showBottomBar = showBottomBar,
+        subtitle = stringResource(R.string.home_subtitle, currentLanguage),
+        showViewToggle = false,
+        showSearch = false,
+        selectedTab = 0,
+        onHomeClick = { },
+        onChaptersClick = onNavigateToChapters,
+        onProfileClick = onNavigateToProfile,
+        onSearchClick = onNavigateToSearch
+    ) { padding ->
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(top = padding.calculateTopPadding()),
+            contentPadding = PaddingValues(bottom = padding.calculateBottomPadding() + 120.dp)
+        ) {
+            item {
+                Spacer(modifier = Modifier.height(16.dp))
+
+                GuruParamparaSection(currentLanguage, onNavigateToParampara)
+
+                Spacer(modifier = Modifier.height(24.dp))
+                
+                ResumeCard(
+                    chapterId = lastChapterId,
+                    chapterName = lastChapterTitle,
+                    verseNum = lastVerseNum,
+                    progress = progress,
+                    currentLanguage = currentLanguage,
+                    onContinue = {
+                        onVerseClick(lastChapterId, lastVerseNum)
+                    }
+                )
+
+                Spacer(modifier = Modifier.height(28.dp))
+
+                shlokOfTheDay?.let { verse ->
+                    val isBookmarked = bookmarks.contains("${verse.chapterId}.${verse.verseNumber}")
+                    ShlokOfTheDaySection(
+                        verse = verse,
+                        isBookmarked = isBookmarked,
+                        currentLanguage = currentLanguage,
+                        onBookmarkToggle = { viewModel.toggleBookmark(verse.chapterId, verse.verseNumber) },
+                        onClick = { onVerseClick(verse.chapterId, verse.verseNumber) }
+                    )
+                }
+                
+                Spacer(modifier = Modifier.height(32.dp))
+
+                HomeBookmarksSection(
+                    currentLanguage = currentLanguage,
+                    viewModel = viewModel,
+                    onNavigate = onNavigateToBookmarks,
+                    onVerseClick = onVerseClick
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun ResumeCard(
+    chapterId: Int,
+    chapterName: String? = null,
+    verseNum: Int,
+    progress: Int,
+    currentLanguage: String,
+    onContinue: () -> Unit
+) {
+    val haptics = rememberAppHaptics()
+    val animatedProgress by animateFloatAsState(
+        targetValue = (progress / 100f).coerceIn(0f, 1f),
+        animationSpec = tween(durationMillis = 650, easing = FastOutSlowInEasing),
+        label = "resumeProgress"
+    )
+    val primary = MaterialTheme.colorScheme.primary
+    val surface = MaterialTheme.colorScheme.surface
+    val cardGradient = Brush.linearGradient(
+        colors = listOf(
+            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
+            surface
+        )
+    )
+
+    Column(modifier = Modifier.padding(horizontal = 20.dp)) {
+        SectionHeader(
+            title = stringResource(R.string.continue_reading, currentLanguage),
+            icon = Icons.AutoMirrored.Filled.MenuBook,
+            iconTint = primary,
+            onSeeAllClick = null
+        )
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        Card(
+            onClick = { haptics.performClick(); onContinue() },
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(24.dp),
+            colors = CardDefaults.cardColors(containerColor = surface),
+            elevation = CardDefaults.cardElevation(defaultElevation = 4.dp, pressedElevation = 1.dp),
+            border = BorderStroke(1.dp, primary.copy(alpha = 0.35f))
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(cardGradient)
+                    .padding(20.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Surface(
+                            shape = PillShape,
+                            color = primary.copy(alpha = 0.16f)
+                        ) {
+                            Text(
+                                text = "BG ${chapterId.format(currentLanguage)}.${verseNum.format(currentLanguage)}",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = 0.8.sp,
+                                color = primary,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(10.dp))
+                        Text(
+                            text = if (!chapterName.isNullOrBlank()) chapterName
+                            else "${stringResource(R.string.chapter, currentLanguage)} ${chapterId.format(currentLanguage)}",
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = "${stringResource(R.string.chapter, currentLanguage)} ${chapterId.format(currentLanguage)} • ${stringResource(R.string.last_read, currentLanguage, verseNum.format(currentLanguage))}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.width(14.dp))
+
+                    // Real animated circular progress ring
+                    Box(
+                        modifier = Modifier.size(62.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CircularProgressIndicator(
+                            progress = { animatedProgress },
+                            modifier = Modifier.fillMaxSize(),
+                            color = primary,
+                            trackColor = primary.copy(alpha = 0.18f),
+                            strokeWidth = 5.dp,
+                            strokeCap = StrokeCap.Round
+                        )
+                        Text(
+                            text = "${progress.format(currentLanguage)}%",
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 13.sp,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(18.dp))
+
+                Surface(
+                    onClick = { haptics.performClick(); onContinue() },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp),
+                    shape = PillShape,
+                    color = AppCardDefaults.activeContainerColor(),
+                    border = AppCardDefaults.activeBorder()
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxSize(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center
+                    ) {
+                        Text(
+                            text = stringResource(R.string.resume, currentLanguage),
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 15.sp,
+                            color = AppCardDefaults.activeContentColor()
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                            contentDescription = null,
+                            tint = AppCardDefaults.activeContentColor(),
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun ShlokOfTheDaySection(
+    verse: Verse,
+    isBookmarked: Boolean = false,
+    currentLanguage: String,
+    onBookmarkToggle: () -> Unit = {},
+    onClick: () -> Unit
+) {
+    val haptics = rememberAppHaptics()
+    val context = LocalContext.current
+    val primary = MaterialTheme.colorScheme.primary
+    val copiedMsg = stringResource(R.string.verse_copied, currentLanguage)
+    val shareText = remember(verse, currentLanguage) {
+        buildString {
+            append(verse.sanskrit.trim())
+            if (verse.translation.isNotBlank()) {
+                append("\n\n")
+                append(verse.translation.trim())
+            }
+            append("\n\n— Bhagavad Gita ${verse.chapterId}.${verse.verseNumber}")
+        }
+    }
+
+    Column(modifier = Modifier.padding(horizontal = 20.dp)) {
+        SectionHeader(
+            title = stringResource(R.string.shlok_of_the_day, currentLanguage),
+            icon = Icons.Default.AutoAwesome,
+            iconTint = primary,
+            onSeeAllClick = null
+        )
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        Card(
+            onClick = { haptics.performClick(); onClick() },
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(24.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+            elevation = CardDefaults.cardElevation(defaultElevation = 4.dp, pressedElevation = 1.dp),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.45f))
+        ) {
+            Column(modifier = Modifier.fillMaxWidth().padding(20.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Surface(
+                        shape = PillShape,
+                        color = MaterialTheme.colorScheme.primaryContainer
+                    ) {
+                        Text(
+                            text = "${stringResource(R.string.daily_wisdom, currentLanguage).uppercase()} • BG ${verse.chapterId.format(currentLanguage)}.${verse.verseNumber.format(currentLanguage)}",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 0.7.sp,
+                            color = primary,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(14.dp))
+
+                // Editorial left accent quote bar
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(IntrinsicSize.Min)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .width(3.5.dp)
+                            .fillMaxHeight()
+                            .clip(PillShape)
+                            .background(primary.copy(alpha = 0.85f))
+                    )
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        ShlokText(
+                            sanskrit = verse.sanskrit,
+                            verseNumber = verse.verseNumber,
+                            lang = currentLanguage,
+                            fontSize = 17f,
+                            textColor = MaterialTheme.colorScheme.onSurface,
+                            textAlign = TextAlign.Start
+                        )
+                        if (verse.translation.isNotBlank()) {
+                            Spacer(modifier = Modifier.height(10.dp))
+                            Text(
+                                text = verse.translation,
+                                fontFamily = io.github.opensourceit.bhagavadgita.ui.theme.getContentFontFamily(currentLanguage),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 3,
+                                overflow = TextOverflow.Ellipsis,
+                                lineHeight = 21.sp
+                            )
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(16.dp))
+                HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
+                Spacer(modifier = Modifier.height(10.dp))
+
+                // Actionable bottom strip: Bookmark | Copy | Share | Read Purport →
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        IconButton(
+                            onClick = { haptics.performClick(); onBookmarkToggle() },
+                            modifier = Modifier.size(36.dp)
+                        ) {
+                            Icon(
+                                imageVector = if (isBookmarked) Icons.Default.Bookmark else Icons.Outlined.BookmarkBorder,
+                                contentDescription = stringResource(R.string.bookmarks, currentLanguage),
+                                tint = if (isBookmarked) primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                        IconButton(
+                            onClick = {
+                                haptics.performClick()
+                                copyTextToClipboard(context, "Bhagavad Gita Verse", shareText, copiedMsg)
+                            },
+                            modifier = Modifier.size(36.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.ContentCopy,
+                                contentDescription = stringResource(R.string.copy_verse, currentLanguage),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                        IconButton(
+                            onClick = {
+                                haptics.performClick()
+                                sharePlainText(context, shareText)
+                            },
+                            modifier = Modifier.size(36.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Share,
+                                contentDescription = stringResource(R.string.share_verse, currentLanguage),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                    }
+
+                    FilledTonalButton(
+                        onClick = { haptics.performClick(); onClick() },
+                        shape = PillShape,
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+                        modifier = Modifier.height(36.dp)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.read_full_purport, currentLanguage),
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                            contentDescription = null,
+                            modifier = Modifier.size(15.dp)
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun GuruParamparaSection(currentLanguage: String, onNavigate: () -> Unit) {
+    val haptics = rememberAppHaptics()
+
+    Column(modifier = Modifier.padding(horizontal = 20.dp)) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            // Left: Krishna
+            Box(
+                modifier = Modifier
+                    .size(70.dp)
+                    .clip(CircleShape)
+                    .border(2.dp, MaterialTheme.colorScheme.primary, CircleShape)
+            ) {
+                Image(
+                    painter = painterResource(id = R.drawable.acharya_1_krishna),
+                    contentDescription = "Krishna",
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop
+                )
+            }
+
+            // Middle: Dotted Line and See Button
+            Box(
+                modifier = Modifier.weight(1f),
+                contentAlignment = Alignment.Center
+            ) {
+                val lineColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)
+                Canvas(modifier = Modifier.fillMaxWidth().height(1.dp)) {
+                    drawLine(
+                        color = lineColor,
+                        start = Offset(0f, 0f),
+                        end = Offset(size.width, 0f),
+                        strokeWidth = 2.dp.toPx(),
+                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 10f), 0f)
+                    )
+                }
+
+                val interactionSource = remember { MutableInteractionSource() }
+                val isPressed by interactionSource.collectIsPressedAsState()
+                val pressScale by animateFloatAsState(
+                    targetValue = if (isPressed) 0.93f else 1f,
+                    animationSpec = spring(
+                        dampingRatio = Spring.DampingRatioMediumBouncy,
+                        stiffness = Spring.StiffnessHigh
+                    ),
+                    label = "paramparaPressScale"
+                )
+                val pressedBg = if (isPressed) {
+                    MaterialTheme.colorScheme.primary.copy(alpha = 0.28f)
+                } else {
+                    AppCardDefaults.activeContainerColor()
+                }
+
+                // Opaque backing keeps dotted line from bleeding through translucent primaryContainer
+                Box(
+                    modifier = Modifier
+                        .graphicsLayer {
+                            scaleX = pressScale
+                            scaleY = pressScale
+                        }
+                        .clip(PillShape)
+                        .background(MaterialTheme.colorScheme.background)
+                ) {
+                    Surface(
+                        onClick = { haptics.performClick(); onNavigate() },
+                        interactionSource = interactionSource,
+                        shape = PillShape,
+                        color = pressedBg,
+                        border = AppCardDefaults.activeBorder(),
+                        shadowElevation = if (isPressed) 0.dp else 2.dp,
+                        modifier = Modifier.height(38.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 14.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center
+                        ) {
+                            Text(
+                                text = stringResource(R.string.see_guru_parampara, currentLanguage),
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = AppCardDefaults.activeContentColor()
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                                contentDescription = null,
+                                modifier = Modifier.size(14.dp),
+                                tint = AppCardDefaults.activeContentColor()
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Right: Srila Prabhupada
+            Box(
+                modifier = Modifier
+                    .size(70.dp)
+                    .clip(CircleShape)
+                    .border(2.dp, MaterialTheme.colorScheme.primary, CircleShape)
+            ) {
+                Image(
+                    painter = painterResource(id = R.drawable.acharya_32_prabhupada_guru_parampara),
+                    contentDescription = stringResource(R.string.srila_prabhupada, currentLanguage),
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun AcharyaCircle(name: String, size: androidx.compose.ui.unit.Dp = 56.dp) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Surface(
+            modifier = Modifier.size(size),
+            shape = CircleShape,
+            border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)),
+            color = MaterialTheme.colorScheme.surface
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(
+                    Icons.Default.Person,
+                    null,
+                    modifier = Modifier.size(size * 0.6f),
+                    tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)
+                )
+            }
+        }
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(
+            text = name,
+            style = MaterialTheme.typography.labelSmall,
+            fontSize = 9.sp,
+            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f)
+        )
+    }
+}
+
+@Composable
+fun ParamparaArrow() {
+    Icon(
+        Icons.AutoMirrored.Filled.ArrowForward, 
+        null, 
+        modifier = Modifier.size(16.dp), 
+        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f)
+    )
+}
+
+@Composable
+fun HomeBookmarksSection(
+    currentLanguage: String,
+    viewModel: GitaViewModel,
+    onNavigate: () -> Unit,
+    onVerseClick: (Int, Int) -> Unit
+) {
+    val bookmarkList by viewModel.recentBookmarks.collectAsState()
+    
+    if (bookmarkList.isNotEmpty()) {
+        Column(modifier = Modifier.padding(horizontal = 20.dp)) {
+            SectionHeader(
+                title = stringResource(R.string.bookmarks, currentLanguage),
+                icon = Icons.Default.Bookmark, 
+                iconTint = AppPalette.SacredGreen,
+                onSeeAllClick = onNavigate,
+                currentLanguage = currentLanguage
+            )
+            
+            Spacer(modifier = Modifier.height(16.dp))
+
+            LazyRow(
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                items(bookmarkList.size) { index -> 
+                    val (chapter, verse) = bookmarkList[index]
+                    BookmarkSmallCard(
+                        chapter = chapter, 
+                        verse = verse,
+                        currentLanguage = currentLanguage,
+                        onClick = { onVerseClick(chapter, verse) }
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun BookmarkSmallCard(chapter: Int, verse: Int, currentLanguage: String, onClick: () -> Unit) {
+    val haptics = rememberAppHaptics()
+
+    Card(
+        onClick = { haptics.performClick(); onClick() },
+        modifier = Modifier.width(160.dp),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 6.dp),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.15f))
+    ) {
+        Row(
+            modifier = Modifier.padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text("${stringResource(R.string.chapter, currentLanguage)} ${chapter.format(currentLanguage)}", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                Text("${stringResource(R.string.verse, currentLanguage)} ${verse.format(currentLanguage)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Icon(Icons.Default.Bookmark, null, modifier = Modifier.size(16.dp), tint = AppPalette.SacredGreen)
+        }
+    }
+}
+
+@Composable
+fun SectionHeader(
+    title: String, 
+    icon: ImageVector? = null, 
+    iconRes: Int? = null,
+    iconTint: Color = MaterialTheme.colorScheme.primary,
+    onSeeAllClick: (() -> Unit)? = null,
+    currentLanguage: String = AppLanguage.ENGLISH.code
+) {
+    val haptics = rememberAppHaptics()
+
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (iconRes != null) {
+                Image(
+                    painter = painterResource(id = iconRes),
+                    contentDescription = null,
+                    modifier = Modifier.size(24.dp)
+                )
+            } else if (icon != null) {
+                Icon(icon, null, modifier = Modifier.size(20.dp), tint = iconTint)
+            }
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+        }
+        if (onSeeAllClick != null) {
+            TextButton(onClick = { haptics.performClick(); onSeeAllClick() }) {
+                Text(stringResource(R.string.see_all, currentLanguage), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium)
+                Icon(Icons.AutoMirrored.Filled.NavigateNext, null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
+            }
+        }
+    }
+}

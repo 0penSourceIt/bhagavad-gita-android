@@ -33,11 +33,11 @@
 -keepclassmembers,allowobfuscation class * {
     @com.google.gson.annotations.SerializedName <fields>;
 }
--keep class com.example.gitayatharoop.data.local.MetadataChapterJson { *; }
--keep class com.example.gitayatharoop.data.local.MetadataTranslationJson { *; }
--keep class com.example.gitayatharoop.data.local.CommonVersesJson { *; }
--keep class com.example.gitayatharoop.data.local.CommonVerseRecord { *; }
--keep class com.example.gitayatharoop.data.local.LanguageContentJson { *; }
--keep class com.example.gitayatharoop.data.local.LanguageVerseRecord { *; }
+-keep class io.github.opensourceit.bhagavadgita.data.local.MetadataChapterJson { *; }
+-keep class io.github.opensourceit.bhagavadgita.data.local.MetadataTranslationJson { *; }
+-keep class io.github.opensourceit.bhagavadgita.data.local.CommonVersesJson { *; }
+-keep class io.github.opensourceit.bhagavadgita.data.local.CommonVerseRecord { *; }
+-keep class io.github.opensourceit.bhagavadgita.data.local.LanguageContentJson { *; }
+-keep class io.github.opensourceit.bhagavadgita.data.local.LanguageVerseRecord { *; }
 -keep class com.google.gson.reflect.TypeToken { *; }
 -keep class * extends com.google.gson.reflect.TypeToken

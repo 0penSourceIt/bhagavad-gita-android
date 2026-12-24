@@ -6,11 +6,11 @@ plugins {
 }
 
 android {
-    namespace = "com.example.gitayatharoop"
+    namespace = "io.github.opensourceit.bhagavadgita"
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "com.example.gitayatharoop"
+        applicationId = "io.github.opensourceit.bhagavadgita"
         minSdk = 24
         targetSdk = 34
         versionCode = 1
