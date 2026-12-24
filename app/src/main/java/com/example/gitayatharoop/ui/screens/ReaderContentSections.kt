@@ -141,15 +141,13 @@ fun EditorialTranslationBlock(
     isDark: Boolean = false,
     onCopyClick: () -> Unit,
     onShareClick: () -> Unit,
-    onHighlightClick: () -> Unit = {}
+    onHighlightClick: () -> Unit = {},
+    onHighlightItemTap: (HighlightEntity) -> Unit = {}
 ) {
     val colors = AppColors.current
     val haptics = rememberAppHaptics()
     val fontSize = (baseFontSize * 1.3f).coerceAtLeast(15f)
     val accentColor = colors.haldiText
-    val annotatedTranslation = remember(translation, highlights, isDark) {
-        applyInlineHighlights(translation, highlights, isDark)
-    }
 
     Column(modifier = Modifier.fillMaxWidth()) {
         SectionHeader(stringResource(R.string.translation_heading, lang))
@@ -172,14 +170,17 @@ fun EditorialTranslationBlock(
                     }
                     .padding(start = 20.dp, end = 18.dp, top = 18.dp, bottom = 18.dp)
             ) {
-                Text(
-                    text = annotatedTranslation,
+                InteractiveHighlightedText(
+                    text = translation,
+                    highlights = highlights,
+                    isDark = isDark,
                     fontFamily = getContentFontFamily(lang),
                     fontSize = fontSize.sp,
-                    fontWeight = FontWeight.Medium,
                     color = colors.haldiText,
                     lineHeight = (fontSize * 1.62f).sp,
                     textAlign = TextAlign.Start,
+                    style = LocalTextStyle.current.copy(fontWeight = FontWeight.Medium),
+                    onHighlightTap = onHighlightItemTap,
                     modifier = Modifier.fillMaxWidth()
                 )
 
@@ -251,7 +252,8 @@ fun PurportSection(
     lang: String,
     highlights: List<HighlightEntity> = emptyList(),
     isDark: Boolean = false,
-    onParagraphLongPress: (String) -> Unit = {}
+    onParagraphLongPress: (String) -> Unit = {},
+    onHighlightItemTap: (HighlightEntity) -> Unit = {}
 ) {
     val colors = AppColors.current
     val headingColor = colors.synonymHeading
@@ -276,11 +278,10 @@ fun PurportSection(
             )
         } else {
             paragraphs.forEachIndexed { idx, para ->
-                val annotatedPara = remember(para, highlights, isDark) {
-                    applyInlineHighlights(para, highlights, isDark)
-                }
-                Text(
-                    text = annotatedPara,
+                InteractiveHighlightedText(
+                    text = para,
+                    highlights = highlights,
+                    isDark = isDark,
                     fontFamily = getContentFontFamily(lang),
                     fontSize = fontSize.sp,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.92f),
@@ -290,15 +291,13 @@ fun PurportSection(
                         lineBreak = LineBreak.Paragraph,
                         hyphens = Hyphens.None
                     ),
+                    onHighlightTap = onHighlightItemTap,
+                    onLongPress = {
+                        haptics.performClick()
+                        onParagraphLongPress(para)
+                    },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .combinedClickable(
-                            onClick = {},
-                            onLongClick = {
-                                haptics.performClick()
-                                onParagraphLongPress(para)
-                            }
-                        )
                         .padding(bottom = if (idx < paragraphs.lastIndex) 14.dp else 0.dp)
                 )
             }

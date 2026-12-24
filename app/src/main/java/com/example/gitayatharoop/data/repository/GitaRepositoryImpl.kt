@@ -492,6 +492,71 @@ class GitaRepositoryImpl @Inject constructor(
         payload.highlights.forEach { gitaDao.insertHighlight(it) }
     }
 
+    override suspend fun saveNewNoteAndReturnId(
+        chapterId: Int,
+        verseNumber: Int,
+        content: String,
+        tags: String,
+        title: String,
+        isPinned: Boolean
+    ): Long {
+        val trimmed = content.trim()
+        if (trimmed.isEmpty()) return 0L
+        val now = System.currentTimeMillis()
+        return gitaDao.insertNoteAndReturnId(
+            NoteEntity(
+                chapterId = chapterId,
+                verseNumber = verseNumber,
+                content = trimmed,
+                title = title.trim(),
+                isPinned = isPinned,
+                timestamp = now,
+                updatedAt = now,
+                tags = tags
+            )
+        )
+    }
+
+    override suspend fun updateNoteById(
+        note: NoteEntity,
+        content: String,
+        tags: String,
+        title: String,
+        isPinned: Boolean
+    ) {
+        val trimmed = content.trim()
+        if (trimmed.isEmpty()) {
+            gitaDao.softDeleteNoteById(note.id, System.currentTimeMillis())
+        } else {
+            val now = System.currentTimeMillis()
+            gitaDao.insertNote(
+                note.copy(
+                    content = trimmed,
+                    title = title.trim(),
+                    tags = tags,
+                    isPinned = isPinned,
+                    timestamp = now,
+                    updatedAt = now,
+                    isDeleted = false,
+                    deletedAt = null
+                )
+            )
+        }
+    }
+
+    override suspend fun softDeleteNoteById(id: Int) {
+        gitaDao.softDeleteNoteById(id, System.currentTimeMillis())
+    }
+
+    override suspend fun setNotePinnedById(id: Int, isPinned: Boolean) {
+        gitaDao.setNotePinnedById(id, isPinned)
+    }
+
+    override fun getNotesForVerseList(chapterId: Int, verseNumber: Int): Flow<List<NoteEntity>> =
+        gitaDao.getNotesForVerseList(chapterId, verseNumber)
+
+    override fun getNoteById(id: Int): Flow<NoteEntity?> = gitaDao.getNoteById(id)
+
     override suspend fun saveHighlight(
         chapterId: Int,
         verseNumber: Int,
@@ -500,9 +565,22 @@ class GitaRepositoryImpl @Inject constructor(
         selectedText: String,
         colorKey: String
     ) {
+        saveHighlightAndReturnId(chapterId, verseNumber, language, fieldType, selectedText, colorKey)
+    }
+
+    override suspend fun saveHighlightAndReturnId(
+        chapterId: Int,
+        verseNumber: Int,
+        language: String,
+        fieldType: String,
+        selectedText: String,
+        colorKey: String,
+        comment: String,
+        linkedNoteId: Int?
+    ): Long {
         val trimmed = selectedText.trim()
-        if (trimmed.isEmpty()) return
-        gitaDao.insertHighlight(
+        if (trimmed.isEmpty()) return 0L
+        return gitaDao.insertHighlightAndReturnId(
             HighlightEntity(
                 chapterId = chapterId,
                 verseNumber = verseNumber,
@@ -510,7 +588,9 @@ class GitaRepositoryImpl @Inject constructor(
                 fieldType = fieldType,
                 selectedText = trimmed,
                 colorKey = colorKey,
-                timestamp = System.currentTimeMillis()
+                timestamp = System.currentTimeMillis(),
+                comment = comment.trim(),
+                linkedNoteId = linkedNoteId
             )
         )
     }
@@ -527,10 +607,21 @@ class GitaRepositoryImpl @Inject constructor(
         gitaDao.updateHighlightColor(id, colorKey)
     }
 
+    override suspend fun updateHighlightComment(id: Int, comment: String) {
+        gitaDao.updateHighlightComment(id, comment.trim())
+    }
+
+    override suspend fun updateHighlightLinkedNote(id: Int, linkedNoteId: Int?) {
+        gitaDao.updateHighlightLinkedNote(id, linkedNoteId)
+    }
+
     override fun getHighlightsForVerse(chapterId: Int, verseNumber: Int, language: String): Flow<List<HighlightEntity>> =
         gitaDao.getHighlightsForVerse(chapterId, verseNumber, language)
 
     override fun getAllHighlights(): Flow<List<HighlightEntity>> = gitaDao.getAllHighlights()
+
+    override fun getAllHighlightsWithComments(): Flow<List<HighlightEntity>> =
+        gitaDao.getAllHighlightsWithComments()
 
     override suspend fun markVerseAsRead(chapterId: Int, verseNumber: Int, rangeEnd: Int?) {
         val date = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())

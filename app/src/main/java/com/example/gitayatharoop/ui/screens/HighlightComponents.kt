@@ -22,6 +22,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.rounded.BorderColor
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ContentCopy
@@ -31,8 +32,10 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -130,13 +133,16 @@ fun HighlightQuoteSheetContent(
     isDark: Boolean,
     currentLanguage: String,
     onSaveHighlight: (selectedText: String, color: HighlightColor) -> Unit,
-    onAddToNote: (selectedText: String) -> Unit
+    onSaveHighlightWithComment: (selectedText: String, color: HighlightColor, comment: String) -> Unit = { t, c, _ -> onSaveHighlight(t, c) },
+    onAddToNote: (selectedText: String, color: HighlightColor) -> Unit
 ) {
     val context = LocalContext.current
     val haptics = rememberAppHaptics()
     val fontConfig = LocalFontConfig.current
 
     var selectedColor by remember { mutableStateOf(HighlightColor.GOLD) }
+    var showCommentInput by remember { mutableStateOf(false) }
+    var commentText by remember { mutableStateOf("") }
     var textValue by remember(sourceText) {
         mutableStateOf(TextFieldValue(text = sourceText, selection = TextRange(0, 0)))
     }
@@ -279,41 +285,88 @@ fun HighlightQuoteSheetContent(
             }
         }
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(14.dp))
 
-        // Actions: Add to Note | Save Highlight
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            FilledTonalButton(
-                onClick = { haptics.performClick(); onAddToNote(chosenText) },
-                shape = PillShape,
-                modifier = Modifier.weight(1f).height(46.dp)
+        if (showCommentInput) {
+            OutlinedTextField(
+                value = commentText,
+                onValueChange = { commentText = it },
+                placeholder = { Text(stringResource(R.string.comment_placeholder, currentLanguage)) },
+                modifier = Modifier.fillMaxWidth().heightIn(min = 84.dp, max = 140.dp),
+                shape = RoundedCornerShape(14.dp)
+            )
+            Spacer(modifier = Modifier.height(10.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End
             ) {
-                Icon(Icons.Rounded.EditNote, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(modifier = Modifier.width(6.dp))
-                Text(
-                    text = stringResource(R.string.add_to_note, currentLanguage),
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1
-                )
+                TextButton(onClick = { showCommentInput = false }) {
+                    Text(stringResource(R.string.cancel, currentLanguage))
+                }
+                Spacer(modifier = Modifier.width(8.dp))
+                Button(
+                    onClick = {
+                        haptics.performClick()
+                        onSaveHighlightWithComment(chosenText, selectedColor, commentText.trim())
+                    },
+                    enabled = commentText.isNotBlank(),
+                    shape = PillShape
+                ) {
+                    Text(stringResource(R.string.save_comment, currentLanguage))
+                }
             }
-            Button(
-                onClick = { haptics.performClick(); onSaveHighlight(chosenText, selectedColor) },
-                shape = PillShape,
-                modifier = Modifier.weight(1f).height(46.dp)
+        } else {
+            // 3 clean actions: Highlight | Comment | Note (Comment & Note auto-save the highlight!)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Icon(Icons.Rounded.BorderColor, contentDescription = null, modifier = Modifier.size(16.dp))
-                Spacer(modifier = Modifier.width(6.dp))
-                Text(
-                    text = stringResource(R.string.highlight_action, currentLanguage) +
-                        if (hasPartialSelection) " ✦" else "",
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1
-                )
+                FilledTonalButton(
+                    onClick = { haptics.performClick(); showCommentInput = true },
+                    shape = PillShape,
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp),
+                    modifier = Modifier.weight(1f).height(46.dp)
+                ) {
+                    Icon(Icons.Outlined.ChatBubbleOutline, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text(
+                        text = stringResource(R.string.add_comment, currentLanguage),
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1
+                    )
+                }
+                FilledTonalButton(
+                    onClick = { haptics.performClick(); onAddToNote(chosenText, selectedColor) },
+                    shape = PillShape,
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp),
+                    modifier = Modifier.weight(1f).height(46.dp)
+                ) {
+                    Icon(Icons.Rounded.EditNote, contentDescription = null, modifier = Modifier.size(17.dp))
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text(
+                        text = stringResource(R.string.add_linked_note, currentLanguage),
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1
+                    )
+                }
+                Button(
+                    onClick = { haptics.performClick(); onSaveHighlight(chosenText, selectedColor) },
+                    shape = PillShape,
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp),
+                    modifier = Modifier.weight(1.15f).height(46.dp)
+                ) {
+                    Icon(Icons.Rounded.BorderColor, contentDescription = null, modifier = Modifier.size(15.dp))
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text(
+                        text = stringResource(R.string.highlight_action, currentLanguage) +
+                            if (hasPartialSelection) " ✦" else "",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1
+                    )
+                }
             }
         }
     }

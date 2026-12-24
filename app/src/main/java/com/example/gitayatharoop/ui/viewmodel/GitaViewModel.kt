@@ -476,10 +476,58 @@ class GitaViewModel @Inject constructor(
 
     fun getNoteForVerse(chapterId: Int, verseNumber: Int) = repository.getNoteForVerse(chapterId, verseNumber)
 
+    fun getNotesForVerseList(chapterId: Int, verseNumber: Int) = repository.getNotesForVerseList(chapterId, verseNumber)
+
+    fun getNoteById(id: Int) = repository.getNoteById(id)
+
+    fun createNewNote(
+        chapterId: Int,
+        verseNumber: Int,
+        content: String,
+        tags: String = "",
+        title: String = "",
+        isPinned: Boolean = false,
+        onCreated: (Int) -> Unit = {}
+    ) {
+        languageManager.clearNoteDraft(chapterId, verseNumber)
+        viewModelScope.launch {
+            val id = repository.saveNewNoteAndReturnId(chapterId, verseNumber, content, tags, title, isPinned).toInt()
+            if (id > 0) onCreated(id)
+        }
+    }
+
+    fun updateNoteById(
+        note: NoteEntity,
+        content: String,
+        tags: String,
+        title: String,
+        isPinned: Boolean
+    ) {
+        languageManager.clearNoteDraft(note.chapterId, note.verseNumber)
+        viewModelScope.launch {
+            repository.updateNoteById(note, content, tags, title, isPinned)
+        }
+    }
+
+    fun moveNoteToTrashById(id: Int) {
+        viewModelScope.launch {
+            repository.softDeleteNoteById(id)
+        }
+    }
+
+    fun toggleNotePinById(id: Int, currentlyPinned: Boolean) {
+        viewModelScope.launch {
+            repository.setNotePinnedById(id, !currentlyPinned)
+        }
+    }
+
     val allNotes = repository.getAllNotes().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    // Highlights (theme-aware reading highlights + quote-to-note)
+    // Highlights & Comments (theme-aware reading highlights + comments + linked notes)
     val allHighlights: StateFlow<List<HighlightEntity>> = repository.getAllHighlights()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val allComments: StateFlow<List<HighlightEntity>> = repository.getAllHighlightsWithComments()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     fun getHighlightsForVerse(chapterId: Int, verseNumber: Int, language: String) =
@@ -498,6 +546,19 @@ class GitaViewModel @Inject constructor(
         }
     }
 
+    suspend fun saveHighlightAndReturnId(
+        chapterId: Int,
+        verseNumber: Int,
+        language: String,
+        fieldType: String,
+        selectedText: String,
+        colorKey: String,
+        comment: String = "",
+        linkedNoteId: Int? = null
+    ): Int = repository.saveHighlightAndReturnId(
+        chapterId, verseNumber, language, fieldType, selectedText, colorKey, comment, linkedNoteId
+    ).toInt()
+
     fun deleteHighlight(id: Int) {
         viewModelScope.launch {
             repository.deleteHighlight(id)
@@ -513,6 +574,18 @@ class GitaViewModel @Inject constructor(
     fun updateHighlightColor(id: Int, colorKey: String) {
         viewModelScope.launch {
             repository.updateHighlightColor(id, colorKey)
+        }
+    }
+
+    fun updateHighlightComment(id: Int, comment: String) {
+        viewModelScope.launch {
+            repository.updateHighlightComment(id, comment)
+        }
+    }
+
+    fun updateHighlightLinkedNote(id: Int, linkedNoteId: Int?) {
+        viewModelScope.launch {
+            repository.updateHighlightLinkedNote(id, linkedNoteId)
         }
     }
 

@@ -17,5 +17,7 @@ data class HighlightEntity(
     @ColumnInfo(name = "field_type") val fieldType: String,
     @ColumnInfo(name = "selected_text") val selectedText: String,
     @ColumnInfo(name = "color_key") val colorKey: String,
-    @ColumnInfo(name = "timestamp") val timestamp: Long = System.currentTimeMillis()
+    @ColumnInfo(name = "timestamp") val timestamp: Long = System.currentTimeMillis(),
+    @ColumnInfo(name = "comment", defaultValue = "") val comment: String = "",
+    @ColumnInfo(name = "linked_note_id") val linkedNoteId: Int? = null
 )

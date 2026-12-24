@@ -25,7 +25,7 @@ import com.example.gitayatharoop.data.local.entities.*
         SearchIndexFtsEntity::class,
         SearchIndexMetadataEntity::class
     ],
-    version = 24,
+    version = 25,
     exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -82,6 +82,13 @@ abstract class AppDatabase : RoomDatabase() {
                         "`color_key` TEXT NOT NULL DEFAULT 'GOLD', " +
                         "`created_at` INTEGER NOT NULL)"
                 )
+            }
+        }
+
+        val MIGRATION_24_25 = object : Migration(24, 25) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `highlights` ADD COLUMN `comment` TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE `highlights` ADD COLUMN `linked_note_id` INTEGER")
             }
         }
     }

@@ -63,6 +63,9 @@ import kotlinx.coroutines.launch
 fun NotesListScreen(
     viewModel: GitaViewModel,
     onNoteClick: (NoteEntity) -> Unit,
+    onOpenStudyHub: (chapterId: Int, verseNumber: Int, tab: Int) -> Unit = { ch, v, _ ->
+        onNoteClick(NoteEntity(chapterId = ch, verseNumber = v, content = ""))
+    },
     onBack: () -> Unit
 ) {
     val currentLanguage by viewModel.currentLanguage.collectAsState()
@@ -73,6 +76,7 @@ fun NotesListScreen(
     val sortOrder by viewModel.noteSortOrder.collectAsState()
     val notesList by viewModel.filteredNotes.collectAsState()
     val allNotesList by viewModel.allNotes.collectAsState()
+    val allComments by viewModel.allComments.collectAsState()
     val trashedNotes by viewModel.trashedNotes.collectAsState()
     val allHighlights by viewModel.allHighlights.collectAsState()
 
@@ -144,7 +148,7 @@ fun NotesListScreen(
                 .fillMaxSize()
                 .padding(padding)
         ) {
-            // Segmented Notes | Highlights | Trash tabs + Export/Backup menu pill
+            // Segmented SSOT tabs: Notes | Comments | Highlights | Trash + Export/Backup menu pill
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -152,55 +156,41 @@ fun NotesListScreen(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Surface(
-                    onClick = { haptics.performClick(); selectedTab = 0 },
-                    shape = PillShape,
-                    color = if (selectedTab == 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
-                    border = if (selectedTab == 0) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.45f)),
-                    modifier = Modifier.weight(1f).height(38.dp)
+                Row(
+                    modifier = Modifier
+                        .weight(1f)
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Text(
-                            text = "${stringResource(R.string.tab_notes, currentLanguage)} (${allNotesList.size.format(currentLanguage)})",
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            maxLines = 1,
-                            color = if (selectedTab == 0) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
-                        )
-                    }
-                }
-                Surface(
-                    onClick = { haptics.performClick(); selectedTab = 1 },
-                    shape = PillShape,
-                    color = if (selectedTab == 1) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
-                    border = if (selectedTab == 1) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.45f)),
-                    modifier = Modifier.weight(1f).height(38.dp)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Text(
-                            text = "${stringResource(R.string.tab_highlights, currentLanguage)} (${allHighlights.size.format(currentLanguage)})",
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            maxLines = 1,
-                            color = if (selectedTab == 1) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
-                        )
-                    }
-                }
-                Surface(
-                    onClick = { haptics.performClick(); selectedTab = 2 },
-                    shape = PillShape,
-                    color = if (selectedTab == 2) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
-                    border = if (selectedTab == 2) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.45f)),
-                    modifier = Modifier.weight(0.85f).height(38.dp)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Text(
-                            text = "${stringResource(R.string.tab_trash, currentLanguage)} (${trashedNotes.size.format(currentLanguage)})",
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            maxLines = 1,
-                            color = if (selectedTab == 2) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
-                        )
+                    val tabs = listOf(
+                        Triple(0, stringResource(R.string.tab_notes, currentLanguage), allNotesList.size),
+                        Triple(1, stringResource(R.string.tab_comments, currentLanguage), allComments.size),
+                        Triple(2, stringResource(R.string.tab_highlights, currentLanguage), allHighlights.size),
+                        Triple(3, stringResource(R.string.tab_trash, currentLanguage), trashedNotes.size)
+                    )
+                    tabs.forEach { (idx, label, count) ->
+                        val active = selectedTab == idx
+                        Surface(
+                            onClick = { haptics.performClick(); selectedTab = idx },
+                            shape = PillShape,
+                            color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
+                            border = if (active) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.45f)),
+                            modifier = Modifier.height(36.dp)
+                        ) {
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier.padding(horizontal = 12.dp)
+                            ) {
+                                Text(
+                                    text = "$label (${count.format(currentLanguage)})",
+                                    fontSize = 11.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    color = if (active) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
+                                )
+                            }
+                        }
                     }
                 }
                 Box {
@@ -462,7 +452,34 @@ fun NotesListScreen(
                     }
                 }
             } else if (selectedTab == 1) {
-                // Saved Highlights tab
+                // Comments tab (shared SSOT CommentStudyCard)
+                if (allComments.isEmpty()) {
+                    EmptyState(
+                        icon = Icons.Rounded.BorderColor,
+                        title = stringResource(R.string.no_comments_title, currentLanguage),
+                        description = stringResource(R.string.no_comments_desc, currentLanguage)
+                    )
+                } else {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        items(items = allComments, key = { "cmt_${it.id}" }) { hl ->
+                            CommentStudyCard(
+                                highlight = hl,
+                                isDark = isDarkTheme,
+                                currentLanguage = currentLanguage,
+                                showVerseRef = true,
+                                onOpen = { onOpenStudyHub(hl.chapterId, hl.verseNumber, 1) },
+                                onEditComment = { updated -> viewModel.updateHighlightComment(hl.id, updated) },
+                                onDeleteComment = { viewModel.updateHighlightComment(hl.id, "") }
+                            )
+                        }
+                    }
+                }
+            } else if (selectedTab == 2) {
+                // Saved Highlights tab (shared SSOT HighlightStudyCard)
                 if (allHighlights.isEmpty()) {
                     EmptyState(
                         icon = Icons.Rounded.BorderColor,
@@ -480,19 +497,14 @@ fun NotesListScreen(
                             key = { "hl_${it.id}" },
                             contentType = { "highlight_card" }
                         ) { hl ->
-                            HighlightCard(
+                            HighlightStudyCard(
                                 highlight = hl,
                                 isDark = isDarkTheme,
                                 currentLanguage = currentLanguage,
-                                onClick = {
-                                    onNoteClick(
-                                        NoteEntity(
-                                            chapterId = hl.chapterId,
-                                            verseNumber = hl.verseNumber,
-                                            content = hl.selectedText
-                                        )
-                                    )
-                                },
+                                showVerseRef = true,
+                                onOpen = { onOpenStudyHub(hl.chapterId, hl.verseNumber, 2) },
+                                onRecolor = { newColor -> viewModel.updateHighlightColor(hl.id, newColor.key) },
+                                onSaveComment = { comment -> viewModel.updateHighlightComment(hl.id, comment) },
                                 onDelete = {
                                     val backup = hl
                                     viewModel.deleteHighlight(hl.id)

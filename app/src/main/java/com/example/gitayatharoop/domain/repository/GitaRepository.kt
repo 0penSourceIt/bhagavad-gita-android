@@ -67,17 +67,50 @@ interface GitaRepository {
     fun getTrashedNotes(): Flow<List<NoteEntity>>
     fun getNotesForChapter(chapterId: Int): Flow<List<NoteEntity>>
 
+    suspend fun saveNewNoteAndReturnId(
+        chapterId: Int,
+        verseNumber: Int,
+        content: String,
+        tags: String = "",
+        title: String = "",
+        isPinned: Boolean = false
+    ): Long
+    suspend fun updateNoteById(
+        note: NoteEntity,
+        content: String,
+        tags: String,
+        title: String,
+        isPinned: Boolean
+    )
+    suspend fun softDeleteNoteById(id: Int)
+    suspend fun setNotePinnedById(id: Int, isPinned: Boolean)
+    fun getNotesForVerseList(chapterId: Int, verseNumber: Int): Flow<List<NoteEntity>>
+    fun getNoteById(id: Int): Flow<NoteEntity?>
+
     // Journal Backup & Restore
     suspend fun exportJournalBackup(): JournalBackupPayload
     suspend fun importJournalBackup(payload: JournalBackupPayload)
 
     // Highlights
     suspend fun saveHighlight(chapterId: Int, verseNumber: Int, language: String, fieldType: String, selectedText: String, colorKey: String)
+    suspend fun saveHighlightAndReturnId(
+        chapterId: Int,
+        verseNumber: Int,
+        language: String,
+        fieldType: String,
+        selectedText: String,
+        colorKey: String,
+        comment: String = "",
+        linkedNoteId: Int? = null
+    ): Long
     suspend fun deleteHighlight(id: Int)
     suspend fun restoreHighlight(highlight: HighlightEntity)
     suspend fun updateHighlightColor(id: Int, colorKey: String)
+    suspend fun updateHighlightComment(id: Int, comment: String)
+    suspend fun updateHighlightLinkedNote(id: Int, linkedNoteId: Int?)
     fun getHighlightsForVerse(chapterId: Int, verseNumber: Int, language: String): Flow<List<HighlightEntity>>
     fun getAllHighlights(): Flow<List<HighlightEntity>>
+    fun getAllHighlightsWithComments(): Flow<List<HighlightEntity>>
 
     // Stats
     suspend fun markVerseAsRead(chapterId: Int, verseNumber: Int, rangeEnd: Int? = null)

@@ -64,8 +64,21 @@ sealed class Screen(val route: String) {
     object VerseList : Screen("verse_list/{chapterId}") {
         fun createRoute(chapterId: Int) = "verse_list/$chapterId"
     }
-    object VerseReader : Screen("verse_reader/{chapterId}/{verseId}") {
-        fun createRoute(chapterId: Int, verseId: Int) = "verse_reader/$chapterId/$verseId"
+    object VerseReader : Screen("verse_reader/{chapterId}/{verseId}?openNotesTab={openNotesTab}&readMode={readMode}&noteId={noteId}") {
+        fun createRoute(
+            chapterId: Int,
+            verseId: Int,
+            openNotesTab: Int? = null,
+            readMode: Boolean = false,
+            noteId: Int? = null
+        ): String {
+            val base = "verse_reader/$chapterId/$verseId"
+            return if (openNotesTab != null) {
+                "$base?openNotesTab=$openNotesTab&readMode=$readMode&noteId=${noteId ?: -1}"
+            } else {
+                base
+            }
+        }
     }
     object Profile : Screen("profile")
     object Search : Screen("search?chapterId={chapterId}") {
@@ -108,7 +121,8 @@ fun resolveRestorableRoute(destinationRoute: String?, arguments: Bundle?): Strin
 }
 
 fun extractChapterIdFromVerseReaderRoute(route: String): Int? {
-    val parts = route.split("/")
+    val cleanRoute = route.substringBefore("?")
+    val parts = cleanRoute.split("/")
     if (parts.size == 3 && parts[0] == "verse_reader") {
         return parts[1].toIntOrNull()?.takeIf { it in 1..18 }
     }
@@ -295,11 +309,17 @@ fun NavGraph() {
             route = Screen.VerseReader.route,
             arguments = listOf(
                 navArgument("chapterId") { type = NavType.IntType },
-                navArgument("verseId") { type = NavType.IntType }
+                navArgument("verseId") { type = NavType.IntType },
+                navArgument("openNotesTab") { type = NavType.IntType; defaultValue = -1 },
+                navArgument("readMode") { type = NavType.BoolType; defaultValue = false },
+                navArgument("noteId") { type = NavType.IntType; defaultValue = -1 }
             )
         ) { backStackEntry ->
             val chapterId = backStackEntry.arguments?.getInt("chapterId") ?: 1
             val verseNumber = backStackEntry.arguments?.getInt("verseId") ?: 1
+            val openNotesTab = backStackEntry.arguments?.getInt("openNotesTab")?.takeIf { it >= 0 }
+            val readMode = backStackEntry.arguments?.getBoolean("readMode") ?: false
+            val noteId = backStackEntry.arguments?.getInt("noteId")?.takeIf { it > 0 }
             val verseState = viewModel.getVerse(chapterId, verseNumber).collectAsState(initial = null)
             
             // Fallback verse for UI testing (totalVersesInChapter from 0 to avoid hardcode)
@@ -321,7 +341,10 @@ fun NavGraph() {
                 onBack = { navController.popBackStackSafely() },
                 onNavigateToSearch = { chId ->
                     navController.navigate(Screen.Search.createRoute(chId))
-                }
+                },
+                initialOpenNotesTab = openNotesTab,
+                initialReadMode = readMode,
+                initialNoteId = noteId
             )
         }
         composable(Screen.Profile.route) {
@@ -346,7 +369,24 @@ fun NavGraph() {
             NotesListScreen(
                 viewModel = viewModel,
                 onNoteClick = { note ->
-                    navController.navigate(Screen.VerseReader.createRoute(note.chapterId, note.verseNumber))
+                    navController.navigate(
+                        Screen.VerseReader.createRoute(
+                            chapterId = note.chapterId,
+                            verseId = note.verseNumber,
+                            openNotesTab = 0,
+                            readMode = note.id > 0,
+                            noteId = note.id.takeIf { it > 0 }
+                        )
+                    )
+                },
+                onOpenStudyHub = { chapterId, verseNumber, tab ->
+                    navController.navigate(
+                        Screen.VerseReader.createRoute(
+                            chapterId = chapterId,
+                            verseId = verseNumber,
+                            openNotesTab = tab
+                        )
+                    )
                 },
                 onBack = { navController.popBackStackSafely() }
             )

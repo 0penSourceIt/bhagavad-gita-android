@@ -21,6 +21,7 @@ import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import com.example.gitayatharoop.core.common.JournalBackupHelper
+import com.example.gitayatharoop.core.common.MarkdownVisualTransformation
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -486,10 +487,13 @@ fun VerseNoteSheetContent(
 
         Spacer(modifier = Modifier.height(8.dp))
 
-        // Distraction-free note editor
+        // Distraction-free note editor with LIVE WYSIWYG-lite Markdown formatting
+        val mdAccent = MaterialTheme.colorScheme.primary
+        val markdownTransformation = remember(mdAccent) { MarkdownVisualTransformation(mdAccent) }
         OutlinedTextField(
             value = noteFieldValue,
             onValueChange = { noteFieldValue = it },
+            visualTransformation = markdownTransformation,
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 136.dp, max = 260.dp),

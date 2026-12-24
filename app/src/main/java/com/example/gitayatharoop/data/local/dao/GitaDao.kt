@@ -240,6 +240,21 @@ interface GitaDao {
     @Query("SELECT * FROM notes WHERE chapter_id = :chapterId AND is_deleted = 0 ORDER BY is_pinned DESC, timestamp DESC")
     fun getNotesForChapter(chapterId: Int): Flow<List<NoteEntity>>
 
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertNoteAndReturnId(note: NoteEntity): Long
+
+    @Query("SELECT * FROM notes WHERE chapter_id = :chapterId AND verse_number = :verseNum AND is_deleted = 0 ORDER BY is_pinned DESC, timestamp DESC")
+    fun getNotesForVerseList(chapterId: Int, verseNum: Int): Flow<List<NoteEntity>>
+
+    @Query("SELECT * FROM notes WHERE id = :id LIMIT 1")
+    fun getNoteById(id: Int): Flow<NoteEntity?>
+
+    @Query("UPDATE notes SET is_deleted = 1, deleted_at = :deletedAt WHERE id = :id")
+    suspend fun softDeleteNoteById(id: Int, deletedAt: Long)
+
+    @Query("UPDATE notes SET is_pinned = :isPinned WHERE id = :id")
+    suspend fun setNotePinnedById(id: Int, isPinned: Boolean)
+
     @Query("SELECT * FROM highlights")
     suspend fun getAllHighlightsSync(): List<HighlightEntity>
 
@@ -247,17 +262,29 @@ interface GitaDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertHighlight(highlight: HighlightEntity)
 
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertHighlightAndReturnId(highlight: HighlightEntity): Long
+
     @Query("SELECT * FROM highlights WHERE chapter_id = :chapterId AND verse_number = :verseNum AND language = :lang ORDER BY timestamp DESC")
     fun getHighlightsForVerse(chapterId: Int, verseNum: Int, lang: String): Flow<List<HighlightEntity>>
 
     @Query("SELECT * FROM highlights ORDER BY timestamp DESC")
     fun getAllHighlights(): Flow<List<HighlightEntity>>
 
+    @Query("SELECT * FROM highlights WHERE TRIM(comment) != '' ORDER BY timestamp DESC")
+    fun getAllHighlightsWithComments(): Flow<List<HighlightEntity>>
+
     @Query("DELETE FROM highlights WHERE id = :id")
     suspend fun deleteHighlight(id: Int)
 
     @Query("UPDATE highlights SET color_key = :colorKey WHERE id = :id")
     suspend fun updateHighlightColor(id: Int, colorKey: String)
+
+    @Query("UPDATE highlights SET comment = :comment WHERE id = :id")
+    suspend fun updateHighlightComment(id: Int, comment: String)
+
+    @Query("UPDATE highlights SET linked_note_id = :linkedNoteId WHERE id = :id")
+    suspend fun updateHighlightLinkedNote(id: Int, linkedNoteId: Int?)
 
     // Stats
     @Insert(onConflict = OnConflictStrategy.REPLACE)
