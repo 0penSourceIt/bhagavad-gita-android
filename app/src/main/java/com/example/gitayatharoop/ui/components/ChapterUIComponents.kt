@@ -76,14 +76,16 @@ fun ChapterGridCard(
                 modifier = Modifier.fillMaxSize()
             )
 
-            // Scrim / Gradient for text readability at bottom
+            // Scrim / Gradient for text readability at bottom (proportional, DPI-independent)
             Box(
                 modifier = Modifier
                     .fillMaxSize()
                     .background(
                         Brush.verticalGradient(
-                            colors = listOf(AppPalette.Transparent, AppPalette.Black.copy(alpha = 0.7f)),
-                            startY = 400f
+                            0.0f to AppPalette.Transparent,
+                            0.45f to AppPalette.Transparent,
+                            0.72f to AppPalette.Black.copy(alpha = 0.42f),
+                            1.0f to AppPalette.Black.copy(alpha = 0.82f)
                         )
                     )
             )
@@ -92,7 +94,7 @@ fun ChapterGridCard(
             Box(
                 modifier = Modifier
                     .padding(8.dp)
-                    .size(32.dp) // Larger to accommodate broad boundary
+                    .size(34.dp)
                     .align(Alignment.TopStart),
                 contentAlignment = Alignment.Center
             ) {
@@ -100,8 +102,8 @@ fun ChapterGridCard(
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     shape = CircleShape,
-                    color = AppPalette.Black.copy(alpha = 0.2f),
-                    border = BorderStroke(1.dp, AppPalette.White.copy(alpha = 0.1f))
+                    color = AppPalette.Black.copy(alpha = 0.25f),
+                    border = BorderStroke(1.dp, AppPalette.White.copy(alpha = 0.14f))
                 ) {}
 
                 // Progress Boundary (Broad)
@@ -110,15 +112,15 @@ fun ChapterGridCard(
                         progress = { progress / 100f },
                         modifier = Modifier.fillMaxSize(),
                         color = if (progress >= 100) AppPalette.White else colors.incompleteProgress,
-                        strokeWidth = 3.5.dp, // Broad boundary
+                        strokeWidth = 3.5.dp,
                         trackColor = AppPalette.Transparent,
                         strokeCap = androidx.compose.ui.graphics.StrokeCap.Round
                     )
                 }
 
-                // Inner Circle with Number (Dark Brown)
+                // Inner Circle with Dead-Center Number
                 Surface(
-                    modifier = Modifier.size(22.dp), // Slightly smaller inner circle
+                    modifier = Modifier.size(24.dp),
                     shape = CircleShape,
                     color = colors.chapterNumberCircle,
                 ) {
@@ -126,8 +128,18 @@ fun ChapterGridCard(
                         Text(
                             text = chapter.number.format(currentLanguage),
                             color = AppPalette.White,
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.ExtraBold,
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontSize = 10.5.sp,
+                                lineHeight = 11.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                letterSpacing = 0.sp,
+                                platformStyle = PlatformTextStyle(includeFontPadding = false),
+                                lineHeightStyle = LineHeightStyle(
+                                    alignment = LineHeightStyle.Alignment.Center,
+                                    trim = LineHeightStyle.Trim.Both
+                                )
+                            ),
+                            maxLines = 1,
                             textAlign = TextAlign.Center
                         )
                     }
@@ -144,20 +156,27 @@ fun ChapterGridCard(
                 Text(
                     text = chapter.name,
                     color = AppPalette.White,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 2, // Allow wrapping for full visibility
-                    overflow = TextOverflow.Visible
+                    style = MaterialTheme.typography.titleSmall.copy(
+                        fontSize = 14.sp,
+                        lineHeight = 17.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        platformStyle = PlatformTextStyle(includeFontPadding = false)
+                    ),
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
                 )
                 if (chapter.subtitle.isNotEmpty()) {
+                    Spacer(modifier = Modifier.height(4.dp))
                     Text(
                         text = chapter.subtitle,
-                        color = AppPalette.White.copy(alpha = 0.8f),
-                        style = MaterialTheme.typography.bodySmall,
-                        fontSize = 12.sp,
+                        color = AppPalette.White.copy(alpha = 0.85f),
+                        style = MaterialTheme.typography.bodySmall.copy(
+                            fontSize = 11.5.sp,
+                            lineHeight = 15.sp,
+                            platformStyle = PlatformTextStyle(includeFontPadding = false)
+                        ),
                         maxLines = 2,
-                        overflow = TextOverflow.Visible
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
             }

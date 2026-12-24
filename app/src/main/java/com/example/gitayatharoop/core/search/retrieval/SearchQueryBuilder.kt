@@ -29,8 +29,8 @@ object SearchQueryBuilder {
     private val NO_MATCH_SENTINEL = "\"__gita_no_match_sentinel__\""
     private val FTS_KEYWORDS = setOf("AND", "OR", "NOT", "NEAR")
 
-    private val VERSE_REF_REGEX = Regex("^(?:bg|gita|chapter|ch|अध्याय|अ\\.?)?\\s*(\\d{1,2})\\s*[.:/\\-]\\s*(\\d{1,2})$", RegexOption.IGNORE_CASE)
-    private val SPACE_VERSE_REF_REGEX = Regex("^(?:bg|gita)\\s+(\\d{1,2})\\s+(\\d{1,2})$", RegexOption.IGNORE_CASE)
+    private val VERSE_REF_REGEX = Regex("^(?:bg|gita|chapter|ch|अध्याय|अ\\.?)?\\s*(\\d{1,2})\\s*[.:/,\\-]\\s*(\\d{1,2})$", RegexOption.IGNORE_CASE)
+    private val SPACE_VERSE_REF_REGEX = Regex("^(?:bg|gita|chapter|ch|अध्याय|अ\\.?)?\\s*(\\d{1,2})\\s+(\\d{1,2})$", RegexOption.IGNORE_CASE)
     private val CHAPTER_REF_REGEX = Regex("^(?:chapter|ch|अध्याय|अ\\.?)\\s*(\\d{1,2})$", RegexOption.IGNORE_CASE)
 
     /**

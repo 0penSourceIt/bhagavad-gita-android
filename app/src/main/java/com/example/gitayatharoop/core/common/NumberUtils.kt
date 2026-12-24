@@ -36,14 +36,19 @@ object NumberUtils {
     }
     
     /**
-     * Translates digits in complex shloka strings (formatting markers like || १ ||).
+     * Translates digits in complex shloka strings (e.g. ॥ १ ॥).
+     * Uses Devanagari double-danda (॥) with non-breaking spaces (\u00A0) for Devanagari lines
+     * so the marker matches the shlok font weight/height and never breaks across lines.
      */
     fun translateShlokaDigits(sanskrit: String, lang: String): String {
-        val numberRegex = Regex("([|॥।]{1,2})\\s*([\\d\\u0966-\\u096F\\s-]+)\\s*([|॥।]{1,2})")
+        val numberRegex = Regex("\\s*([|॥।]{1,2})\\s*([\\d\\u0966-\\u096F\\s-]+)\\s*([|॥।]{1,2})")
+        val hasDevanagari = sanskrit.any { it in '\u0900'..'\u097F' }
+        val danda = if (hasDevanagari) "॥" else "||"
+        val nbsp = '\u00A0'
         return sanskrit.replace(numberRegex) { matchResult ->
-            val num = matchResult.groupValues[2].trim()
+            val num = matchResult.groupValues[2].trim().replace(Regex("\\s+"), "")
             val formattedNum = format(num, lang)
-            "|| $formattedNum ||"
+            "$nbsp$danda$nbsp$formattedNum$nbsp$danda"
         }
     }
 }

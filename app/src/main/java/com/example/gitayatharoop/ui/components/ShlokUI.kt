@@ -8,8 +8,11 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.gitayatharoop.core.common.AppLanguage
@@ -50,18 +53,21 @@ fun ShlokText(
             val isSpeaker = line.contains("उवाच") || line.contains("uvāca")
             val isLastLine = index == rawLines.size - 1 && !isSpeaker
             var displayText = line.trim()
-            if (isLastLine && !line.contains("||")) {
+            val lineHasDevanagari = displayText.any { it in '\u0900'..'\u097F' }
+            if (isLastLine && !displayText.contains("||") && !displayText.contains("॥")) {
                 val numberText = if (rangeEnd != null) {
                     "${verseNumber.format(lang)}-${rangeEnd.format(lang)}"
                 } else {
                     verseNumber.format(lang)
                 }
-                displayText = "$displayText || $numberText ||"
+                val danda = if (lineHasDevanagari) "॥" else "||"
+                val nbsp = '\u00A0'
+                displayText = "$displayText$nbsp$danda$nbsp$numberText$nbsp$danda"
             }
             ParsedShlokLine(
                 text = displayText,
                 isSpeaker = isSpeaker,
-                hasDevanagari = displayText.any { it in '\u0900'..'\u097F' }
+                hasDevanagari = lineHasDevanagari
             )
         }
     }
@@ -83,8 +89,30 @@ fun ShlokText(
             else -> FontWeight.Medium
         }
 
+        val styledLine = remember(line.text, finalFontSize, shlokWeight, shlokFontFamily) {
+            val markerMatch = Regex("[\\u00A0\\s]*([॥|]{1,2}[\\u00A0\\s]*[\\d\\u0966-\\u096F-]+?[\\u00A0\\s]*[॥|]{1,2})\\s*$")
+                .find(line.text)
+            if (markerMatch != null) {
+                buildAnnotatedString {
+                    append(line.text.substring(0, markerMatch.range.first))
+                    append('\u00A0')
+                    withStyle(
+                        SpanStyle(
+                            fontSize = (finalFontSize * 0.90f).sp,
+                            fontWeight = shlokWeight,
+                            fontFamily = shlokFontFamily
+                        )
+                    ) {
+                        append(markerMatch.groupValues[1])
+                    }
+                }
+            } else {
+                buildAnnotatedString { append(line.text) }
+            }
+        }
+
         Text(
-            text = line.text,
+            text = styledLine,
             fontSize = finalFontSize.sp,
             fontFamily = shlokFontFamily,
             fontWeight = shlokWeight,

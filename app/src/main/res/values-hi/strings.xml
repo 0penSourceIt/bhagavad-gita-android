@@ -182,6 +182,7 @@
     <string name="search_matched_in">%1$s में मिला</string>
     <string name="search_jump_to_verse">सीधे श्लोक %1$s.%2$s खोलें</string>
     <string name="search_jump_to_chapter">अध्याय %1$s खोलें</string>
+    <string name="search_invalid_verse_range">अध्याय %1$s में केवल %2$s श्लोक हैं</string>
     <string name="search_recent">हाल की खोजें</string>
     <string name="search_popular_topics">प्रमुख विषय</string>
     <string name="search_hint_reference">सुझाव: सीधे जाने के लिए 2.47 या 18.66 लिखें</string>

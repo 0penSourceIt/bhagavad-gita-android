@@ -183,6 +183,7 @@
     <string name="search_matched_in">Matched in %1$s</string>
     <string name="search_jump_to_verse">Jump to BG %1$s.%2$s</string>
     <string name="search_jump_to_chapter">Open Chapter %1$s</string>
+    <string name="search_invalid_verse_range">Chapter %1$s has only %2$s verses</string>
     <string name="search_recent">Recent Searches</string>
     <string name="search_popular_topics">Explore Topics</string>
     <string name="search_hint_reference">Tip: Type 2.47 or 18.66 to jump directly</string>

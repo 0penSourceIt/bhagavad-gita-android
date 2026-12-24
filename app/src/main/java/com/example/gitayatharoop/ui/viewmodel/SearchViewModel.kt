@@ -27,6 +27,17 @@ data class SearchDisplayResult(
     val verse: Verse? = null
 )
 
+/**
+ * Validated direct jump preview resolved independently of search content filters & chapter scope.
+ */
+data class DirectJumpPreview(
+    val reference: VerseReference,
+    val chapterName: String = "",
+    val verseSnippet: String = "",
+    val maxVerses: Int = 0,
+    val isValid: Boolean = true
+)
+
 private fun SearchField.toDisplayContentType(): DisplayContentType = when (this) {
     SearchField.SHLOK, SearchField.TRANSLITERATION -> DisplayContentType.SHLOK
     SearchField.SHABDARTH -> DisplayContentType.SYNONYMS
@@ -82,6 +93,58 @@ class SearchViewModel @Inject constructor(
         .map { SearchQueryBuilder.parseVerseReference(it) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
+    /**
+     * Live validated preview for direct chapter.shlok jump (independent of active pills & chapter scope).
+     */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val directJumpPreview: StateFlow<DirectJumpPreview?> = combine(
+        parsedReference,
+        _selectedLanguage
+    ) { ref, lang -> ref to lang }
+        .flatMapLatest { (ref, lang) ->
+            if (ref == null) {
+                flowOf(null)
+            } else {
+                when (ref) {
+                    is VerseReference.ChapterRef -> {
+                        repository.getChapters(lang.code).map { chapters ->
+                            val chapter = chapters.find { it.number == ref.chapterId }
+                            DirectJumpPreview(
+                                reference = ref,
+                                chapterName = chapter?.name.orEmpty(),
+                                verseSnippet = chapter?.subtitle.orEmpty(),
+                                maxVerses = chapter?.verseCount ?: 0,
+                                isValid = chapter != null
+                            )
+                        }
+                    }
+                    is VerseReference.VerseRef -> {
+                        combine(
+                            repository.getChapters(lang.code),
+                            repository.getVerseDetail(ref.chapterId, ref.verseNumber, lang.code)
+                        ) { chapters, verse ->
+                            val chapter = chapters.find { it.number == ref.chapterId }
+                            val maxVerses = chapter?.verseCount ?: 0
+                            val isValid = maxVerses > 0 && ref.verseNumber in 1..maxVerses
+                            val snippet = verse?.sanskrit
+                                ?.lineSequence()
+                                ?.map { it.trim() }
+                                ?.firstOrNull { it.isNotEmpty() && !it.contains("उवाच") }
+                                ?: verse?.translation?.take(90).orEmpty()
+                            DirectJumpPreview(
+                                reference = ref,
+                                chapterName = chapter?.name.orEmpty(),
+                                verseSnippet = if (isValid) snippet else "",
+                                maxVerses = maxVerses,
+                                isValid = isValid
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
+
     @OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
     private val rawSearchResults: StateFlow<List<SearchMatch>> = combine(
         searchQuery.debounce(240).distinctUntilChanged(),
@@ -92,11 +155,12 @@ class SearchViewModel @Inject constructor(
         Quad(query, mode, lang, types)
     }
         .flatMapLatest { (query, mode, lang, types) ->
-            if (query.trim().length < 2) {
+            val trimmed = query.trim()
+            if (trimmed.length < 2 || SearchQueryBuilder.parseVerseReference(trimmed) != null) {
                 flowOf(emptyList())
             } else {
                 val allowedFields = types.flatMap { it.getSearchFields() }.toSet()
-                repository.searchAdvanced(query.trim(), mode, lang.code, allowedFields)
+                repository.searchAdvanced(trimmed, mode, lang.code, allowedFields)
             }
         }
         .stateIn(

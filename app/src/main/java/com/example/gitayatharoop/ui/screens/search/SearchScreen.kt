@@ -35,11 +35,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.gitayatharoop.R
 import com.example.gitayatharoop.core.common.*
+import com.example.gitayatharoop.core.search.normalization.CrossScriptHighlighter
 import com.example.gitayatharoop.core.search.normalization.SearchField
 import com.example.gitayatharoop.core.search.retrieval.VerseReference
 import com.example.gitayatharoop.ui.components.AppBottomNavigationBar
 import com.example.gitayatharoop.ui.theme.LocalFontConfig
 import com.example.gitayatharoop.ui.theme.PillShape
+import com.example.gitayatharoop.ui.viewmodel.DirectJumpPreview
 import com.example.gitayatharoop.ui.viewmodel.SearchDisplayResult
 
 private val QUICK_TOPIC_RES = listOf(
@@ -64,16 +66,7 @@ private fun buildSnippetWindow(text: String, query: String, maxChars: Int = 150)
     val clean = text.replace(Regex("\\s+"), " ").trim()
     if (clean.length <= maxChars) return clean
 
-    val trimmedQuery = query.trim()
-    val matchIdx = if (trimmedQuery.length >= 2) {
-        val full = clean.indexOf(trimmedQuery, ignoreCase = true)
-        if (full >= 0) full
-        else {
-            val firstToken = trimmedQuery.split(Regex("\\s+")).firstOrNull { it.length >= 2 }
-            if (firstToken != null) clean.indexOf(firstToken, ignoreCase = true) else -1
-        }
-    } else -1
-
+    val matchIdx = CrossScriptHighlighter.findFirstMatchOffset(clean, query)
     if (matchIdx < 0) return clean.take(maxChars).trimEnd() + "…"
 
     val start = (matchIdx - 48).coerceAtLeast(0)
@@ -89,30 +82,21 @@ private fun highlightQueryTerms(
     highlightBg: androidx.compose.ui.graphics.Color,
     highlightFg: androidx.compose.ui.graphics.Color
 ): AnnotatedString {
-    val tokens = query.trim()
-        .split(Regex("\\s+"))
-        .filter { it.length >= 2 }
-        .distinctBy { it.lowercase() }
-    if (tokens.isEmpty()) return AnnotatedString(text)
+    val ranges = CrossScriptHighlighter.findHighlightRanges(text, query)
+    if (ranges.isEmpty()) return AnnotatedString(text)
 
     return buildAnnotatedString {
         append(text)
-        tokens.forEach { token ->
-            var searchFrom = 0
-            while (searchFrom < text.length) {
-                val idx = text.indexOf(token, startIndex = searchFrom, ignoreCase = true)
-                if (idx < 0) break
-                addStyle(
-                    style = SpanStyle(
-                        background = highlightBg,
-                        color = highlightFg,
-                        fontWeight = FontWeight.Bold
-                    ),
-                    start = idx,
-                    end = idx + token.length
-                )
-                searchFrom = idx + token.length
-            }
+        ranges.forEach { range ->
+            addStyle(
+                style = SpanStyle(
+                    background = highlightBg,
+                    color = highlightFg,
+                    fontWeight = FontWeight.Bold
+                ),
+                start = range.first,
+                end = range.last + 1
+            )
         }
     }
 }
@@ -132,6 +116,7 @@ fun SearchScreen(
     categoryCounts: Map<DisplayContentType, Int> = emptyMap(),
     totalScopedCount: Int = displayResults.size,
     parsedReference: VerseReference? = null,
+    directJumpPreview: DirectJumpPreview? = null,
     recentSearches: List<String> = emptyList(),
     onQueryChange: (String) -> Unit,
     onLanguageChange: (AppLanguage) -> Unit,
@@ -223,7 +208,16 @@ fun SearchScreen(
                                     cursorBrush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.primary),
                                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                                     keyboardActions = KeyboardActions(
-                                        onSearch = { onSearchSubmitted(query) }
+                                        onSearch = {
+                                            val preview = directJumpPreview
+                                            val ref = parsedReference
+                                            if (ref != null && (preview == null || preview.isValid)) {
+                                                onSearchSubmitted(query)
+                                                onReferenceJump(ref)
+                                            } else {
+                                                onSearchSubmitted(query)
+                                            }
+                                        }
                                     ),
                                     modifier = Modifier.fillMaxWidth()
                                 )
@@ -425,6 +419,25 @@ fun SearchScreen(
 
                 HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
 
+                // Always-pinned Direct Verse / Chapter Jump slot (independent of content filters & chapter scope)
+                parsedReference?.let { ref ->
+                    Box(modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
+                        DirectJumpCard(
+                            reference = ref,
+                            preview = directJumpPreview,
+                            langCode = searchLangCode,
+                            onClick = {
+                                val isValid = directJumpPreview?.isValid ?: true
+                                if (isValid) {
+                                    haptics.performClick()
+                                    onSearchSubmitted(query)
+                                    onReferenceJump(ref)
+                                }
+                            }
+                        )
+                    }
+                }
+
                 when {
                     // Start State (empty query): Recent Searches + Quick Topic Chips + Reference Tip
                     query.trim().length < 2 && parsedReference == null -> {
@@ -551,21 +564,6 @@ fun SearchScreen(
                             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 120.dp),
                             verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            // Pinned Direct Verse / Chapter Jump Card
-                            parsedReference?.let { ref ->
-                                item(key = "direct_jump") {
-                                    DirectJumpCard(
-                                        reference = ref,
-                                        langCode = searchLangCode,
-                                        onClick = {
-                                            haptics.performClick()
-                                            onSearchSubmitted(query)
-                                            onReferenceJump(ref)
-                                        }
-                                    )
-                                }
-                            }
-
                             if (displayResults.isNotEmpty()) {
                                 item(key = "result_count") {
                                     Text(
@@ -628,28 +626,45 @@ fun SearchScreen(
 @Composable
 private fun DirectJumpCard(
     reference: VerseReference,
+    preview: DirectJumpPreview?,
     langCode: String,
     onClick: () -> Unit
 ) {
-    val label = when (reference) {
-        is VerseReference.VerseRef -> stringResource(
+    val isValid = preview?.isValid ?: true
+    val fontConfig = LocalFontConfig.current
+
+    val label = when {
+        !isValid && reference is VerseReference.VerseRef && (preview?.maxVerses ?: 0) > 0 -> {
+            stringResource(
+                R.string.search_invalid_verse_range,
+                langCode,
+                reference.chapterId.format(langCode),
+                preview!!.maxVerses.format(langCode)
+            )
+        }
+        reference is VerseReference.VerseRef -> stringResource(
             R.string.search_jump_to_verse,
             langCode,
             reference.chapterId.format(langCode),
             reference.verseNumber.format(langCode)
         )
-        is VerseReference.ChapterRef -> stringResource(
+        reference is VerseReference.ChapterRef -> stringResource(
             R.string.search_jump_to_chapter,
             langCode,
             reference.chapterId.format(langCode)
         )
+        else -> ""
     }
+
+    val containerColor = if (isValid) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.errorContainer
+    val contentColor = if (isValid) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
 
     Surface(
         onClick = onClick,
+        enabled = isValid,
         shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.primaryContainer,
-        border = BorderStroke(1.2.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.55f)),
+        color = containerColor,
+        border = BorderStroke(1.2.dp, contentColor.copy(alpha = 0.55f)),
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(
@@ -661,23 +676,48 @@ private fun DirectJumpCard(
                 Icon(
                     Icons.AutoMirrored.Filled.MenuBook,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(20.dp)
+                    tint = contentColor,
+                    modifier = Modifier.size(22.dp)
                 )
                 Spacer(modifier = Modifier.width(12.dp))
-                Text(
-                    text = label,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        text = label,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = contentColor
+                    )
+                    if (isValid && preview != null && preview.chapterName.isNotBlank()) {
+                        Text(
+                            text = preview.chapterName,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.78f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    if (isValid && preview != null && preview.verseSnippet.isNotBlank()) {
+                        val isDevanagari = preview.verseSnippet.any { it in '\u0900'..'\u097F' }
+                        Text(
+                            text = preview.verseSnippet,
+                            fontFamily = if (isDevanagari) fontConfig.devanagariFont else fontConfig.englishFont,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            }
+            if (isValid) {
+                Spacer(modifier = Modifier.width(8.dp))
+                Icon(
+                    Icons.AutoMirrored.Filled.ArrowForward,
+                    contentDescription = null,
+                    tint = contentColor,
+                    modifier = Modifier.size(18.dp)
                 )
             }
-            Icon(
-                Icons.AutoMirrored.Filled.ArrowForward,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(18.dp)
-            )
         }
     }
 }
@@ -791,8 +831,11 @@ fun SearchMatchItem(
                             } else {
                                 buildSnippetWindow(rawContent, query)
                             }
+                            val highlighted = remember(snippetText, query, highlightBg, highlightFg) {
+                                highlightQueryTerms(snippetText, query, highlightBg, highlightFg)
+                            }
                             Text(
-                                text = highlightQueryTerms(snippetText, query, highlightBg, highlightFg),
+                                text = highlighted,
                                 fontFamily = contentFontFamily,
                                 style = if (type == DisplayContentType.SHLOK) MaterialTheme.typography.bodyLarge
                                 else MaterialTheme.typography.bodyMedium,
@@ -807,8 +850,11 @@ fun SearchMatchItem(
                 }
             } else {
                 val snippetText = buildSnippetWindow(result.match.snippet ?: "", query)
+                val highlightedFallback = remember(snippetText, query, highlightBg, highlightFg) {
+                    highlightQueryTerms(snippetText, query, highlightBg, highlightFg)
+                }
                 Text(
-                    text = highlightQueryTerms(snippetText, query, highlightBg, highlightFg),
+                    text = highlightedFallback,
                     fontFamily = if (snippetText.any { it in '\u0900'..'\u097F' }) fontConfig.devanagariFont else fontConfig.englishFont,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurface,

@@ -517,6 +517,7 @@ private fun SearchDestination(
     val categoryCounts by searchViewModel.categoryCounts.collectAsState()
     val totalScopedCount by searchViewModel.scopedSearchResults.collectAsState()
     val parsedReference by searchViewModel.parsedReference.collectAsState()
+    val directJumpPreview by searchViewModel.directJumpPreview.collectAsState()
     val recentSearches by searchViewModel.recentSearches.collectAsState()
     val bookmarks by viewModel.bookmarks.collectAsState()
     val currentLanguage by viewModel.currentLanguage.collectAsState()
@@ -534,6 +535,7 @@ private fun SearchDestination(
         categoryCounts = categoryCounts,
         totalScopedCount = totalScopedCount.size,
         parsedReference = parsedReference,
+        directJumpPreview = directJumpPreview,
         recentSearches = recentSearches,
         onQueryChange = { searchViewModel.onQueryChange(it) },
         onLanguageChange = { searchViewModel.onLanguageChange(it) },
