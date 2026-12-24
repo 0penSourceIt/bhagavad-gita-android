@@ -295,7 +295,7 @@ fun ChapterListCard(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         keyPoints.forEach { point ->
-                            KeyPointChip(point, chipColor, isDark = isDarkSurface)
+                            KeyPointChip(point, chipColor)
                         }
                     }
 
@@ -343,20 +343,18 @@ fun ChapterListCard(
 @Composable
 fun KeyPointChip(
     text: String,
-    chipColor: Color,
-    isDark: Boolean = false
+    chipColor: Color
 ) {
     Surface(
         shape = RoundedCornerShape(50),
-        color = chipColor.copy(alpha = if (isDark) 0.18f else 0.12f),
-        border = BorderStroke(1.dp, chipColor.copy(alpha = if (isDark) 0.45f else 0.30f))
+        color = chipColor.copy(alpha = 0.12f)
     ) {
         Text(
             text = text,
             color = chipColor,
-            fontSize = 11.5.sp,
-            fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp)
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Medium,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
         )
     }
 }
