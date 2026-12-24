@@ -1,8 +1,13 @@
 package com.example.gitayatharoop.ui.screens
 
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.Canvas
@@ -510,34 +515,60 @@ fun GuruParamparaSection(currentLanguage: String, onNavigate: () -> Unit) {
                     )
                 }
 
-                Button(
-                    onClick = { haptics.performClick(); onNavigate() },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.primary,
-                        contentColor = AppPalette.White
+                val interactionSource = remember { MutableInteractionSource() }
+                val isPressed by interactionSource.collectIsPressedAsState()
+                val pressScale by animateFloatAsState(
+                    targetValue = if (isPressed) 0.93f else 1f,
+                    animationSpec = spring(
+                        dampingRatio = Spring.DampingRatioMediumBouncy,
+                        stiffness = Spring.StiffnessHigh
                     ),
-                    shape = RoundedCornerShape(20.dp),
-                    elevation = ButtonDefaults.buttonElevation(defaultElevation = 4.dp, pressedElevation = 2.dp),
-                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
-                    modifier = Modifier.height(38.dp)
+                    label = "paramparaPressScale"
+                )
+                val pressedBg = if (isPressed) {
+                    MaterialTheme.colorScheme.primary.copy(alpha = 0.28f)
+                } else {
+                    AppCardDefaults.activeContainerColor()
+                }
+
+                // Opaque backing keeps dotted line from bleeding through translucent primaryContainer
+                Box(
+                    modifier = Modifier
+                        .graphicsLayer {
+                            scaleX = pressScale
+                            scaleY = pressScale
+                        }
+                        .clip(PillShape)
+                        .background(MaterialTheme.colorScheme.background)
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center
+                    Surface(
+                        onClick = { haptics.performClick(); onNavigate() },
+                        interactionSource = interactionSource,
+                        shape = PillShape,
+                        color = pressedBg,
+                        border = AppCardDefaults.activeBorder(),
+                        shadowElevation = if (isPressed) 0.dp else 2.dp,
+                        modifier = Modifier.height(38.dp)
                     ) {
-                        Text(
-                            text = stringResource(R.string.see_guru_parampara, currentLanguage),
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = AppPalette.White
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                            contentDescription = null,
-                            modifier = Modifier.size(14.dp),
-                            tint = AppPalette.White
-                        )
+                        Row(
+                            modifier = Modifier.padding(horizontal = 14.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center
+                        ) {
+                            Text(
+                                text = stringResource(R.string.see_guru_parampara, currentLanguage),
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = AppCardDefaults.activeContentColor()
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                                contentDescription = null,
+                                modifier = Modifier.size(14.dp),
+                                tint = AppCardDefaults.activeContentColor()
+                            )
+                        }
                     }
                 }
             }
