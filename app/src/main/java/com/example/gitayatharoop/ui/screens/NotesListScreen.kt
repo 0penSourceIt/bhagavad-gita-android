@@ -1,6 +1,19 @@
 package com.example.gitayatharoop.ui.screens
 
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material.icons.automirrored.rounded.Sort
+import androidx.compose.material.icons.outlined.PushPin
+import androidx.compose.material.icons.rounded.DeleteForever
+import androidx.compose.material.icons.rounded.PushPin
+import androidx.compose.material.icons.rounded.RestoreFromTrash
+import androidx.compose.material.icons.rounded.Sort
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontStyle
+import com.example.gitayatharoop.core.common.JournalBackupHelper
+import com.example.gitayatharoop.core.common.NoteSortOrder
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
@@ -57,8 +70,10 @@ fun NotesListScreen(
     val selectedChapters by viewModel.selectedNoteChapters.collectAsState()
     val selectedTags by viewModel.selectedNoteTags.collectAsState()
     val searchQuery by viewModel.noteSearchQuery.collectAsState()
+    val sortOrder by viewModel.noteSortOrder.collectAsState()
     val notesList by viewModel.filteredNotes.collectAsState()
     val allNotesList by viewModel.allNotes.collectAsState()
+    val trashedNotes by viewModel.trashedNotes.collectAsState()
     val allHighlights by viewModel.allHighlights.collectAsState()
 
     val snackbarHostState = remember { SnackbarHostState() }
@@ -66,12 +81,51 @@ fun NotesListScreen(
     val context = LocalContext.current
     val haptics = rememberAppHaptics()
 
-    val noteDeletedMsg = stringResource(R.string.note_deleted, currentLanguage)
+    val noteDeletedMsg = stringResource(R.string.moved_to_trash, currentLanguage)
     val highlightDeletedMsg = stringResource(R.string.highlight_deleted, currentLanguage)
     val undoLabel = stringResource(R.string.undo, currentLanguage)
     val nothingToExportMsg = stringResource(R.string.nothing_to_export, currentLanguage)
+    val backupSavedMsg = stringResource(R.string.backup_saved, currentLanguage)
+    val backupRestoredMsg = stringResource(R.string.backup_restored, currentLanguage)
+    val backupInvalidMsg = stringResource(R.string.backup_invalid, currentLanguage)
 
-    var selectedTab by remember { mutableIntStateOf(0) } // 0 = Notes, 1 = Highlights
+    val backupExportLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/json")
+    ) { uri ->
+        if (uri != null) {
+            coroutineScope.launch {
+                try {
+                    val json = viewModel.exportJournalBackupJson()
+                    context.contentResolver.openOutputStream(uri)?.use { out ->
+                        out.write(json.toByteArray(Charsets.UTF_8))
+                    }
+                    Toast.makeText(context, backupSavedMsg, Toast.LENGTH_SHORT).show()
+                } catch (_: Exception) {
+                    Toast.makeText(context, backupInvalidMsg, Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+    }
+
+    val backupImportLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            coroutineScope.launch {
+                try {
+                    val json = context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
+                    val ok = json != null && viewModel.importJournalBackupJson(json)
+                    Toast.makeText(context, if (ok) backupRestoredMsg else backupInvalidMsg, Toast.LENGTH_SHORT).show()
+                } catch (_: Exception) {
+                    Toast.makeText(context, backupInvalidMsg, Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+    }
+
+    var selectedTab by remember { mutableIntStateOf(0) } // 0 = Notes, 1 = Highlights, 2 = Trash
+    var showExportMenu by remember { mutableStateOf(false) }
+    var showSortMenu by remember { mutableStateOf(false) }
     var noteToDelete by remember { mutableStateOf<NoteEntity?>(null) }
 
     val hasActiveFilter = searchQuery.isNotBlank() || selectedChapters.isNotEmpty() || selectedTags.isNotEmpty()
@@ -90,12 +144,12 @@ fun NotesListScreen(
                 .fillMaxSize()
                 .padding(padding)
         ) {
-            // Segmented Notes | Highlights tabs + Export Backup action pill
+            // Segmented Notes | Highlights | Trash tabs + Export/Backup menu pill
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Surface(
@@ -108,8 +162,9 @@ fun NotesListScreen(
                     Box(contentAlignment = Alignment.Center) {
                         Text(
                             text = "${stringResource(R.string.tab_notes, currentLanguage)} (${allNotesList.size.format(currentLanguage)})",
-                            fontSize = 12.sp,
+                            fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
+                            maxLines = 1,
                             color = if (selectedTab == 0) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
                         )
                     }
@@ -124,32 +179,75 @@ fun NotesListScreen(
                     Box(contentAlignment = Alignment.Center) {
                         Text(
                             text = "${stringResource(R.string.tab_highlights, currentLanguage)} (${allHighlights.size.format(currentLanguage)})",
-                            fontSize = 12.sp,
+                            fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
+                            maxLines = 1,
                             color = if (selectedTab == 1) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
                         )
                     }
                 }
                 Surface(
-                    onClick = {
-                        haptics.performClick()
-                        if (allNotesList.isEmpty() && allHighlights.isEmpty()) {
-                            Toast.makeText(context, nothingToExportMsg, Toast.LENGTH_SHORT).show()
-                        } else {
-                            sharePlainText(context, buildJournalMarkdownExport(allNotesList, allHighlights))
-                        }
-                    },
+                    onClick = { haptics.performClick(); selectedTab = 2 },
                     shape = PillShape,
-                    color = MaterialTheme.colorScheme.surfaceVariant,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)),
-                    modifier = Modifier.size(38.dp)
+                    color = if (selectedTab == 2) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
+                    border = if (selectedTab == 2) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.45f)),
+                    modifier = Modifier.weight(0.85f).height(38.dp)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = Icons.Rounded.FileUpload,
-                            contentDescription = stringResource(R.string.export_backup, currentLanguage),
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(18.dp)
+                        Text(
+                            text = "${stringResource(R.string.tab_trash, currentLanguage)} (${trashedNotes.size.format(currentLanguage)})",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            color = if (selectedTab == 2) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                }
+                Box {
+                    Surface(
+                        onClick = { haptics.performClick(); showExportMenu = true },
+                        shape = PillShape,
+                        color = MaterialTheme.colorScheme.surfaceVariant,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)),
+                        modifier = Modifier.size(38.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Rounded.FileUpload,
+                                contentDescription = stringResource(R.string.export_backup, currentLanguage),
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                    }
+                    DropdownMenu(
+                        expanded = showExportMenu,
+                        onDismissRequest = { showExportMenu = false }
+                    ) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.export_markdown, currentLanguage)) },
+                            onClick = {
+                                showExportMenu = false
+                                if (allNotesList.isEmpty() && allHighlights.isEmpty()) {
+                                    Toast.makeText(context, nothingToExportMsg, Toast.LENGTH_SHORT).show()
+                                } else {
+                                    sharePlainText(context, buildJournalMarkdownExport(allNotesList, allHighlights))
+                                }
+                            }
+                        )
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.export_json_backup, currentLanguage)) },
+                            onClick = {
+                                showExportMenu = false
+                                backupExportLauncher.launch("gita_journal_backup.json")
+                            }
+                        )
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.restore_json_backup, currentLanguage)) },
+                            onClick = {
+                                showExportMenu = false
+                                backupImportLauncher.launch(arrayOf("application/json", "*/*"))
+                            }
                         )
                     }
                 }
@@ -246,6 +344,61 @@ fun NotesListScreen(
                         currentLanguage = currentLanguage,
                         onChapterToggle = { viewModel.toggleNoteChapterFilter(it) }
                     )
+
+                    // Compact Sort Pill row
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 2.dp),
+                        horizontalArrangement = Arrangement.End
+                    ) {
+                        Box {
+                            val sortLabel = stringResource(
+                                when (sortOrder) {
+                                    NoteSortOrder.PINNED_RECENT -> R.string.sort_pinned_recent
+                                    NoteSortOrder.RECENTLY_EDITED -> R.string.sort_recently_edited
+                                    NoteSortOrder.CHAPTER_ORDER -> R.string.sort_chapter_order
+                                    NoteSortOrder.OLDEST -> R.string.sort_oldest
+                                },
+                                currentLanguage
+                            )
+                            AssistChip(
+                                onClick = { haptics.performLightClick(); showSortMenu = true },
+                                label = { Text(sortLabel, fontSize = 11.sp) },
+                                leadingIcon = { Icon(Icons.AutoMirrored.Rounded.Sort, contentDescription = null, modifier = Modifier.size(15.dp)) },
+                                shape = PillShape
+                            )
+                            DropdownMenu(
+                                expanded = showSortMenu,
+                                onDismissRequest = { showSortMenu = false }
+                            ) {
+                                NoteSortOrder.entries.forEach { order ->
+                                    val label = stringResource(
+                                        when (order) {
+                                            NoteSortOrder.PINNED_RECENT -> R.string.sort_pinned_recent
+                                            NoteSortOrder.RECENTLY_EDITED -> R.string.sort_recently_edited
+                                            NoteSortOrder.CHAPTER_ORDER -> R.string.sort_chapter_order
+                                            NoteSortOrder.OLDEST -> R.string.sort_oldest
+                                        },
+                                        currentLanguage
+                                    )
+                                    DropdownMenuItem(
+                                        text = {
+                                            Text(
+                                                label,
+                                                fontWeight = if (order == sortOrder) FontWeight.Bold else FontWeight.Normal,
+                                                color = if (order == sortOrder) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                                            )
+                                        },
+                                        onClick = {
+                                            viewModel.setNoteSortOrder(order)
+                                            showSortMenu = false
+                                        }
+                                    )
+                                }
+                            }
+                        }
+                    }
                 }
 
                 if (allNotesList.isEmpty()) {
@@ -297,12 +450,18 @@ fun NotesListScreen(
                                 currentLanguage = currentLanguage,
                                 viewModel = viewModel,
                                 onClick = { onNoteClick(note) },
+                                onOpenLinkedVerse = { ch, v ->
+                                    onNoteClick(NoteEntity(chapterId = ch, verseNumber = v, content = ""))
+                                },
+                                onTogglePin = {
+                                    viewModel.toggleNotePin(note.chapterId, note.verseNumber, note.isPinned)
+                                },
                                 onDelete = { noteToDelete = note }
                             )
                         }
                     }
                 }
-            } else {
+            } else if (selectedTab == 1) {
                 // Saved Highlights tab
                 if (allHighlights.isEmpty()) {
                     EmptyState(
@@ -353,6 +512,80 @@ fun NotesListScreen(
                         }
                     }
                 }
+            } else {
+                // Trash / Recycle Bin tab (30-day soft delete)
+                if (trashedNotes.isEmpty()) {
+                    EmptyState(
+                        icon = Icons.Rounded.DeleteOutline,
+                        title = stringResource(R.string.trash_empty_title, currentLanguage),
+                        description = stringResource(R.string.trash_empty_desc, currentLanguage)
+                    )
+                } else {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 4.dp),
+                        horizontalArrangement = Arrangement.End
+                    ) {
+                        TextButton(onClick = { haptics.performClick(); viewModel.emptyTrash() }) {
+                            Icon(Icons.Rounded.DeleteForever, contentDescription = null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.error)
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(stringResource(R.string.empty_trash, currentLanguage), color = MaterialTheme.colorScheme.error)
+                        }
+                    }
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        items(
+                            items = trashedNotes,
+                            key = { "trash_${it.id}" }
+                        ) { note ->
+                            ElevatedCard(
+                                shape = RoundedCornerShape(16.dp),
+                                colors = CardDefaults.elevatedCardColors(
+                                    containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f)
+                                ),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Column(modifier = Modifier.padding(16.dp)) {
+                                    Text(
+                                        text = "${stringResource(R.string.chapter, currentLanguage)} ${note.chapterId.format(currentLanguage)}.${note.verseNumber.format(currentLanguage)}" +
+                                            if (note.title.isNotBlank()) " • ${note.title}" else "",
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                    Spacer(modifier = Modifier.height(6.dp))
+                                    Text(
+                                        text = note.content,
+                                        fontSize = 13.sp,
+                                        maxLines = 3,
+                                        overflow = TextOverflow.Ellipsis,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                    Spacer(modifier = Modifier.height(10.dp))
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        FilledTonalButton(
+                                            onClick = { haptics.performClick(); viewModel.restoreNoteFromTrash(note.id) },
+                                            shape = PillShape
+                                        ) {
+                                            Icon(Icons.Rounded.RestoreFromTrash, contentDescription = null, modifier = Modifier.size(16.dp))
+                                            Spacer(modifier = Modifier.width(4.dp))
+                                            Text(stringResource(R.string.restore, currentLanguage), fontSize = 12.sp)
+                                        }
+                                        TextButton(
+                                            onClick = { haptics.performClick(); viewModel.permanentlyDeleteNote(note.id) }
+                                        ) {
+                                            Text(stringResource(R.string.delete_forever, currentLanguage), color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
             }
         }
     }
@@ -370,7 +603,7 @@ fun NotesListScreen(
             cancelLabel = stringResource(R.string.cancel, currentLanguage),
             onConfirm = {
                 val backup = note
-                viewModel.deleteNote(note.chapterId, note.verseNumber)
+                viewModel.moveNoteToTrash(note.chapterId, note.verseNumber)
                 noteToDelete = null
                 coroutineScope.launch {
                     snackbarHostState.currentSnackbarData?.dismiss()
@@ -512,12 +745,58 @@ private fun HighlightCard(
     }
 }
 
+private fun renderSimpleMarkdown(text: String) = buildAnnotatedString {
+    var i = 0
+    while (i < text.length) {
+        when {
+            text.startsWith("**", i) -> {
+                val end = text.indexOf("**", i + 2)
+                if (end > i + 2) {
+                    pushStyle(SpanStyle(fontWeight = FontWeight.Bold))
+                    append(text.substring(i + 2, end))
+                    pop()
+                    i = end + 2
+                } else {
+                    append(text[i])
+                    i++
+                }
+            }
+            text[i] == '*' -> {
+                val end = text.indexOf('*', i + 1)
+                if (end > i + 1) {
+                    pushStyle(SpanStyle(fontStyle = FontStyle.Italic))
+                    append(text.substring(i + 1, end))
+                    pop()
+                    i = end + 1
+                } else {
+                    append(text[i])
+                    i++
+                }
+            }
+            text.startsWith("- [ ] ", i) -> {
+                append("☐ ")
+                i += 6
+            }
+            text.startsWith("- [x] ", i) || text.startsWith("- [X] ", i) -> {
+                append("☑ ")
+                i += 6
+            }
+            else -> {
+                append(text[i])
+                i++
+            }
+        }
+    }
+}
+
 @Composable
 fun NoteCard(
     note: NoteEntity,
     currentLanguage: String,
     viewModel: GitaViewModel,
     onClick: () -> Unit,
+    onOpenLinkedVerse: (Int, Int) -> Unit = { _, _ -> },
+    onTogglePin: () -> Unit = {},
     onDelete: () -> Unit
 ) {
     val verseFlow = remember(note.chapterId, note.verseNumber) {
@@ -529,6 +808,11 @@ fun NoteCard(
     val haptics = rememberAppHaptics()
 
     val tags = remember(note.tags) { NoteTag.parseTags(note.tags) }
+    val linkedRefs = remember(note.content) {
+        JournalBackupHelper.extractVerseRefs(note.content)
+            .filterNot { it.first == note.chapterId && it.second == note.verseNumber }
+    }
+    val renderedContent = remember(note.content) { renderSimpleMarkdown(note.content) }
     val copiedMsg = stringResource(R.string.note_copied, currentLanguage)
     val displayVerse = remember(note.verseNumber, verse?.rangeEnd, currentLanguage) {
         if (verse?.rangeEnd != null) {
@@ -550,13 +834,40 @@ fun NoteCard(
         )
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            SavedVerseCardHeader(
-                chapterId = note.chapterId,
-                verseNumber = note.verseNumber,
-                currentLanguage = currentLanguage,
-                deleteContentDescription = stringResource(R.string.delete_note, currentLanguage),
-                onDelete = onDelete
-            )
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                Box(modifier = Modifier.weight(1f)) {
+                    SavedVerseCardHeader(
+                        chapterId = note.chapterId,
+                        verseNumber = note.verseNumber,
+                        currentLanguage = currentLanguage,
+                        deleteContentDescription = stringResource(R.string.delete_note, currentLanguage),
+                        onDelete = onDelete
+                    )
+                }
+                IconButton(
+                    onClick = { haptics.performLightClick(); onTogglePin() },
+                    modifier = Modifier.size(30.dp)
+                ) {
+                    Icon(
+                        imageVector = if (note.isPinned) Icons.Rounded.PushPin else Icons.Outlined.PushPin,
+                        contentDescription = stringResource(if (note.isPinned) R.string.note_unpin else R.string.note_pin, currentLanguage),
+                        tint = if (note.isPinned) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                        modifier = Modifier.size(17.dp)
+                    )
+                }
+            }
+
+            if (note.title.isNotBlank()) {
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = note.title,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
 
             if (!shlokPreview.isNullOrBlank()) {
                 Spacer(modifier = Modifier.height(4.dp))
@@ -578,7 +889,7 @@ fun NoteCard(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(
-                    text = note.content,
+                    text = renderedContent,
                     fontSize = 14.sp,
                     lineHeight = 20.sp,
                     color = MaterialTheme.colorScheme.onSurface,
@@ -586,6 +897,31 @@ fun NoteCard(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.padding(12.dp)
                 )
+            }
+
+            if (linkedRefs.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(8.dp))
+                Row(
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    linkedRefs.forEach { (ch, v) ->
+                        Surface(
+                            onClick = { haptics.performClick(); onOpenLinkedVerse(ch, v) },
+                            shape = PillShape,
+                            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f),
+                            border = BorderStroke(0.8.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f))
+                        ) {
+                            Text(
+                                text = "→ BG ${ch.format(currentLanguage)}.${v.format(currentLanguage)}",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                            )
+                        }
+                    }
+                }
             }
 
             if (tags.isNotEmpty()) {

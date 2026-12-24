@@ -144,8 +144,45 @@ interface GitaDao {
     @Query("SELECT * FROM bookmarks ORDER BY timestamp DESC")
     fun getAllBookmarks(): Flow<List<BookmarkEntity>>
 
+    @Query("SELECT * FROM bookmarks")
+    suspend fun getAllBookmarksSync(): List<BookmarkEntity>
+
     @Query("SELECT * FROM bookmarks WHERE chapter_id = :chapterId ORDER BY timestamp DESC")
     fun getBookmarksForChapter(chapterId: Int): Flow<List<BookmarkEntity>>
+
+    @Query("UPDATE bookmarks SET label = :label WHERE chapter_id = :chapterId AND verse_number = :verseNum")
+    suspend fun updateBookmarkLabel(chapterId: Int, verseNum: Int, label: String)
+
+    @Query("UPDATE bookmarks SET collection_id = :collectionId WHERE chapter_id = :chapterId AND verse_number = :verseNum")
+    suspend fun updateBookmarkCollection(chapterId: Int, verseNum: Int, collectionId: Int?)
+
+    @Query("UPDATE bookmarks SET mastery_status = :status WHERE chapter_id = :chapterId AND verse_number = :verseNum")
+    suspend fun updateBookmarkMastery(chapterId: Int, verseNum: Int, status: Int)
+
+    @Query("UPDATE bookmarks SET revisit_count = revisit_count + 1 WHERE chapter_id = :chapterId AND verse_number = :verseNum")
+    suspend fun incrementBookmarkRevisit(chapterId: Int, verseNum: Int)
+
+    @Query("DELETE FROM bookmarks WHERE id IN (:ids)")
+    suspend fun deleteBookmarksByIds(ids: List<Int>)
+
+    @Query("UPDATE bookmarks SET collection_id = :collectionId WHERE id IN (:ids)")
+    suspend fun moveBookmarksToCollection(ids: List<Int>, collectionId: Int?)
+
+    // Bookmark Collections
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertBookmarkCollection(collection: BookmarkCollectionEntity): Long
+
+    @Query("SELECT * FROM bookmark_collections ORDER BY created_at ASC")
+    fun getAllBookmarkCollections(): Flow<List<BookmarkCollectionEntity>>
+
+    @Query("SELECT * FROM bookmark_collections")
+    suspend fun getAllBookmarkCollectionsSync(): List<BookmarkCollectionEntity>
+
+    @Query("DELETE FROM bookmark_collections WHERE id = :id")
+    suspend fun deleteBookmarkCollection(id: Int)
+
+    @Query("UPDATE bookmarks SET collection_id = NULL WHERE collection_id = :collectionId")
+    suspend fun clearCollectionFromBookmarks(collectionId: Int)
 
     @Query("""
         SELECT DISTINCT c.chapter_id, c.chapter_number, c.sanskrit_name, c.verse_count, 
@@ -164,7 +201,7 @@ interface GitaDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertNote(note: NoteEntity)
 
-    @Query("SELECT * FROM notes WHERE chapter_id = :chapterId AND verse_number = :verseNum LIMIT 1")
+    @Query("SELECT * FROM notes WHERE chapter_id = :chapterId AND verse_number = :verseNum AND is_deleted = 0 LIMIT 1")
     fun getNoteForVerse(chapterId: Int, verseNum: Int): Flow<NoteEntity?>
 
     @Query("SELECT * FROM notes WHERE chapter_id = :chapterId AND verse_number = :verseNum LIMIT 1")
@@ -173,11 +210,38 @@ interface GitaDao {
     @Query("DELETE FROM notes WHERE chapter_id = :chapterId AND verse_number = :verseNum")
     suspend fun deleteNote(chapterId: Int, verseNum: Int)
 
-    @Query("SELECT * FROM notes ORDER BY timestamp DESC")
+    @Query("UPDATE notes SET is_deleted = 1, deleted_at = :deletedAt WHERE chapter_id = :chapterId AND verse_number = :verseNum")
+    suspend fun softDeleteNote(chapterId: Int, verseNum: Int, deletedAt: Long)
+
+    @Query("UPDATE notes SET is_deleted = 0, deleted_at = NULL WHERE id = :id")
+    suspend fun restoreNoteFromTrash(id: Int)
+
+    @Query("DELETE FROM notes WHERE id = :id")
+    suspend fun permanentlyDeleteNote(id: Int)
+
+    @Query("DELETE FROM notes WHERE is_deleted = 1")
+    suspend fun emptyTrash()
+
+    @Query("DELETE FROM notes WHERE is_deleted = 1 AND deleted_at IS NOT NULL AND deleted_at < :cutoffMs")
+    suspend fun purgeOldTrash(cutoffMs: Long)
+
+    @Query("UPDATE notes SET is_pinned = :isPinned WHERE chapter_id = :chapterId AND verse_number = :verseNum")
+    suspend fun setNotePinned(chapterId: Int, verseNum: Int, isPinned: Boolean)
+
+    @Query("SELECT * FROM notes WHERE is_deleted = 0 ORDER BY is_pinned DESC, timestamp DESC")
     fun getAllNotes(): Flow<List<NoteEntity>>
 
-    @Query("SELECT * FROM notes WHERE chapter_id = :chapterId ORDER BY timestamp DESC")
+    @Query("SELECT * FROM notes WHERE is_deleted = 1 ORDER BY deleted_at DESC")
+    fun getTrashedNotes(): Flow<List<NoteEntity>>
+
+    @Query("SELECT * FROM notes")
+    suspend fun getAllNotesSync(): List<NoteEntity>
+
+    @Query("SELECT * FROM notes WHERE chapter_id = :chapterId AND is_deleted = 0 ORDER BY is_pinned DESC, timestamp DESC")
     fun getNotesForChapter(chapterId: Int): Flow<List<NoteEntity>>
+
+    @Query("SELECT * FROM highlights")
+    suspend fun getAllHighlightsSync(): List<HighlightEntity>
 
     // Highlights
     @Insert(onConflict = OnConflictStrategy.REPLACE)

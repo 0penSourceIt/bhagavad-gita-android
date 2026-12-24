@@ -4,12 +4,16 @@ import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.gitayatharoop.core.common.AppThemeMode
+import com.example.gitayatharoop.core.common.BookmarkSortOrder
 import com.example.gitayatharoop.core.common.CustomFontInfo
 import com.example.gitayatharoop.core.common.CustomFontSlot
 import com.example.gitayatharoop.core.common.DevanagariFontOption
 import com.example.gitayatharoop.core.common.EnglishFontOption
+import com.example.gitayatharoop.core.common.JournalBackupHelper
 import com.example.gitayatharoop.core.common.LanguageManager
+import com.example.gitayatharoop.core.common.NoteSortOrder
 import com.example.gitayatharoop.core.common.NoteTag
+import com.example.gitayatharoop.data.local.entities.BookmarkCollectionEntity
 import com.example.gitayatharoop.data.local.entities.BookmarkEntity
 import com.example.gitayatharoop.data.local.entities.HighlightEntity
 import com.example.gitayatharoop.data.local.entities.NoteEntity
@@ -173,25 +177,115 @@ class GitaViewModel @Inject constructor(
         }
     }
 
-    // Bookmarks
+    // Bookmarks 3.0
     val selectedBookmarkChapters = MutableStateFlow<Set<Int>>(emptySet())
+    val selectedBookmarkCollectionId = MutableStateFlow<Int?>(null)
+    val bookmarkSearchQuery = MutableStateFlow("")
+    val bookmarkSortOrder = MutableStateFlow(BookmarkSortOrder.RECENT)
+
+    val bookmarkCollections: StateFlow<List<BookmarkCollectionEntity>> = repository.getAllBookmarkCollections()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val allBookmarks: StateFlow<List<BookmarkEntity>> = repository.getAllBookmarks()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     fun toggleBookmarkChapterFilter(chapterId: Int) {
         toggleChapterFilter(selectedBookmarkChapters, chapterId)
     }
 
-    @OptIn(ExperimentalCoroutinesApi::class)
-    val filteredBookmarks: StateFlow<List<BookmarkEntity>> = selectedBookmarkChapters
-        .flatMapLatest { selectedSet ->
-            if (selectedSet.isEmpty()) {
-                repository.getAllBookmarks()
-            } else {
-                repository.getAllBookmarks().map { list ->
-                    list.filter { it.chapterId in selectedSet }
-                }
-            }
+    fun selectBookmarkCollection(collectionId: Int?) {
+        selectedBookmarkCollectionId.value = collectionId
+    }
+
+    fun setBookmarkSearchQuery(query: String) {
+        bookmarkSearchQuery.value = query
+    }
+
+    fun setBookmarkSortOrder(order: BookmarkSortOrder) {
+        bookmarkSortOrder.value = order
+    }
+
+    fun clearBookmarkFilters() {
+        selectedBookmarkChapters.value = emptySet()
+        selectedBookmarkCollectionId.value = null
+        bookmarkSearchQuery.value = ""
+    }
+
+    val filteredBookmarks: StateFlow<List<BookmarkEntity>> = combine(
+        repository.getAllBookmarks(),
+        selectedBookmarkChapters,
+        selectedBookmarkCollectionId,
+        bookmarkSearchQuery,
+        bookmarkSortOrder
+    ) { list, selectedSet, collectionId, rawQuery, sortOrder ->
+        val query = rawQuery.trim().lowercase()
+        val filtered = list.filter { bm ->
+            val matchesChapter = selectedSet.isEmpty() || bm.chapterId in selectedSet
+            val matchesCollection = collectionId == null || bm.collectionId == collectionId
+            val matchesQuery = query.isEmpty() ||
+                bm.label.lowercase().contains(query) ||
+                "${bm.chapterId}.${bm.verseNumber}".contains(query) ||
+                "${bm.chapterId}:${bm.verseNumber}".contains(query)
+            matchesChapter && matchesCollection && matchesQuery
         }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+        when (sortOrder) {
+            BookmarkSortOrder.RECENT -> filtered.sortedByDescending { it.timestamp }
+            BookmarkSortOrder.CHAPTER_ORDER -> filtered.sortedWith(compareBy({ it.chapterId }, { it.verseNumber }))
+            BookmarkSortOrder.MOST_REVISITED -> filtered.sortedWith(compareByDescending<BookmarkEntity> { it.revisitCount }.thenByDescending { it.timestamp })
+            BookmarkSortOrder.MASTERY -> filtered.sortedWith(compareBy<BookmarkEntity> { it.masteryStatus }.thenByDescending { it.timestamp })
+        }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    fun createBookmarkCollection(name: String, colorKey: String) {
+        val trimmed = name.trim()
+        if (trimmed.isEmpty()) return
+        viewModelScope.launch {
+            repository.createBookmarkCollection(trimmed, colorKey)
+        }
+    }
+
+    fun deleteBookmarkCollection(id: Int) {
+        if (selectedBookmarkCollectionId.value == id) selectedBookmarkCollectionId.value = null
+        viewModelScope.launch {
+            repository.deleteBookmarkCollection(id)
+        }
+    }
+
+    fun updateBookmarkLabel(chapterId: Int, verseNumber: Int, label: String) {
+        viewModelScope.launch {
+            repository.updateBookmarkLabel(chapterId, verseNumber, label)
+        }
+    }
+
+    fun updateBookmarkCollection(chapterId: Int, verseNumber: Int, collectionId: Int?) {
+        viewModelScope.launch {
+            repository.updateBookmarkCollection(chapterId, verseNumber, collectionId)
+        }
+    }
+
+    fun updateBookmarkMastery(chapterId: Int, verseNumber: Int, status: Int) {
+        viewModelScope.launch {
+            repository.updateBookmarkMastery(chapterId, verseNumber, status)
+        }
+    }
+
+    fun recordBookmarkRevisit(chapterId: Int, verseNumber: Int) {
+        viewModelScope.launch {
+            repository.incrementBookmarkRevisit(chapterId, verseNumber)
+        }
+    }
+
+    fun bulkDeleteBookmarks(ids: List<Int>) {
+        viewModelScope.launch {
+            repository.deleteBookmarksByIds(ids)
+        }
+    }
+
+    fun bulkMoveBookmarksToCollection(ids: List<Int>, collectionId: Int?) {
+        viewModelScope.launch {
+            repository.moveBookmarksToCollection(ids, collectionId)
+        }
+    }
 
     val bookmarks: StateFlow<Set<String>> = repository.getAllBookmarks()
         .map { list -> 
@@ -229,10 +323,14 @@ class GitaViewModel @Inject constructor(
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    // Notes
+    // Notes 3.0
     val selectedNoteChapters = MutableStateFlow<Set<Int>>(emptySet())
     val selectedNoteTags = MutableStateFlow<Set<NoteTag>>(emptySet())
     val noteSearchQuery = MutableStateFlow("")
+    val noteSortOrder = MutableStateFlow(NoteSortOrder.PINNED_RECENT)
+
+    val trashedNotes: StateFlow<List<NoteEntity>> = repository.getTrashedNotes()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     fun toggleNoteChapterFilter(chapterId: Int) {
         toggleChapterFilter(selectedNoteChapters, chapterId)
@@ -251,6 +349,10 @@ class GitaViewModel @Inject constructor(
         noteSearchQuery.value = query
     }
 
+    fun setNoteSortOrder(order: NoteSortOrder) {
+        noteSortOrder.value = order
+    }
+
     fun clearNoteFilters() {
         selectedNoteChapters.value = emptySet()
         selectedNoteTags.value = emptySet()
@@ -261,25 +363,54 @@ class GitaViewModel @Inject constructor(
         repository.getAllNotes(),
         selectedNoteChapters,
         selectedNoteTags,
-        noteSearchQuery
-    ) { notes, chaptersSet, tagsSet, rawQuery ->
+        noteSearchQuery,
+        noteSortOrder
+    ) { notes, chaptersSet, tagsSet, rawQuery, sortOrder ->
         val query = rawQuery.trim().lowercase()
-        notes.filter { note ->
+        val filtered = notes.filter { note ->
             val matchesChapter = chaptersSet.isEmpty() || note.chapterId in chaptersSet
             val matchesTag = tagsSet.isEmpty() || NoteTag.parseTags(note.tags).any { it in tagsSet }
             val matchesQuery = query.isEmpty() ||
+                note.title.lowercase().contains(query) ||
                 note.content.lowercase().contains(query) ||
                 "${note.chapterId}.${note.verseNumber}".contains(query) ||
                 "${note.chapterId}:${note.verseNumber}".contains(query) ||
                 note.tags.lowercase().contains(query)
             matchesChapter && matchesTag && matchesQuery
         }
+        when (sortOrder) {
+            NoteSortOrder.PINNED_RECENT -> filtered.sortedWith(
+                compareByDescending<NoteEntity> { it.isPinned }.thenByDescending { it.timestamp }
+            )
+            NoteSortOrder.RECENTLY_EDITED -> filtered.sortedWith(
+                compareByDescending<NoteEntity> { it.isPinned }.thenByDescending { maxOf(it.updatedAt, it.timestamp) }
+            )
+            NoteSortOrder.CHAPTER_ORDER -> filtered.sortedWith(
+                compareByDescending<NoteEntity> { it.isPinned }.thenBy { it.chapterId }.thenBy { it.verseNumber }
+            )
+            NoteSortOrder.OLDEST -> filtered.sortedWith(
+                compareByDescending<NoteEntity> { it.isPinned }.thenBy { it.timestamp }
+            )
+        }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    fun saveNote(chapterId: Int, verseNumber: Int, content: String, tags: String = "") {
+    fun saveNote(
+        chapterId: Int,
+        verseNumber: Int,
+        content: String,
+        tags: String = "",
+        title: String = "",
+        isPinned: Boolean = false
+    ) {
         languageManager.clearNoteDraft(chapterId, verseNumber)
         viewModelScope.launch {
-            repository.saveNote(chapterId, verseNumber, content, tags)
+            repository.saveNote(chapterId, verseNumber, content, tags, title, isPinned)
+        }
+    }
+
+    fun toggleNotePin(chapterId: Int, verseNumber: Int, currentlyPinned: Boolean) {
+        viewModelScope.launch {
+            repository.setNotePinned(chapterId, verseNumber, !currentlyPinned)
         }
     }
 
@@ -294,6 +425,42 @@ class GitaViewModel @Inject constructor(
         viewModelScope.launch {
             repository.deleteNote(chapterId, verseNumber)
         }
+    }
+
+    fun moveNoteToTrash(chapterId: Int, verseNumber: Int) {
+        languageManager.clearNoteDraft(chapterId, verseNumber)
+        viewModelScope.launch {
+            repository.softDeleteNote(chapterId, verseNumber)
+        }
+    }
+
+    fun restoreNoteFromTrash(id: Int) {
+        viewModelScope.launch {
+            repository.restoreNoteFromTrash(id)
+        }
+    }
+
+    fun permanentlyDeleteNote(id: Int) {
+        viewModelScope.launch {
+            repository.permanentlyDeleteNote(id)
+        }
+    }
+
+    fun emptyTrash() {
+        viewModelScope.launch {
+            repository.emptyTrash()
+        }
+    }
+
+    suspend fun exportJournalBackupJson(): String {
+        val payload = repository.exportJournalBackup()
+        return JournalBackupHelper.encode(payload)
+    }
+
+    suspend fun importJournalBackupJson(json: String): Boolean {
+        val payload = JournalBackupHelper.decode(json) ?: return false
+        repository.importJournalBackup(payload)
+        return true
     }
 
     fun getNoteDraft(chapterId: Int, verseNumber: Int): Pair<String, String>? =

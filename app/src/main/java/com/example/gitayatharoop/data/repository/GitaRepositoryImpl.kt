@@ -7,6 +7,7 @@ import com.example.gitayatharoop.core.search.retrieval.*
 import com.example.gitayatharoop.data.local.dao.GitaDao
 import com.example.gitayatharoop.data.local.dao.SearchDao
 import com.example.gitayatharoop.data.local.dao.SearchResult
+import com.example.gitayatharoop.data.local.entities.BookmarkCollectionEntity
 import com.example.gitayatharoop.data.local.entities.BookmarkEntity
 import com.example.gitayatharoop.data.local.entities.HighlightEntity
 import com.example.gitayatharoop.data.local.entities.NoteEntity
@@ -351,22 +352,82 @@ class GitaRepositoryImpl @Inject constructor(
         }
     }
 
-    override suspend fun saveNote(chapterId: Int, verseNumber: Int, content: String, tags: String) {
+    override suspend fun updateBookmarkLabel(chapterId: Int, verseNumber: Int, label: String) {
+        gitaDao.updateBookmarkLabel(chapterId, verseNumber, label.trim())
+    }
+
+    override suspend fun updateBookmarkCollection(chapterId: Int, verseNumber: Int, collectionId: Int?) {
+        gitaDao.updateBookmarkCollection(chapterId, verseNumber, collectionId)
+    }
+
+    override suspend fun updateBookmarkMastery(chapterId: Int, verseNumber: Int, status: Int) {
+        gitaDao.updateBookmarkMastery(chapterId, verseNumber, status)
+    }
+
+    override suspend fun incrementBookmarkRevisit(chapterId: Int, verseNumber: Int) {
+        gitaDao.incrementBookmarkRevisit(chapterId, verseNumber)
+    }
+
+    override suspend fun deleteBookmarksByIds(ids: List<Int>) {
+        if (ids.isNotEmpty()) gitaDao.deleteBookmarksByIds(ids)
+    }
+
+    override suspend fun moveBookmarksToCollection(ids: List<Int>, collectionId: Int?) {
+        if (ids.isNotEmpty()) gitaDao.moveBookmarksToCollection(ids, collectionId)
+    }
+
+    override fun getAllBookmarkCollections(): Flow<List<BookmarkCollectionEntity>> =
+        gitaDao.getAllBookmarkCollections()
+
+    override suspend fun createBookmarkCollection(name: String, colorKey: String): Long {
+        return gitaDao.insertBookmarkCollection(
+            BookmarkCollectionEntity(name = name.trim(), colorKey = colorKey)
+        )
+    }
+
+    override suspend fun deleteBookmarkCollection(id: Int) {
+        gitaDao.clearCollectionFromBookmarks(id)
+        gitaDao.deleteBookmarkCollection(id)
+    }
+
+    override suspend fun saveNote(
+        chapterId: Int,
+        verseNumber: Int,
+        content: String,
+        tags: String,
+        title: String,
+        isPinned: Boolean
+    ) {
         val trimmed = content.trim()
+        val trimmedTitle = title.trim()
         if (trimmed.isEmpty()) {
             gitaDao.deleteNote(chapterId, verseNumber)
         } else {
             val existing = gitaDao.getNoteForVerseSync(chapterId, verseNumber)
             val now = System.currentTimeMillis()
             if (existing != null) {
-                gitaDao.insertNote(existing.copy(content = trimmed, timestamp = now, tags = tags))
+                gitaDao.insertNote(
+                    existing.copy(
+                        content = trimmed,
+                        title = trimmedTitle,
+                        isPinned = isPinned,
+                        isDeleted = false,
+                        deletedAt = null,
+                        timestamp = now,
+                        updatedAt = now,
+                        tags = tags
+                    )
+                )
             } else {
                 gitaDao.insertNote(
                     NoteEntity(
                         chapterId = chapterId,
                         verseNumber = verseNumber,
                         content = trimmed,
+                        title = trimmedTitle,
+                        isPinned = isPinned,
                         timestamp = now,
+                        updatedAt = now,
                         tags = tags
                     )
                 )
@@ -375,18 +436,61 @@ class GitaRepositoryImpl @Inject constructor(
     }
 
     override suspend fun restoreNote(note: NoteEntity) {
-        gitaDao.insertNote(note)
+        gitaDao.insertNote(note.copy(isDeleted = false, deletedAt = null))
     }
 
     override suspend fun deleteNote(chapterId: Int, verseNumber: Int) {
         gitaDao.deleteNote(chapterId, verseNumber)
     }
 
+    override suspend fun softDeleteNote(chapterId: Int, verseNumber: Int) {
+        gitaDao.softDeleteNote(chapterId, verseNumber, System.currentTimeMillis())
+    }
+
+    override suspend fun restoreNoteFromTrash(id: Int) {
+        gitaDao.restoreNoteFromTrash(id)
+    }
+
+    override suspend fun permanentlyDeleteNote(id: Int) {
+        gitaDao.permanentlyDeleteNote(id)
+    }
+
+    override suspend fun emptyTrash() {
+        gitaDao.emptyTrash()
+    }
+
+    override suspend fun purgeOldTrash(maxAgeDays: Int) {
+        val cutoff = System.currentTimeMillis() - (maxAgeDays.toLong() * 24L * 60L * 60L * 1000L)
+        gitaDao.purgeOldTrash(cutoff)
+    }
+
+    override suspend fun setNotePinned(chapterId: Int, verseNumber: Int, isPinned: Boolean) {
+        gitaDao.setNotePinned(chapterId, verseNumber, isPinned)
+    }
+
     override fun getNoteForVerse(chapterId: Int, verseNumber: Int): Flow<NoteEntity?> = gitaDao.getNoteForVerse(chapterId, verseNumber)
 
     override fun getAllNotes(): Flow<List<NoteEntity>> = gitaDao.getAllNotes()
 
+    override fun getTrashedNotes(): Flow<List<NoteEntity>> = gitaDao.getTrashedNotes()
+
     override fun getNotesForChapter(chapterId: Int): Flow<List<NoteEntity>> = gitaDao.getNotesForChapter(chapterId)
+
+    override suspend fun exportJournalBackup(): com.example.gitayatharoop.core.common.JournalBackupPayload {
+        return com.example.gitayatharoop.core.common.JournalBackupPayload(
+            notes = gitaDao.getAllNotesSync(),
+            highlights = gitaDao.getAllHighlightsSync(),
+            bookmarks = gitaDao.getAllBookmarksSync(),
+            collections = gitaDao.getAllBookmarkCollectionsSync()
+        )
+    }
+
+    override suspend fun importJournalBackup(payload: com.example.gitayatharoop.core.common.JournalBackupPayload) {
+        payload.collections.forEach { gitaDao.insertBookmarkCollection(it) }
+        payload.bookmarks.forEach { gitaDao.insertBookmark(it) }
+        payload.notes.forEach { gitaDao.insertNote(it) }
+        payload.highlights.forEach { gitaDao.insertHighlight(it) }
+    }
 
     override suspend fun saveHighlight(
         chapterId: Int,

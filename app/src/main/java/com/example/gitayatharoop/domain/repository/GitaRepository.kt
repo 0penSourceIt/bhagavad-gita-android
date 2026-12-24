@@ -5,6 +5,8 @@ import com.example.gitayatharoop.core.search.retrieval.SearchMode
 import com.example.gitayatharoop.domain.model.Chapter
 import com.example.gitayatharoop.domain.model.Verse
 import com.example.gitayatharoop.data.local.dao.SearchResult
+import com.example.gitayatharoop.core.common.JournalBackupPayload
+import com.example.gitayatharoop.data.local.entities.BookmarkCollectionEntity
 import com.example.gitayatharoop.data.local.entities.BookmarkEntity
 import com.example.gitayatharoop.data.local.entities.HighlightEntity
 import com.example.gitayatharoop.data.local.entities.NoteEntity
@@ -28,17 +30,46 @@ interface GitaRepository {
     // Bookmarks
     suspend fun toggleBookmark(chapterId: Int, verseNumber: Int)
     fun isBookmarked(chapterId: Int, verseNumber: Int): Flow<Boolean>
-    fun getAllBookmarks(): Flow<List<com.example.gitayatharoop.data.local.entities.BookmarkEntity>>
+    fun getAllBookmarks(): Flow<List<BookmarkEntity>>
     fun getBookmarksForChapter(chapterId: Int): Flow<List<BookmarkEntity>>
     fun getChaptersWithBookmarks(language: String): Flow<List<Chapter>>
+    suspend fun updateBookmarkLabel(chapterId: Int, verseNumber: Int, label: String)
+    suspend fun updateBookmarkCollection(chapterId: Int, verseNumber: Int, collectionId: Int?)
+    suspend fun updateBookmarkMastery(chapterId: Int, verseNumber: Int, status: Int)
+    suspend fun incrementBookmarkRevisit(chapterId: Int, verseNumber: Int)
+    suspend fun deleteBookmarksByIds(ids: List<Int>)
+    suspend fun moveBookmarksToCollection(ids: List<Int>, collectionId: Int?)
+
+    // Bookmark Collections
+    fun getAllBookmarkCollections(): Flow<List<BookmarkCollectionEntity>>
+    suspend fun createBookmarkCollection(name: String, colorKey: String): Long
+    suspend fun deleteBookmarkCollection(id: Int)
 
     // Notes
-    suspend fun saveNote(chapterId: Int, verseNumber: Int, content: String, tags: String = "")
+    suspend fun saveNote(
+        chapterId: Int,
+        verseNumber: Int,
+        content: String,
+        tags: String = "",
+        title: String = "",
+        isPinned: Boolean = false
+    )
     suspend fun restoreNote(note: NoteEntity)
     suspend fun deleteNote(chapterId: Int, verseNumber: Int)
+    suspend fun softDeleteNote(chapterId: Int, verseNumber: Int)
+    suspend fun restoreNoteFromTrash(id: Int)
+    suspend fun permanentlyDeleteNote(id: Int)
+    suspend fun emptyTrash()
+    suspend fun purgeOldTrash(maxAgeDays: Int = 30)
+    suspend fun setNotePinned(chapterId: Int, verseNumber: Int, isPinned: Boolean)
     fun getNoteForVerse(chapterId: Int, verseNumber: Int): Flow<NoteEntity?>
     fun getAllNotes(): Flow<List<NoteEntity>>
+    fun getTrashedNotes(): Flow<List<NoteEntity>>
     fun getNotesForChapter(chapterId: Int): Flow<List<NoteEntity>>
+
+    // Journal Backup & Restore
+    suspend fun exportJournalBackup(): JournalBackupPayload
+    suspend fun importJournalBackup(payload: JournalBackupPayload)
 
     // Highlights
     suspend fun saveHighlight(chapterId: Int, verseNumber: Int, language: String, fieldType: String, selectedText: String, colorKey: String)

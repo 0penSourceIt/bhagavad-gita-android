@@ -1,10 +1,26 @@
 package com.example.gitayatharoop.ui.screens
 
+import android.app.Activity
+import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.speech.RecognizerIntent
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material.icons.automirrored.rounded.FormatListBulleted
+import androidx.compose.material.icons.rounded.CheckBox
+import androidx.compose.material.icons.rounded.FormatBold
+import androidx.compose.material.icons.rounded.FormatItalic
+import androidx.compose.material.icons.rounded.FormatQuote
+import androidx.compose.material.icons.rounded.Mic
+import androidx.compose.material.icons.rounded.PushPin
+import androidx.compose.material.icons.outlined.PushPin
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
+import com.example.gitayatharoop.core.common.JournalBackupHelper
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -201,9 +217,17 @@ fun VerseNoteSheetContent(
         viewModel.getNoteDraft(chapterId, verseNumber)
     }
 
-    var noteText by remember(chapterId, verseNumber, savedNote?.id) {
-        mutableStateOf(initialDraft?.first ?: savedNote?.content ?: "")
+    var noteTitle by remember(chapterId, verseNumber, savedNote?.id) {
+        mutableStateOf(savedNote?.title ?: "")
     }
+    var isPinned by remember(chapterId, verseNumber, savedNote?.id) {
+        mutableStateOf(savedNote?.isPinned ?: false)
+    }
+    var noteFieldValue by remember(chapterId, verseNumber, savedNote?.id) {
+        val initial = initialDraft?.first ?: savedNote?.content ?: ""
+        mutableStateOf(TextFieldValue(initial, TextRange(initial.length)))
+    }
+    val noteText = noteFieldValue.text
     var selectedTags by remember(chapterId, verseNumber, savedNote?.id) {
         mutableStateOf(
             if (initialDraft != null) NoteTag.parseTags(initialDraft.second)
@@ -213,11 +237,49 @@ fun VerseNoteSheetContent(
     var showDraftSaved by remember { mutableStateOf(initialDraft != null) }
     var showDeleteConfirm by remember { mutableStateOf(false) }
 
+    val voiceUnavailableMsg = stringResource(R.string.note_voice_unavailable, currentLanguage)
+    val voiceLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            val spoken = result.data
+                ?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
+                ?.firstOrNull()
+                ?.trim()
+            if (!spoken.isNullOrEmpty()) {
+                val sep = if (noteText.isBlank() || noteText.endsWith("\n") || noteText.endsWith(" ")) "" else " "
+                val updated = noteText + sep + spoken
+                noteFieldValue = TextFieldValue(updated, TextRange(updated.length))
+            }
+        }
+    }
+
+    fun applyFormatting(prefix: String, suffix: String = "", linePrefix: Boolean = false) {
+        val value = noteFieldValue
+        val sel = value.selection
+        val start = minOf(sel.start, sel.end).coerceIn(0, value.text.length)
+        val end = maxOf(sel.start, sel.end).coerceIn(start, value.text.length)
+        val updatedText: String
+        val newCursor: Int
+        if (linePrefix) {
+            val lineStart = value.text.lastIndexOf('\n', (start - 1).coerceAtLeast(0)).let { if (it < 0) 0 else it + 1 }
+            updatedText = value.text.substring(0, lineStart) + prefix + value.text.substring(lineStart)
+            newCursor = end + prefix.length
+        } else {
+            val selected = value.text.substring(start, end)
+            updatedText = value.text.substring(0, start) + prefix + selected + suffix + value.text.substring(end)
+            newCursor = if (selected.isEmpty()) start + prefix.length else end + prefix.length + suffix.length
+        }
+        noteFieldValue = TextFieldValue(updatedText, TextRange(newCursor.coerceIn(0, updatedText.length)))
+    }
+
     val serializedTags = remember(selectedTags) { NoteTag.serializeTags(selectedTags) }
-    val hasChanges = remember(noteText, serializedTags, savedNote) {
+    val hasChanges = remember(noteText, noteTitle, isPinned, serializedTags, savedNote) {
         val baseText = savedNote?.content ?: ""
+        val baseTitle = savedNote?.title ?: ""
+        val basePinned = savedNote?.isPinned ?: false
         val baseTags = savedNote?.tags ?: ""
-        noteText != baseText || serializedTags != baseTags
+        noteText != baseText || noteTitle != baseTitle || isPinned != basePinned || serializedTags != baseTags
     }
 
     // Debounced auto-draft persistence so unfinished reflections are never lost
@@ -274,12 +336,23 @@ fun VerseNoteSheetContent(
                 )
             }
 
-            if (noteText.isNotBlank()) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = {
+                    haptics.performLightClick()
+                    isPinned = !isPinned
+                }) {
+                    Icon(
+                        imageVector = if (isPinned) Icons.Rounded.PushPin else Icons.Outlined.PushPin,
+                        contentDescription = stringResource(if (isPinned) R.string.note_unpin else R.string.note_pin, currentLanguage),
+                        tint = if (isPinned) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+                if (noteText.isNotBlank()) {
                     IconButton(onClick = {
                         haptics.performClick()
                         val text = buildNoteShareText(
-                            content = noteText,
+                            content = if (noteTitle.isNotBlank()) "$noteTitle\n\n$noteText" else noteText,
                             tags = selectedTags,
                             chapterId = chapterId,
                             displayVerseNumber = displayVerseNumber,
@@ -298,7 +371,7 @@ fun VerseNoteSheetContent(
                     IconButton(onClick = {
                         haptics.performClick()
                         val text = buildNoteShareText(
-                            content = noteText,
+                            content = if (noteTitle.isNotBlank()) "$noteTitle\n\n$noteText" else noteText,
                             tags = selectedTags,
                             chapterId = chapterId,
                             displayVerseNumber = displayVerseNumber,
@@ -331,10 +404,92 @@ fun VerseNoteSheetContent(
 
         Spacer(modifier = Modifier.height(12.dp))
 
+        // Optional study title
+        OutlinedTextField(
+            value = noteTitle,
+            onValueChange = { noteTitle = it },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+            placeholder = {
+                Text(stringResource(R.string.note_title_placeholder, currentLanguage))
+            },
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedBorderColor = MaterialTheme.colorScheme.primary,
+                unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.28f),
+                cursorColor = MaterialTheme.colorScheme.primary
+            ),
+            shape = RoundedCornerShape(14.dp)
+        )
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        // Compact Markdown formatting + Voice-to-Text toolbar
+        Surface(
+            shape = RoundedCornerShape(12.dp),
+            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.22f)),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
+                    .padding(horizontal = 4.dp, vertical = 2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = { haptics.performLightClick(); applyFormatting("**", "**") }, modifier = Modifier.size(36.dp)) {
+                        Icon(Icons.Rounded.FormatBold, contentDescription = "Bold", modifier = Modifier.size(18.dp))
+                    }
+                    IconButton(onClick = { haptics.performLightClick(); applyFormatting("*", "*") }, modifier = Modifier.size(36.dp)) {
+                        Icon(Icons.Rounded.FormatItalic, contentDescription = "Italic", modifier = Modifier.size(18.dp))
+                    }
+                    IconButton(onClick = { haptics.performLightClick(); applyFormatting("• ", linePrefix = true) }, modifier = Modifier.size(36.dp)) {
+                        Icon(Icons.AutoMirrored.Rounded.FormatListBulleted, contentDescription = "Bullet", modifier = Modifier.size(18.dp))
+                    }
+                    IconButton(onClick = { haptics.performLightClick(); applyFormatting("- [ ] ", linePrefix = true) }, modifier = Modifier.size(36.dp)) {
+                        Icon(Icons.Rounded.CheckBox, contentDescription = "Checklist", modifier = Modifier.size(18.dp))
+                    }
+                    IconButton(onClick = { haptics.performLightClick(); applyFormatting("> ", linePrefix = true) }, modifier = Modifier.size(36.dp)) {
+                        Icon(Icons.Rounded.FormatQuote, contentDescription = "Quote", modifier = Modifier.size(18.dp))
+                    }
+                }
+                IconButton(
+                    onClick = {
+                        haptics.performClick()
+                        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                            putExtra(RecognizerIntent.EXTRA_LANGUAGE, when (currentLanguage) {
+                                "hi" -> "hi-IN"
+                                "mr" -> "mr-IN"
+                                else -> "en-US"
+                            })
+                        }
+                        try {
+                            voiceLauncher.launch(intent)
+                        } catch (_: ActivityNotFoundException) {
+                            Toast.makeText(context, voiceUnavailableMsg, Toast.LENGTH_SHORT).show()
+                        }
+                    },
+                    modifier = Modifier.size(36.dp)
+                ) {
+                    Icon(
+                        Icons.Rounded.Mic,
+                        contentDescription = stringResource(R.string.note_voice_dictate, currentLanguage),
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(19.dp)
+                    )
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(8.dp))
+
         // Distraction-free note editor
         OutlinedTextField(
-            value = noteText,
-            onValueChange = { noteText = it },
+            value = noteFieldValue,
+            onValueChange = { noteFieldValue = it },
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 136.dp, max = 260.dp),
@@ -348,6 +503,30 @@ fun VerseNoteSheetContent(
             ),
             shape = RoundedCornerShape(16.dp)
         )
+
+        // Detected cross-reference preview chips
+        val detectedRefs = remember(noteText) { JournalBackupHelper.extractVerseRefs(noteText) }
+        if (detectedRefs.isNotEmpty()) {
+            Spacer(modifier = Modifier.height(8.dp))
+            Row(
+                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                detectedRefs.forEach { (ch, v) ->
+                    Surface(
+                        shape = PillShape,
+                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f)
+                    ) {
+                        Text(
+                            text = "BG ${ch.format(currentLanguage)}.${v.format(currentLanguage)}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                        )
+                    }
+                }
+            }
+        }
 
         Spacer(modifier = Modifier.height(16.dp))
 
@@ -381,7 +560,9 @@ fun VerseNoteSheetContent(
                         onClick = {
                             haptics.performClick()
                             viewModel.clearNoteDraft(chapterId, verseNumber)
-                            noteText = ""
+                            noteFieldValue = TextFieldValue("")
+                            noteTitle = ""
+                            isPinned = false
                             selectedTags = emptySet()
                             showDraftSaved = false
                         }
@@ -404,7 +585,14 @@ fun VerseNoteSheetContent(
                 Button(
                     onClick = {
                         haptics.performClick()
-                        viewModel.saveNote(chapterId, verseNumber, noteText, serializedTags)
+                        viewModel.saveNote(
+                            chapterId = chapterId,
+                            verseNumber = verseNumber,
+                            content = noteText,
+                            tags = serializedTags,
+                            title = noteTitle,
+                            isPinned = isPinned
+                        )
                         onSaved()
                     },
                     enabled = noteText.isNotBlank(),
@@ -424,7 +612,7 @@ fun VerseNoteSheetContent(
             cancelLabel = stringResource(R.string.cancel, currentLanguage),
             onConfirm = {
                 val backup = savedNote
-                viewModel.deleteNote(chapterId, verseNumber)
+                viewModel.moveNoteToTrash(chapterId, verseNumber)
                 showDeleteConfirm = false
                 onDeleted(backup)
             },
