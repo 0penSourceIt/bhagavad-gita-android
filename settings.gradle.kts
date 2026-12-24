@@ -22,5 +22,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "GITA Yatharoop"
+rootProject.name = "Bhagavad_Gita"
 include(":app")

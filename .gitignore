@@ -1,18 +1,59 @@
+# Built application files
+*.apk
+*.aar
+*.ap_
+*.aab
+
+# Files for the ART/DALVIK Monitoring Tile
+*.dex
+
+# Java class files
+*.class
+
+# Generated files
+/bin/
+/gen/
+/out/
+/.gradle/
+/build/
+/app/build/
+/.kotlin/
+/.artifacts/
+/.navigation/
+
+# Android Studio / IntelliJ IDEA
+.idea/
 *.iml
-.gradle
-/local.properties
-/.idea/caches
-/.idea/libraries
-/.idea/modules.xml
-/.idea/workspace.xml
-/.idea/navEditor.xml
-/.idea/assetWizardSettings.xml
-.DS_Store
-/build
-/app/build
-/.kotlin
-/.artifacts
-/captures
-.externalNativeBuild
-.cxx
+*.iws
+*.ipr
+/captures/
+.externalNativeBuild/
+.cxx/
+
+# Local configuration & Secret files (SDK paths, Keystore credentials)
 local.properties
+key.properties
+signing.properties
+secrets.properties
+google-services.json
+
+# Signing files (Keystores & Certificates)
+*.jks
+*.keystore
+*.p12
+*.pepk
+*.pem
+*.key
+
+# OS generated files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# User scratch / internal backup files
+/zfollow_files/
+/scratch/
