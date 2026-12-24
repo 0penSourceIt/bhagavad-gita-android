@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="app/src/main/res/drawable/readme_app_icon.webp" alt="Gītā App Icon" width="136" style="border-radius: 28px;" />
+<img src="docs/assets/readme_app_icon.webp" alt="Gītā App Icon" width="136" style="border-radius: 28px;" />
 
 <p><sub>॥ ॐ नमो भगवते वासुदेवाय ॥</sub></p>
 
