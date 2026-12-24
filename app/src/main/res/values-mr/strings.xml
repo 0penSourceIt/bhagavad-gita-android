@@ -270,7 +270,7 @@
     <string name="update_available_msg">नवीन आवृत्ती %1$s उपलब्ध आहे!</string>
     <string name="update_install_now">डाउनलोड आणि इंस्टॉल करा</string>
     <string name="update_up_to_date">तुम्ही नवीनतम आवृत्ती वापरत आहात.</string>
-    <string name="update_not_configured">इन-अ‍ॅप ऑटो-अपडेट तयार आहे. GitHub APK साठी AppUpdateHelper.GITHUB_REPO सेट करा; Play Store / F-Droid त्यांच्या स्टोअरवरून अपडेट करतात.</string>
+    <string name="update_not_configured">इन-अ‍ॅप ऑटो-अपडेट अधिकृत GitHub रीलिझसाठी कॉन्फिगर केले आहे.</string>
     <string name="search_recent">अलीकडील शोध</string>
     <string name="search_popular_topics">प्रमुख विषय</string>
     <string name="search_hint_reference">टीप: थेट जाण्यासाठी 2.47 किंवा 18.66 लिहा</string>

@@ -270,7 +270,7 @@
     <string name="update_available_msg">New version %1$s is available!</string>
     <string name="update_install_now">Download &amp; Install</string>
     <string name="update_up_to_date">You are on the latest version.</string>
-    <string name="update_not_configured">In-app auto-update is ready. Set AppUpdateHelper.GITHUB_REPO to enable GitHub APK releases; Play Store / F-Droid builds auto-update via their store client.</string>
+    <string name="update_not_configured">In-app auto-update is configured for official GitHub releases.</string>
     <string name="search_recent">Recent Searches</string>
     <string name="search_popular_topics">Explore Topics</string>
     <string name="search_hint_reference">Tip: Type 2.47 or 18.66 to jump directly</string>
