@@ -50,6 +50,24 @@ class PurportAndSynonymTest {
         assertTrue(mrBlocks[1] is PurportBlock.QuotedVerse)
         assertEquals(2, (mrBlocks[1] as PurportBlock.QuotedVerse).lines.size)
 
+        // Real HI 2.41 format: ASCII `|` mid-verse and `||` end marker!
+        val hiAsciiPipes = "उपदेश दिया है –\n\nयस्य प्रसादाद् भगवत्प्रसादो यस्याप्रसादान्न गतिः कुतोSपि | ध्यायन्स्तुवंस्तस्य यशस्त्रिसंधयं वन्दे गुरोः श्रीचरणारविन्दम् ||"
+        val hiAsciiBlocks = PurportFormatter.parseBlocks(hiAsciiPipes)
+        assertEquals(2, hiAsciiBlocks.size)
+        val hiAsciiVerse = hiAsciiBlocks[1] as PurportBlock.QuotedVerse
+        assertEquals(2, hiAsciiVerse.lines.size)
+        assertTrue(hiAsciiVerse.lines[0].endsWith("।"))
+        assertTrue(hiAsciiVerse.lines[1].endsWith("॥"))
+
+        // Real MR 02.2 / 08.5 format: ASCII `|` line 1 + double single-danda `।।` line 2
+        val mrTwoDanda = "दिक्कालाद्यानच्छिन्ने कृष्णे चेतो विधाय च |\n\nअनादिरादिर्गोविन्दः सर्वकारणकारणम्।।"
+        val mrTwoBlocks = PurportFormatter.parseBlocks(mrTwoDanda)
+        assertEquals(1, mrTwoBlocks.size)
+        val mrTwoVerse = mrTwoBlocks[0] as PurportBlock.QuotedVerse
+        assertEquals(2, mrTwoVerse.lines.size)
+        assertTrue(mrTwoVerse.lines[0].endsWith("।"))
+        assertTrue(mrTwoVerse.lines[1].endsWith("॥"))
+
         val enIast = "Viśvanātha Cakravartī instructs us:\n\nyasya prasādād bhagavat-prasādo\nyasyāprasādān na gatiḥ kuto 'pi"
         val enBlocks = PurportFormatter.parseBlocks(enIast)
         assertEquals(2, enBlocks.size)

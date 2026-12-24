@@ -18,6 +18,7 @@ import com.example.gitayatharoop.domain.model.Synonym
 object SynonymParser {
 
     private val DOUBLE_HYPHEN_REGEX = Regex("""\s*--\s*""")
+    private val BOTH_SPACES_HYPHEN_REGEX = Regex("""\s+-\s+""")
     private val SPACED_HYPHEN_REGEX = Regex("""\s+-\s*|\s*-\s+""")
 
     fun parse(text: String?): List<Synonym> {
@@ -64,14 +65,21 @@ object SynonymParser {
                 part.substring(doubleMatch.range.last + 1)
         }
 
-        // 4. Spaced single ASCII hyphen (preserves Sanskrit compounds like "धर्म-क्षेत्रे -धर्मक्षेत्रावर")
+        // 4. Space on BOTH sides of hyphen (" - ") — matches 3,141 HI & 247 MR entries while preserving compound hyphens!
+        val bothSpaceMatch = BOTH_SPACES_HYPHEN_REGEX.find(part)
+        if (bothSpaceMatch != null && bothSpaceMatch.range.first > 0) {
+            return part.substring(0, bothSpaceMatch.range.first) to
+                part.substring(bothSpaceMatch.range.last + 1)
+        }
+
+        // 5. One-side spaced single ASCII hyphen (e.g. "समवेता:- एकत्रित आलेल्या", "नाना- अनेक")
         val spacedMatch = SPACED_HYPHEN_REGEX.find(part)
         if (spacedMatch != null && spacedMatch.range.first > 0) {
             return part.substring(0, spacedMatch.range.first) to
                 part.substring(spacedMatch.range.last + 1)
         }
 
-        // 5. Tight single ASCII hyphen (e.g. Marathi "च-सुद्धा", "अनन्त-विजयम्-अनन्तविजय"): split on last hyphen
+        // 6. Tight single ASCII hyphen (e.g. Marathi "च-सुद्धा", "अनन्त-विजयम्-अनन्तविजय"): split on last hyphen
         val lastHyphen = part.lastIndexOf('-')
         if (lastHyphen > 0 && lastHyphen < part.length - 1) {
             return part.substring(0, lastHyphen) to part.substring(lastHyphen + 1)

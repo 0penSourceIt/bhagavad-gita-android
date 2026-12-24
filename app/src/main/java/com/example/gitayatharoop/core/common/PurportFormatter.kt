@@ -80,10 +80,15 @@ object PurportFormatter {
         var i = 0
         while (i < rawParagraphs.size) {
             val para = rawParagraphs[i]
+            val normPara = normalizeVerseMarkers(para)
+            val hasDouble = normPara.contains('॥')
+            val withoutDouble = normPara.replace("॥", "")
+            val hasSingle = withoutDouble.contains('।') || withoutDouble.contains('|')
 
-            // Case 1: Inline single-paragraph Devanagari shlok containing BOTH `।` and `॥` (e.g. HI 11.32)
-            if (para.contains('।') && para.contains('॥') && para.length <= 360) {
-                val lines = splitDevanagariVerseLines(para)
+            // Case 1: Single-paragraph quoted Devanagari shlok with double end marker (॥ / ।। / ||) AND single divider (। / |)
+            // Fixes 88/89 HI shlokas (which use ASCII | and ||) and MR inline shlokas!
+            if (hasDouble && hasSingle && normPara.length <= 450) {
+                val lines = splitDevanagariVerseLines(normPara)
                 if (lines.size >= 2) {
                     result.add(PurportBlock.QuotedVerse(lines))
                     i++
@@ -91,18 +96,20 @@ object PurportFormatter {
                 }
             }
 
-            // Case 2: Pair of consecutive short Devanagari verse halves: line 1 ends with `।`, line 2 has `॥` (and NO `।`!)
-            if (i + 1 < rawParagraphs.size &&
-                para.length <= 160 &&
-                para.trimEnd().endsWith('।') &&
-                !para.contains('॥') &&
-                rawParagraphs[i + 1].length <= 180 &&
-                rawParagraphs[i + 1].contains('॥') &&
-                !rawParagraphs[i + 1].contains('।')
-            ) {
-                result.add(PurportBlock.QuotedVerse(listOf(para.trim(), rawParagraphs[i + 1].trim())))
-                i += 2
-                continue
+            // Case 2: Pair of consecutive short Devanagari verse halves (MR style):
+            // line 1 ends with `।` or `|`, line 2 has `॥` / `।।` / `||` (and NO single divider!)
+            if (i + 1 < rawParagraphs.size && para.length <= 160) {
+                val nextNorm = normalizeVerseMarkers(rawParagraphs[i + 1])
+                val nextWithoutDouble = nextNorm.replace("॥", "")
+                val line1EndsWithSingle = (para.trimEnd().endsWith('।') || para.trimEnd().endsWith('|')) && !hasDouble
+                val line2HasOnlyDouble = nextNorm.contains('॥') && nextNorm.length <= 220 &&
+                    !nextWithoutDouble.contains('।') && !nextWithoutDouble.contains('|')
+                if (line1EndsWithSingle && line2HasOnlyDouble) {
+                    val line1 = normalizeSinglePipe(para.trim())
+                    result.add(PurportBlock.QuotedVerse(listOf(line1, nextNorm.trim())))
+                    i += 2
+                    continue
+                }
             }
 
             // Case 3: Multi-line EN IAST quoted Sanskrit verse paragraph (e.g. EN 2.41)
@@ -119,8 +126,15 @@ object PurportFormatter {
         return result
     }
 
-    private fun splitDevanagariVerseLines(text: String): List<String> {
-        val parts = text.split('।')
+    private fun normalizeVerseMarkers(text: String): String =
+        text.replace("||", "॥").replace("।।", "॥")
+
+    private fun normalizeSinglePipe(line: String): String =
+        if (line.endsWith('|')) line.dropLast(1).trimEnd() + "।" else line
+
+    private fun splitDevanagariVerseLines(normText: String): List<String> {
+        // Split strictly on `।` or single `|` (preserving `॥`)
+        val parts = normText.split(Regex("[।|]"))
         return parts.mapIndexedNotNull { idx, raw ->
             val trimmed = raw.trim()
             if (trimmed.isEmpty()) null
