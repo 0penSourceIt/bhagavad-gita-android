@@ -1,0 +1,38 @@
+Categories:
+  - Reading
+License: Custom
+SourceCode: https://github.com/0penSourceIt/bhagavad-gita-android
+IssueTracker: https://github.com/0penSourceIt/bhagavad-gita-android/issues
+Changelog: https://github.com/0penSourceIt/bhagavad-gita-android/releases
+
+AutoName: "Gītā: Bhagavad Gita Reader"
+Summary: "Offline Multilingual Bhagavad Gita Reader (English, Hindi, Marathi)"
+Description: |-
+  A serene, 100% offline-first Android reader to study, search, reflect, and preserve your notes on Śrīla Prabhupāda's Bhagavad-gītā As It Is in English, Hindi, and Marathi.
+
+  Features:
+  - 18 Chapters and 700 Verses with synonyms, translations, and purports.
+  - Upodghāt (Introduction, Preface, Setting the Scene).
+  - 5 paper-inspired themes & font customizations.
+  - SQLite FTS4 offline search with phonetic matching.
+  - Verse study hub with highlights, comments, and notes.
+  - Interactive Guru Paramparā tree of 32 Ācāryas.
+  - Bookmarks, collections, flashcards, and quote card sharing.
+  - 100% offline with zero tracking or ads.
+
+RepoType: git
+Repo: https://github.com/0penSourceIt/bhagavad-gita-android.git
+
+Builds:
+  - versionName: '1.0'
+    versionCode: 1
+    commit: v1.0.0
+    subdir: app
+    gradle:
+      - yes
+
+ArchivePolicy: 0 releases
+AutoUpdateMode: Version v%v
+UpdateCheckMode: Tags ^v[0-9.]+$
+CurrentVersion: '1.0'
+CurrentVersionCode: 1
