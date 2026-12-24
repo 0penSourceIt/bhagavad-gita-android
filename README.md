@@ -52,16 +52,35 @@ No ads. No subscriptions. No tracking. No internet required after install.
 
 ## ✨ Key Features
 
-- 📖 **Authentic Multi-Language Reading** — Read all **18 chapters** and **700 śhlokas** in **English**, **Hindi (हिंदी)**, and **Marathi (मराठी)** with Devanāgarī śhlokas common across languages and English transliteration shown when reading in English.
-- 📜 **Standalone Upodghāt (Introduction)** — Read Śrīla Prabhupāda's *Introduction, Preface, and Setting the Scene* in all 3 languages with pinch-to-zoom font sizing and fullscreen mode.
-- 🎨 **Paper-Inspired Reading Themes & Dynamic System Bars** — Switch seamlessly between **Light (Sacred Ivory)**, **Sepia (Book Paper)**, **Dark (Warm Charcoal)**, **AMOLED (True Black)**, and **Material You Dynamic Color** with automatic status bar and icon adaptation.
-- 🔤 **Custom Typography & Unlimited Font Library** — Built-in **Sans-Serif** and **Serif** options for both Devanāgarī and English, plus import and keep your own `.ttf` / `.otf` fonts permanently.
-- 🔍 **Smart Offline Search (SQLite FTS4)** — Search across śhlokas, synonyms, translations, and purports with **cross-script phonetic matching** (e.g., search `"bhakti"` or `"krishna"` and highlight matches even in Devanāgarī) and pinned **`Chapter.Verse`** direct jump.
-- ✍️ **Verse Study Hub (Highlights, Notes & Comments)** — Long-press any text to **Highlight** (with custom RGB color wheel), add a **Comment**, or write a rich **Note** (bold, italic, underline, quote, checklist, voice-to-text). Browse, edit, and organize everything in one unified hub with blurred peek previews and trash recovery.
-- 🔖 **Smart Bookmarks & Collections** — Bookmark verses into custom collections, review with flashcards, and share styled quote cards.
-- 🌳 **Interactive Guru Paramparā** — Explore the disciplic succession of **32 Ācāryas** from Lord Śrī Kṛṣṇa to Śrīla Prabhupāda with clear Guru → Ācārya → Śiṣya visual connections and profiles.
-- 💾 **Full Backup, Restore & Offline Freedom** — Export and restore all notes, highlights, comments, bookmarks, collections, reading history, and preferences via JSON (plus Android Auto Backup support).
-- 🧘 **Distraction-Free Reader** — Smooth swipe navigation, pinch-to-zoom text size, orientation-retaining fullscreen mode, bold śhlokas, and *continue where you left off* memory.
+- 📖 **Authentic Multi-Language Reading:** 
+Read all **18 chapters** and **700 śhlokas** in **English**, **Hindi (हिंदी)**, and **Marathi (मराठी)** with Devanāgarī śhlokas common across languages and English transliteration shown when reading in English.
+
+- 📜 **Standalone Upodghāt (Introduction):**
+Read Śrīla Prabhupāda's *Introduction, Preface, and Setting the Scene* in all 3 languages with pinch-to-zoom font sizing and fullscreen mode.
+
+- 🎨 **Paper-Inspired Reading Themes & Dynamic System Bars:**
+Switch seamlessly between **Light (Sacred Ivory)**, **Sepia (Book Paper)**, **Dark (Warm Charcoal)**, **AMOLED (True Black)**, and **Material You Dynamic Color** with automatic status bar and icon adaptation.
+
+- 🔤 **Custom Typography & Unlimited Font Library:**
+Built-in **Sans-Serif** and **Serif** options for both Devanāgarī and English, plus import and keep your own `.ttf` / `.otf` fonts permanently.
+
+- 🔍 **Smart Offline Search (SQLite FTS4):**
+Search across śhlokas, synonyms, translations, and purports with **cross-script phonetic matching** (e.g., search `"bhakti"` or `"krishna"` and highlight matches even in Devanāgarī) and pinned **`Chapter.Verse`** direct jump.
+
+- ✍️ **Verse Study Hub (Highlights, Notes & Comments):**
+Long-press any text to **Highlight** (with custom RGB color wheel), add a **Comment**, or write a rich **Note** (bold, italic, underline, quote, checklist, voice-to-text). Browse, edit, and organize everything in one unified hub with blurred peek previews and trash recovery.
+
+- 🔖 **Smart Bookmarks & Collections:**
+Bookmark verses into custom collections, review with flashcards, and share styled quote cards.
+
+- 🌳 **Interactive Guru Paramparā:**
+Explore the disciplic succession of **32 Ācāryas** from Lord Śrī Kṛṣṇa to Śrīla Prabhupāda with clear Guru → Ācārya → Śiṣya visual connections and profiles.
+
+- 💾 **Full Backup, Restore & Offline Freedom:**
+Export and restore all notes, highlights, comments, bookmarks, collections, reading history, and preferences via JSON (plus Android Auto Backup support).
+
+- 🧘 **Distraction-Free Reader:**
+Smooth swipe navigation, pinch-to-zoom text size, orientation-retaining fullscreen mode, bold śhlokas, and *continue where you left off* memory.
 
 ---
 
@@ -108,7 +127,7 @@ Designed as a calm daily starting point:
 
 | 🏠 Home Screen | 📚 Chapters (Grid/List) | 📖 Verse Reader | 📜 Upodghāt |
 | :---: | :---: | :---: | :---: |
-| ![Home Screen](docs/screenshots/home.png) | ![Chapters Screen](docs/screenshots/chapters.png) | ![Verse Reader](docs/screenshots/reader.png) | ![Upodghat Screen](docs/screenshots/upodghat.png) |
+| ![Home Screen](docs/screenshots/HomeScreenView.png) | ![Chapters Screen](docs/screenshots/.png) | ![Verse Reader](docs/screenshots/reader.png) | ![Upodghat Screen](docs/screenshots/upodghat.png) |
 
 | 🔍 Cross-Script Search | ✍️ Study Hub (Notes & Highlights) | 🌳 Guru Paramparā | 🌙 Dark / AMOLED Theme |
 | :---: | :---: | :---: | :---: |
