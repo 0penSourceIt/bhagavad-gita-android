@@ -51,6 +51,113 @@ object AppUpdateHelper {
 
     private const val NOTIFICATION_CHANNEL_ID = "gita_app_updates"
     private const val NOTIFICATION_ID = 1001
+    private const val UPDATE_PREFS_NAME = "app_update_prefs"
+    private const val KEY_PENDING_PERMISSION_INSTALL = "pending_permission_install"
+
+    private fun updatePrefs(context: Context) =
+        context.applicationContext.getSharedPreferences(UPDATE_PREFS_NAME, Context.MODE_PRIVATE)
+
+    fun setPendingInstallAfterPermission(context: Context, pending: Boolean) {
+        updatePrefs(context).edit().putBoolean(KEY_PENDING_PERMISSION_INSTALL, pending).apply()
+    }
+
+    fun isPendingInstallAfterPermission(context: Context): Boolean =
+        updatePrefs(context).getBoolean(KEY_PENDING_PERMISSION_INSTALL, false)
+
+    private fun getInstalledVersionCode(context: Context): Long {
+        return try {
+            val info = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                context.packageManager.getPackageInfo(
+                    context.packageName,
+                    PackageManager.PackageInfoFlags.of(0)
+                )
+            } else {
+                @Suppress("DEPRECATION")
+                context.packageManager.getPackageInfo(context.packageName, 0)
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) info.longVersionCode
+            else @Suppress("DEPRECATION") info.versionCode.toLong()
+        } catch (_: Exception) {
+            0L
+        }
+    }
+
+    internal fun isArchiveNewer(
+        apkPkg: String?,
+        apkCode: Long,
+        apkName: String?,
+        installedPkg: String,
+        installedCode: Long,
+        installedName: String
+    ): Boolean {
+        if (apkPkg != installedPkg) return false
+        if (apkCode > installedCode) return true
+        if (apkCode == installedCode && !apkName.isNullOrBlank()) {
+            return isNewerVersion(apkName, installedName)
+        }
+        return false
+    }
+
+    fun isApkNewerThanInstalled(context: Context, apkFile: File): Boolean {
+        if (!apkFile.exists() || apkFile.length() < 100_000L) return false
+        return try {
+            val archiveInfo = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                context.packageManager.getPackageArchiveInfo(
+                    apkFile.absolutePath,
+                    PackageManager.PackageInfoFlags.of(0)
+                )
+            } else {
+                @Suppress("DEPRECATION")
+                context.packageManager.getPackageArchiveInfo(apkFile.absolutePath, 0)
+            } ?: return false
+            val archiveCode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                archiveInfo.longVersionCode
+            } else {
+                @Suppress("DEPRECATION")
+                archiveInfo.versionCode.toLong()
+            }
+            isArchiveNewer(
+                apkPkg = archiveInfo.packageName,
+                apkCode = archiveCode,
+                apkName = archiveInfo.versionName,
+                installedPkg = context.packageName,
+                installedCode = getInstalledVersionCode(context),
+                installedName = getVersionName(context)
+            )
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    /**
+     * Removes any downloaded APK that is corrupt, from another package, or already installed/older.
+     * Prevents infinite update installer loops after an update finishes (cacheDir survives updates!).
+     */
+    fun cleanupStaleApk(context: Context) {
+        val apkFile = getDownloadedApkFile(context)
+        if (apkFile.exists() && !isApkNewerThanInstalled(context, apkFile)) {
+            clearDownloadedApk(context)
+            setPendingInstallAfterPermission(context, false)
+        } else if (!apkFile.exists() && isPendingInstallAfterPermission(context)) {
+            setPendingInstallAfterPermission(context, false)
+        }
+    }
+
+    /**
+     * Triggers the pending APK install ONCE after returning from the "Install unknown apps"
+     * settings screen. Always consumes the persisted flag before launching PackageInstaller
+     * so Cancel / Back / process restart can never cause an install popup loop.
+     */
+    fun handleResumeAfterPermission(context: Context) {
+        cleanupStaleApk(context)
+        if (!isPendingInstallAfterPermission(context)) return
+        if (!isApkAlreadyDownloaded(context) || !canInstallUnknownApps(context)) return
+        setPendingInstallAfterPermission(context, false)
+        val res = triggerApkInstall(context)
+        if (res.isFailure) {
+            clearDownloadedApk(context)
+        }
+    }
 
     fun getVersionName(context: Context): String {
         return try {
@@ -93,6 +200,7 @@ object AppUpdateHelper {
 
     fun openInstallUnknownAppsSettings(context: Context) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            setPendingInstallAfterPermission(context, true)
             val intent = Intent(
                 Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
                 Uri.parse("package:${context.packageName}")
@@ -126,7 +234,13 @@ object AppUpdateHelper {
         return runCatching {
             val apkFile = getDownloadedApkFile(context)
             if (!apkFile.exists() || apkFile.length() < 100_000L) {
+                clearDownloadedApk(context)
                 error("Downloaded APK file not found")
+            }
+            if (!isApkNewerThanInstalled(context, apkFile)) {
+                clearDownloadedApk(context)
+                setPendingInstallAfterPermission(context, false)
+                error("Downloaded APK is already installed or older")
             }
             val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", apkFile)
             val installIntent = Intent(Intent.ACTION_VIEW).apply {
@@ -234,7 +348,9 @@ object AppUpdateHelper {
         onProgress: (Float) -> Unit
     ): Result<Unit> = withContext(Dispatchers.IO) {
         runCatching {
+            setPendingInstallAfterPermission(context, false)
             val apkFile = getDownloadedApkFile(context)
+            val partFile = File(apkFile.parentFile, "gita_update.apk.part")
             val conn = (URL(downloadUrl).openConnection() as HttpURLConnection).apply {
                 instanceFollowRedirects = true
                 connectTimeout = 15_000
@@ -247,7 +363,7 @@ object AppUpdateHelper {
                 }
                 val total = conn.contentLength.toLong().coerceAtLeast(1L)
                 conn.inputStream.use { input ->
-                    FileOutputStream(apkFile).use { output ->
+                    FileOutputStream(partFile).use { output ->
                         val buf = ByteArray(8192)
                         var downloaded = 0L
                         while (true) {
@@ -259,11 +375,22 @@ object AppUpdateHelper {
                         }
                     }
                 }
+                if (apkFile.exists()) apkFile.delete()
+                if (!partFile.renameTo(apkFile)) {
+                    partFile.copyTo(apkFile, overwrite = true)
+                    partFile.delete()
+                }
+            } catch (e: Exception) {
+                runCatching { partFile.delete() }
+                throw e
             } finally {
                 conn.disconnect()
             }
             if (canInstallUnknownApps(context)) {
+                setPendingInstallAfterPermission(context, false)
                 triggerApkInstall(context).getOrThrow()
+            } else {
+                setPendingInstallAfterPermission(context, true)
             }
         }
     }

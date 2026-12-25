@@ -15,4 +15,21 @@ class AppUpdateHelperTest {
         assertFalse(AppUpdateHelper.isNewerVersion("v1.0.0", "1.0.0"))
         assertFalse(AppUpdateHelper.isNewerVersion("1.2.3", "1.2.4"))
     }
+
+    @Test
+    fun `isArchiveNewer blocks already-installed, older, and wrong-package APKs`() {
+        val pkg = "com.example.gitayatharoop"
+        // Newer versionCode -> allow
+        assertTrue(AppUpdateHelper.isArchiveNewer(pkg, 3L, "1.0.2", pkg, 2L, "1.0.1"))
+        // Same versionCode, newer versionName -> allow once (becomes false after install!)
+        assertTrue(AppUpdateHelper.isArchiveNewer(pkg, 2L, "1.0.1", pkg, 2L, "1.0.0"))
+        // Already installed (same code & same name) -> block loop!
+        assertFalse(AppUpdateHelper.isArchiveNewer(pkg, 2L, "1.0.1", pkg, 2L, "1.0.1"))
+        // Older versionCode -> block
+        assertFalse(AppUpdateHelper.isArchiveNewer(pkg, 1L, "1.0.0", pkg, 2L, "1.0.1"))
+        // Different package -> block
+        assertFalse(AppUpdateHelper.isArchiveNewer("other.app", 99L, "9.9.9", pkg, 2L, "1.0.1"))
+        // Same code, null versionName -> block
+        assertFalse(AppUpdateHelper.isArchiveNewer(pkg, 2L, null, pkg, 2L, "1.0.1"))
+    }
 }
