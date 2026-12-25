@@ -79,7 +79,7 @@ class JsonDataLoader @Inject constructor(
 
     companion object {
         private const val SEARCH_INDEX_VERSION = "3"
-        private const val CONTENT_VERSION = "6"
+        private const val CONTENT_VERSION = "8"
         private const val METADATA_KEY_VERSION = "search_index_version"
         private const val METADATA_KEY_CONTENT_VERSION = "content_version"
     }
