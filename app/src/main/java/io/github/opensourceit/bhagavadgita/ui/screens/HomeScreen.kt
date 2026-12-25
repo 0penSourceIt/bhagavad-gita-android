@@ -56,7 +56,10 @@ import io.github.opensourceit.bhagavadgita.R
 import io.github.opensourceit.bhagavadgita.domain.model.Chapter
 import io.github.opensourceit.bhagavadgita.domain.model.Verse
 import io.github.opensourceit.bhagavadgita.ui.components.GitaAppScaffold
+import io.github.opensourceit.bhagavadgita.ui.components.GuruParamparaTutorialOverlay
 import io.github.opensourceit.bhagavadgita.ui.components.ShlokText
+import io.github.opensourceit.bhagavadgita.ui.components.SpotlightKey
+import io.github.opensourceit.bhagavadgita.ui.components.spotlightTarget
 import io.github.opensourceit.bhagavadgita.ui.theme.AppCardDefaults
 import io.github.opensourceit.bhagavadgita.ui.theme.AppPalette
 import io.github.opensourceit.bhagavadgita.ui.theme.AppColors
@@ -73,9 +76,11 @@ fun HomeScreen(
     onNavigateToSearch: () -> Unit,
     onNavigateToParampara: () -> Unit,
     onNavigateToBookmarks: () -> Unit,
-    showBottomBar: Boolean = true
+    showBottomBar: Boolean = true,
+    showTutorialOverlay: Boolean = true
 ) {
     val currentLanguage by viewModel.currentLanguage.collectAsState()
+    val isHomeTutorialCompleted by viewModel.isHomeTutorialCompleted.collectAsState()
     val shlokOfTheDay by viewModel.shlokOfTheDay.collectAsState()
     val progressMap by viewModel.allReadingProgress.collectAsState()
     val chapters by viewModel.chapters.collectAsState()
@@ -98,7 +103,15 @@ fun HomeScreen(
         onHomeClick = { },
         onChaptersClick = onNavigateToChapters,
         onProfileClick = onNavigateToProfile,
-        onSearchClick = onNavigateToSearch
+        onSearchClick = onNavigateToSearch,
+        overlay = {
+            if (showTutorialOverlay && !isHomeTutorialCompleted) {
+                GuruParamparaTutorialOverlay(
+                    currentLanguage = currentLanguage,
+                    onFinish = { viewModel.completeHomeTutorial() }
+                )
+            }
+        }
     ) { padding ->
         LazyColumn(
             modifier = Modifier
@@ -549,7 +562,9 @@ fun GuruParamparaSection(currentLanguage: String, onNavigate: () -> Unit) {
                         color = pressedBg,
                         border = AppCardDefaults.activeBorder(),
                         shadowElevation = 0.dp,
-                        modifier = Modifier.height(38.dp)
+                        modifier = Modifier
+                            .height(38.dp)
+                            .spotlightTarget(SpotlightKey.HOME_GURU_PARAMPARA)
                     ) {
                         Row(
                             modifier = Modifier.padding(horizontal = 14.dp),

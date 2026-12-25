@@ -199,7 +199,8 @@ fun ProfileScreen(
 
                 FontSettingsSection(
                     viewModel = viewModel,
-                    currentLanguage = currentLanguage
+                    currentLanguage = currentLanguage,
+                    showFontPickersAsDropdown = true
                 )
             }
 

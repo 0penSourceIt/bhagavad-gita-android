@@ -53,9 +53,11 @@ import io.github.opensourceit.bhagavadgita.core.common.rememberAppHaptics
 import io.github.opensourceit.bhagavadgita.core.common.stringResource
 import io.github.opensourceit.bhagavadgita.domain.model.Verse
 import io.github.opensourceit.bhagavadgita.ui.components.FontSettingsSection
+import io.github.opensourceit.bhagavadgita.ui.components.SpotlightKey
 import io.github.opensourceit.bhagavadgita.ui.components.ThemeModePicker
 import io.github.opensourceit.bhagavadgita.ui.components.logicalSpan
 import io.github.opensourceit.bhagavadgita.ui.components.packVerseGridRows
+import io.github.opensourceit.bhagavadgita.ui.components.spotlightTarget
 import io.github.opensourceit.bhagavadgita.ui.theme.AppCardDefaults
 import io.github.opensourceit.bhagavadgita.ui.theme.AppColors
 import io.github.opensourceit.bhagavadgita.ui.theme.AppPalette
@@ -150,7 +152,9 @@ private fun NoteCircularNavButton(
             shape = CircleShape,
             color = bg,
             border = BorderStroke(1.dp, border),
-            modifier = Modifier.size(42.dp)
+            modifier = Modifier
+                .size(42.dp)
+                .spotlightTarget(SpotlightKey.READER_NOTE_BUTTON)
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Icon(

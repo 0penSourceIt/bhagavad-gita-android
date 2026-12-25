@@ -35,12 +35,15 @@ fun GitaAppScaffold(
     onProfileClick: () -> Unit = {},
     onSetGridColumns: (Int) -> Unit = {},
     showTopBar: Boolean = true,
+    enableTopBarSpotlight: Boolean = false,
     snackbarHost: @Composable () -> Unit = {},
+    overlay: @Composable BoxScope.() -> Unit = {},
     content: @Composable (PaddingValues) -> Unit
 ) {
     val currentLanguage by viewModel.currentLanguage.collectAsState()
     val isDarkTheme by viewModel.isDarkTheme.collectAsState()
 
+    Box(modifier = Modifier.fillMaxSize()) {
     Scaffold(
         snackbarHost = snackbarHost,
         topBar = {
@@ -63,7 +66,8 @@ fun GitaAppScaffold(
                     showViewToggle = showViewToggle,
                     showLanguage = showLanguage,
                     showThemeToggle = showThemeToggle,
-                    showBookmark = showBookmark
+                    showBookmark = showBookmark,
+                    enableTopBarSpotlight = enableTopBarSpotlight
                 )
             }
         },
@@ -109,5 +113,7 @@ fun GitaAppScaffold(
                 }
             }
         }
+    }
+    overlay()
     }
 }

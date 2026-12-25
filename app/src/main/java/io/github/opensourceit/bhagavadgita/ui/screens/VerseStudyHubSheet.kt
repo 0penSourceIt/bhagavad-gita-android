@@ -127,6 +127,7 @@ fun VerseStudyHubSheetContent(
     val verseNotes by notesFlow.collectAsState(initial = emptyList())
     val verseComments = remember(highlights) { highlights.filter { it.comment.isNotBlank() } }
     val isStudyHubTutorialCompleted by viewModel.isStudyHubTutorialCompleted.collectAsState()
+    var studyHubHintStep by remember { mutableIntStateOf(0) }
 
     var selectedTab by remember(chapterId, verseNumber, initialTab) { mutableIntStateOf(initialTab.coerceIn(0, 2)) }
     var isFullScreen by remember { mutableStateOf(false) }
@@ -221,7 +222,22 @@ fun VerseStudyHubSheetContent(
         if (!isStudyHubTutorialCompleted) {
             StudyHubHintBanner(
                 currentLanguage = currentLanguage,
-                onDismiss = { viewModel.completeStudyHubTutorial() }
+                stepIndex = studyHubHintStep,
+                onSkip = { viewModel.completeStudyHubTutorial() },
+                onBack = {
+                    if (studyHubHintStep > 0) {
+                        studyHubHintStep--
+                        selectedTab = studyHubHintStep
+                    }
+                },
+                onNext = {
+                    if (studyHubHintStep < 2) {
+                        studyHubHintStep++
+                        selectedTab = studyHubHintStep
+                    } else {
+                        viewModel.completeStudyHubTutorial()
+                    }
+                }
             )
             Spacer(modifier = Modifier.height(10.dp))
         }
@@ -238,11 +254,16 @@ fun VerseStudyHubSheetContent(
             )
             tabItems.forEach { (idx, label, count) ->
                 val active = selectedTab == idx
+                val isHintHighlighted = !isStudyHubTutorialCompleted && studyHubHintStep == idx
                 Surface(
                     onClick = { haptics.performLightClick(); selectedTab = idx },
                     shape = PillShape,
                     color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
-                    border = if (active) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)),
+                    border = when {
+                        isHintHighlighted -> BorderStroke(2.dp, MaterialTheme.colorScheme.tertiary)
+                        active -> null
+                        else -> BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.4f))
+                    },
                     modifier = Modifier.weight(1f).height(36.dp)
                 ) {
                     Box(contentAlignment = Alignment.Center) {

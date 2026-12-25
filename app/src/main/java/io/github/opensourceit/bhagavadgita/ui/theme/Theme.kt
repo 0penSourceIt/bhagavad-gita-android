@@ -16,13 +16,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.unit.Density
 import androidx.core.view.WindowCompat
+import io.github.opensourceit.bhagavadgita.core.common.AppLanguage
 import io.github.opensourceit.bhagavadgita.core.common.AppThemeMode
 
 private val DarkColorScheme = darkColorScheme(
@@ -96,6 +100,7 @@ fun GitaTheme(
     darkTheme: Boolean = themeMode.isDark,
     dynamicColor: Boolean = false,
     fontConfig: FontConfig = FontConfig(),
+    currentLanguage: String = AppLanguage.ENGLISH.code,
     onSystemBarBackgroundChanged: ((Color) -> Unit)? = null,
     content: @Composable () -> Unit
 ) {
@@ -146,9 +151,23 @@ fun GitaTheme(
         }
     }
 
+    val baseDensity = LocalDensity.current
+    val opticalFontScale = opticalFontScaleFor(currentLanguage, fontConfig.devanagariOption)
+    val scaledDensity = remember(baseDensity, opticalFontScale) {
+        if (opticalFontScale == 1.0f) {
+            baseDensity
+        } else {
+            Density(
+                density = baseDensity.density,
+                fontScale = baseDensity.fontScale * opticalFontScale
+            )
+        }
+    }
+
     CompositionLocalProvider(
         LocalGitaColors provides gitaColors,
-        LocalFontConfig provides fontConfig
+        LocalFontConfig provides fontConfig,
+        LocalDensity provides scaledDensity
     ) {
         MaterialTheme(
             colorScheme = colorScheme,

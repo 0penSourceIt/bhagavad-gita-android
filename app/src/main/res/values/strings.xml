@@ -86,6 +86,7 @@
     <string name="language_label">Language</string>
     <string name="list_grid_label">List / Grid</string>
     <string name="tutorial_skip">Skip</string>
+    <string name="tutorial_back">Back</string>
     <string name="tutorial_next">Next</string>
     <string name="tutorial_got_it">Got It</string>
     <string name="tutorial_step1_title">1/3: List / Grid Layout</string>
@@ -297,4 +298,15 @@
     <string name="no_highlights_desc">Tap Highlight on any translation or purport paragraph to save inspiring lines here.</string>
     <string name="export_backup">Export Notes &amp; Highlights</string>
     <string name="nothing_to_export">No notes or highlights to export yet.</string>
+    <string name="tutorial_home_parampara_title">Guru Parampara Lineage</string>
+    <string name="tutorial_home_parampara_desc">Tap this button to explore the complete Brahma-Madhva-Gaudiya disciplic succession.</string>
+    <string name="tutorial_reader_note_title">3/4: Notes, Comments &amp; Highlights</string>
+    <string name="tutorial_reader_note_desc">Tap this button anytime to open the Study Hub with rich notes, comments, and saved highlights for this verse.</string>
+    <string name="tutorial_hub_notes_title">1/3: Notes</string>
+    <string name="tutorial_hub_notes_desc">Write detailed verse notes with bold, italic, underline, quotes, tags, and voice input.</string>
+    <string name="tutorial_hub_comments_title">2/3: Comments</string>
+    <string name="tutorial_hub_comments_desc">Short personal reflections attached directly to highlighted lines in this verse.</string>
+    <string name="tutorial_hub_highlights_title">3/3: Highlights</string>
+    <string name="tutorial_hub_highlights_desc">Manage every highlighted phrase, pick colors with the RGB wheel, edit, or delete here.</string>
+    <string name="change_font">Change Font</string>
 </resources>

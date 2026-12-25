@@ -117,6 +117,7 @@ class MainActivity : ComponentActivity() {
                 themeMode = themeMode,
                 dynamicColor = dynamicColor,
                 fontConfig = fontConfig,
+                currentLanguage = currentLanguage,
                 onSystemBarBackgroundChanged = { activeSystemBarColor = it }
             ) {
                 LaunchedEffect(loadRetryTrigger) {

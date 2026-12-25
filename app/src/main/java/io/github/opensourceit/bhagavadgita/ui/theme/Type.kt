@@ -72,6 +72,28 @@ fun resolveEnglishFontFamily(
 }
 
 /**
+ * Optical font scale compensation so Devanāgarī text visually matches English size.
+ * Measured directly from bundled font OS/2 metrics:
+ * - Inter capHeight = 0.727
+ * - Noto Sans Devanagari shirorekha/capHeight = 0.622 (~17% visually smaller -> 1.12f bump)
+ * - Noto Serif Devanagari shirorekha/capHeight = 0.715 (already close to Inter, gentle 1.04f
+ *   only to balance system Noto Sans fallback used in UI chrome)
+ */
+fun opticalFontScaleFor(
+    languageCode: String,
+    devanagariOption: DevanagariFontOption
+): Float {
+    val isDevanagariLang =
+        languageCode == AppLanguage.HINDI.code || languageCode == AppLanguage.MARATHI.code
+    if (!isDevanagariLang) return 1.0f
+    return when (devanagariOption) {
+        DevanagariFontOption.NOTO_SANS -> 1.12f
+        DevanagariFontOption.NOTO_SERIF -> 1.04f
+        DevanagariFontOption.CUSTOM -> 1.0f
+    }
+}
+
+/**
  * Selects scripture/content font family based on active user font preferences,
  * language, and script content.
  */

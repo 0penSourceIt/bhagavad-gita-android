@@ -12,6 +12,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -45,7 +46,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.runtime.rememberCoroutineScope
 import io.github.opensourceit.bhagavadgita.ui.components.AppBottomNavigationBar
 import io.github.opensourceit.bhagavadgita.ui.components.GitaAppScaffold
+import io.github.opensourceit.bhagavadgita.ui.components.GuruParamparaTutorialOverlay
+import io.github.opensourceit.bhagavadgita.ui.components.LocalSpotlightRegistry
 import io.github.opensourceit.bhagavadgita.ui.components.MainTab
+import io.github.opensourceit.bhagavadgita.ui.components.SpotlightRegistry
+import io.github.opensourceit.bhagavadgita.ui.components.TopBarTutorialOverlay
 import kotlin.math.abs
 import kotlinx.coroutines.launch
 import androidx.navigation.NavController
@@ -199,6 +204,8 @@ fun NavGraph() {
         }
     }
 
+    val spotlightRegistry = remember { SpotlightRegistry() }
+    CompositionLocalProvider(LocalSpotlightRegistry provides spotlightRegistry) {
     NavHost(
         navController = navController,
         startDestination = startDestination,
@@ -428,6 +435,7 @@ fun NavGraph() {
             GuruParamparaScreen(viewModel = viewModel, onBack = { navController.popBackStackSafely() })
         }
     }
+    }
 }
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -437,6 +445,8 @@ fun MainPagerScreen(viewModel: GitaViewModel, navController: NavController) {
     val pagerState = rememberPagerState(initialPage = initialTab, pageCount = { MainTab.entries.size })
     val coroutineScope = rememberCoroutineScope()
     val currentLanguage by viewModel.currentLanguage.collectAsState()
+    val isHomeTutorialCompleted by viewModel.isHomeTutorialCompleted.collectAsState()
+    val isTopBarTutorialCompleted by viewModel.isTopBarTutorialCompleted.collectAsState()
 
     LaunchedEffect(pagerState.settledPage) {
         viewModel.saveLastMainTab(pagerState.settledPage)
@@ -468,7 +478,8 @@ fun MainPagerScreen(viewModel: GitaViewModel, navController: NavController) {
                     onNavigateToChapters = { navigateToTab(MainTab.CHAPTERS.pageIndex) },
                     onNavigateToProfile = { navigateToTab(MainTab.PROFILE.pageIndex) },
                     onNavigateToSearch = { navigateToTab(MainTab.SEARCH.pageIndex) },
-                    showBottomBar = false
+                    showBottomBar = false,
+                    showTutorialOverlay = false
                 )
                 MainTab.CHAPTERS.pageIndex -> ChaptersDestination(
                     viewModel = viewModel,
@@ -476,7 +487,9 @@ fun MainPagerScreen(viewModel: GitaViewModel, navController: NavController) {
                     onNavigateToHome = { navigateToTab(MainTab.HOME.pageIndex) },
                     onNavigateToProfile = { navigateToTab(MainTab.PROFILE.pageIndex) },
                     onNavigateToSearch = { navigateToTab(MainTab.SEARCH.pageIndex) },
-                    showBottomBar = false
+                    showBottomBar = false,
+                    showTutorialOverlay = false,
+                    enableTopBarSpotlight = pagerState.settledPage == MainTab.CHAPTERS.pageIndex
                 )
                 MainTab.SEARCH.pageIndex -> SearchDestination(
                     viewModel = viewModel,
@@ -513,6 +526,26 @@ fun MainPagerScreen(viewModel: GitaViewModel, navController: NavController) {
                 onProfileClick = { navigateToTab(MainTab.PROFILE.pageIndex) }
             )
         }
+
+        // Full-screen real-button spotlight tutorials rendered above BOTH pager content and BottomNav
+        when (pagerState.settledPage) {
+            MainTab.HOME.pageIndex -> {
+                if (!isHomeTutorialCompleted) {
+                    GuruParamparaTutorialOverlay(
+                        currentLanguage = currentLanguage,
+                        onFinish = { viewModel.completeHomeTutorial() }
+                    )
+                }
+            }
+            MainTab.CHAPTERS.pageIndex -> {
+                if (!isTopBarTutorialCompleted) {
+                    TopBarTutorialOverlay(
+                        currentLanguage = currentLanguage,
+                        onFinish = { viewModel.completeTopBarTutorial() }
+                    )
+                }
+            }
+        }
     }
 }
 
@@ -527,7 +560,8 @@ private fun HomeDestination(
     onNavigateToChapters: () -> Unit,
     onNavigateToProfile: () -> Unit,
     onNavigateToSearch: () -> Unit,
-    showBottomBar: Boolean = true
+    showBottomBar: Boolean = true,
+    showTutorialOverlay: Boolean = true
 ) {
     HomeScreen(
         viewModel = viewModel,
@@ -539,7 +573,8 @@ private fun HomeDestination(
         onNavigateToSearch = onNavigateToSearch,
         onNavigateToParampara = { navController.navigate(Screen.GuruParampara.route) },
         onNavigateToBookmarks = { navController.navigate(Screen.Bookmarks.route) },
-        showBottomBar = showBottomBar
+        showBottomBar = showBottomBar,
+        showTutorialOverlay = showTutorialOverlay
     )
 }
 
@@ -550,7 +585,9 @@ private fun ChaptersDestination(
     onNavigateToHome: () -> Unit,
     onNavigateToProfile: () -> Unit,
     onNavigateToSearch: () -> Unit,
-    showBottomBar: Boolean = true
+    showBottomBar: Boolean = true,
+    showTutorialOverlay: Boolean = true,
+    enableTopBarSpotlight: Boolean = true
 ) {
     ChaptersScreen(
         viewModel = viewModel,
@@ -563,7 +600,9 @@ private fun ChaptersDestination(
         onNavigateToHome = onNavigateToHome,
         onNavigateToProfile = onNavigateToProfile,
         onNavigateToSearch = onNavigateToSearch,
-        showBottomBar = showBottomBar
+        showBottomBar = showBottomBar,
+        showTutorialOverlay = showTutorialOverlay,
+        enableTopBarSpotlight = enableTopBarSpotlight
     )
 }
 

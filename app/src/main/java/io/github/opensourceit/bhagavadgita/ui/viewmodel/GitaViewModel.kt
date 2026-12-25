@@ -716,6 +716,18 @@ class GitaViewModel @Inject constructor(
         isStudyHubTutorialCompleted.value = true
     }
 
+    val isHomeTutorialCompleted = MutableStateFlow(languageManager.isHomeTutorialCompleted())
+    fun completeHomeTutorial() {
+        languageManager.setHomeTutorialCompleted(true)
+        isHomeTutorialCompleted.value = true
+    }
+
+    val isReaderNoteTutorialCompleted = MutableStateFlow(languageManager.isReaderNoteTutorialCompleted())
+    fun completeReaderNoteTutorial() {
+        languageManager.setReaderNoteTutorialCompleted(true)
+        isReaderNoteTutorialCompleted.value = true
+    }
+
     fun getLastReadChapter() = languageManager.getLastReadChapter()
     fun getLastReadVerse() = languageManager.getLastReadVerse()
 

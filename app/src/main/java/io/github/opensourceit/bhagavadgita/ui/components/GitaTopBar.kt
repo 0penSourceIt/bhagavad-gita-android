@@ -2,6 +2,7 @@ package io.github.opensourceit.bhagavadgita.ui.components
 
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -11,6 +12,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -42,7 +44,8 @@ fun GitaTopBar(
     showThemeToggle: Boolean = true,
     showBookmark: Boolean = false,
     subtitle: String? = null,
-    containerColor: Color = MaterialTheme.colorScheme.background
+    containerColor: Color = MaterialTheme.colorScheme.background,
+    enableTopBarSpotlight: Boolean = false
 ) {
     var showGridOptions by remember { mutableStateOf(false) }
     val haptics = rememberAppHaptics()
@@ -115,7 +118,9 @@ fun GitaTopBar(
                 if (showThemeToggle) {
                     IconButton(
                         onClick = { haptics.performClick(); onToggleTheme() }, 
-                        modifier = Modifier.size(44.dp)
+                        modifier = Modifier
+                            .size(44.dp)
+                            .spotlightTarget(SpotlightKey.TOPBAR_THEME, enabled = enableTopBarSpotlight)
                     ) {
                         Icon(
                             imageVector = if (isDarkTheme) Icons.Default.LightMode else Icons.Default.Nightlight,
@@ -129,7 +134,11 @@ fun GitaTopBar(
                 if (showLanguage) {
                     LanguageCycleButton(
                         currentLanguage = currentLanguage,
-                        onLanguageChange = onLanguageChange
+                        onLanguageChange = onLanguageChange,
+                        modifier = Modifier.spotlightTarget(
+                            SpotlightKey.TOPBAR_LANGUAGE,
+                            enabled = enableTopBarSpotlight
+                        )
                     )
                     Spacer(modifier = Modifier.width(4.dp))
                 }
@@ -139,6 +148,11 @@ fun GitaTopBar(
                         Box(
                             modifier = Modifier
                                 .size(44.dp)
+                                .spotlightTarget(
+                                    SpotlightKey.TOPBAR_LIST_GRID,
+                                    enabled = enableTopBarSpotlight
+                                )
+                                .clip(CircleShape)
                                 .combinedClickable(
                                     onClick = { haptics.performClick(); onToggleView() },
                                     onLongClick = { haptics.performHeavyClick(); showGridOptions = true }

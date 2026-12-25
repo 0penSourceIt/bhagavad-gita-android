@@ -78,6 +78,9 @@ import io.github.opensourceit.bhagavadgita.ui.components.ReaderSwipeTutorialOver
 import io.github.opensourceit.bhagavadgita.ui.components.SacredDivider
 import io.github.opensourceit.bhagavadgita.ui.components.SelectionTutorialOverlay
 import io.github.opensourceit.bhagavadgita.ui.components.ShlokText
+import io.github.opensourceit.bhagavadgita.ui.components.SpotlightKey
+import io.github.opensourceit.bhagavadgita.ui.components.SpotlightOverlayScrim
+import io.github.opensourceit.bhagavadgita.ui.components.SpotlightShape
 import io.github.opensourceit.bhagavadgita.ui.navigation.Screen
 import io.github.opensourceit.bhagavadgita.ui.theme.AppColors
 import io.github.opensourceit.bhagavadgita.ui.theme.AppPalette
@@ -123,7 +126,28 @@ fun VerseReaderScreen(
     val isDarkTheme by viewModel.isDarkTheme.collectAsState()
     val isReaderSwipeTutorialCompleted by viewModel.isReaderSwipeTutorialCompleted.collectAsState()
     val isReaderTutorialCompleted by viewModel.isReaderTutorialCompleted.collectAsState()
+    val isReaderNoteTutorialCompleted by viewModel.isReaderNoteTutorialCompleted.collectAsState()
     val isSelectionTutorialCompleted by viewModel.isSelectionTutorialCompleted.collectAsState()
+    val hasPendingReaderTutorial = !isReaderSwipeTutorialCompleted ||
+        !isReaderTutorialCompleted ||
+        !isReaderNoteTutorialCompleted ||
+        !isSelectionTutorialCompleted
+    var readerTutorialStep by remember {
+        mutableIntStateOf(
+            when {
+                !isReaderSwipeTutorialCompleted -> 0
+                !isReaderTutorialCompleted -> 1
+                !isReaderNoteTutorialCompleted -> 2
+                else -> 3
+            }
+        )
+    }
+    val finishAllReaderTutorials: () -> Unit = {
+        viewModel.completeReaderSwipeTutorial()
+        viewModel.completeReaderTutorial()
+        viewModel.completeReaderNoteTutorial()
+        viewModel.completeSelectionTutorial()
+    }
     val colors = AppColors.current
     val context = LocalContext.current
     val configuration = LocalConfiguration.current
@@ -672,25 +696,49 @@ fun VerseReaderScreen(
         }
     }
 
-    // First-time tutorials: Swipe hint first, then Pinch-to-Zoom (never overlapping)
-    if (!isFullScreen) {
-        if (!isReaderSwipeTutorialCompleted) {
-            ReaderSwipeTutorialOverlay(
+    // First-time 4-step reader walkthrough: Swipe -> Pinch -> Real Note button spotlight -> Selection
+    // Strict Skip / Back / Next (Got It) navigation only — no tap-anywhere dismissal.
+    if (!isFullScreen && hasPendingReaderTutorial) {
+        when (readerTutorialStep) {
+            0 -> ReaderSwipeTutorialOverlay(
                 currentLanguage = currentLanguage,
-                onDismiss = { viewModel.completeReaderSwipeTutorial() }
+                stepIndex = 0,
+                totalSteps = 4,
+                onSkip = finishAllReaderTutorials,
+                onBack = {},
+                onNext = { readerTutorialStep = 1 }
             )
-        } else if (!isReaderTutorialCompleted) {
-            ReaderPinchTutorialOverlay(
+            1 -> ReaderPinchTutorialOverlay(
                 currentLanguage = currentLanguage,
-                onDismiss = { viewModel.completeReaderTutorial() }
+                stepIndex = 1,
+                totalSteps = 4,
+                onSkip = finishAllReaderTutorials,
+                onBack = { readerTutorialStep = 0 },
+                onNext = { readerTutorialStep = 2 }
             )
-        } else if (!isSelectionTutorialCompleted) {
-            SelectionTutorialOverlay(
+            2 -> SpotlightOverlayScrim(
+                targetKey = SpotlightKey.READER_NOTE_BUTTON,
+                title = stringResource(R.string.tutorial_reader_note_title, currentLanguage),
+                description = stringResource(R.string.tutorial_reader_note_desc, currentLanguage),
                 currentLanguage = currentLanguage,
-                onDismiss = { viewModel.completeSelectionTutorial() }
+                stepIndex = 2,
+                totalSteps = 4,
+                shape = SpotlightShape.CIRCLE,
+                cutoutPadding = 6.dp,
+                onSkip = finishAllReaderTutorials,
+                onBack = { readerTutorialStep = 1 },
+                onNext = { readerTutorialStep = 3 }
+            )
+            else -> SelectionTutorialOverlay(
+                currentLanguage = currentLanguage,
+                stepIndex = 3,
+                totalSteps = 4,
+                onSkip = finishAllReaderTutorials,
+                onBack = { readerTutorialStep = 2 },
+                onNext = finishAllReaderTutorials
             )
         }
-        } // end blur content wrapper
+    }
 
         // iOS Peek-style Highlight Focus Overlay (blurs content behind on API 31+)
         HighlightFocusPopupOverlay(

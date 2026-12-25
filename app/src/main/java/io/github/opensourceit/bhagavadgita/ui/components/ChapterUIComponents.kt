@@ -24,12 +24,15 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.PlatformTextStyle
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.opensourceit.bhagavadgita.core.common.format
@@ -204,10 +207,12 @@ fun ChapterListCard(
         border = AppCardDefaults.border()
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            // TitlesSection (Top)
+            // TitlesSection (Top) - Fixed dp height so card never shifts across EN / HI / MR
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(26.dp)
             ) {
                 // Chapter Number Circle (Fix: Centered)
                 Box(
@@ -218,11 +223,14 @@ fun ChapterListCard(
                 ) {
                     Text(
                         text = chapter.number.format(currentLanguage),
-                        color = MaterialTheme.colorScheme.primary,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold,
-                        lineHeight = 12.sp,
-                        textAlign = TextAlign.Center
+                        style = TextStyle(
+                            color = MaterialTheme.colorScheme.primary,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            lineHeight = 12.sp,
+                            textAlign = TextAlign.Center,
+                            platformStyle = PlatformTextStyle(includeFontPadding = false)
+                        )
                     )
                 }
 
@@ -231,37 +239,53 @@ fun ChapterListCard(
                 // Primary Title (Chapter Name from metadata)
                 Text(
                     text = chapter.name,
-                    color = MaterialTheme.colorScheme.primary,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold,
+                    style = TextStyle(
+                        color = MaterialTheme.colorScheme.primary,
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold,
+                        platformStyle = PlatformTextStyle(includeFontPadding = false)
+                    ),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f)
                 )
             }
 
-            // Secondary Title (Subtitle from metadata) - Spans full width
+            // Secondary Title (Subtitle from metadata) - Locked dp height for zero vertical jump
             if (chapter.subtitle.isNotEmpty()) {
-                Text(
-                    text = chapter.subtitle,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Normal,
-                    fontStyle = FontStyle.Italic,
-                    modifier = Modifier.padding(top = 2.dp),
-                    lineHeight = 24.sp
-                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 2.dp)
+                        .height(24.dp),
+                    contentAlignment = Alignment.CenterStart
+                ) {
+                    Text(
+                        text = chapter.subtitle,
+                        style = TextStyle(
+                            color = MaterialTheme.colorScheme.onSurface,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Normal,
+                            fontStyle = FontStyle.Italic,
+                            platformStyle = PlatformTextStyle(includeFontPadding = false)
+                        ),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
 
             // Compact Spacing
             Spacer(modifier = Modifier.height(10.dp))
 
-            // Content Section (Image left, Meta right)
+            // Content Section (Image left 110.dp, Meta right locked to exact 110.dp height)
             Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.Bottom
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(110.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                // Image pushed down to align with bottom meta
+                // Square Image (fixed 110.dp x 110.dp)
                 Box(
                     modifier = Modifier
                         .size(width = 110.dp, height = 110.dp)
@@ -280,83 +304,150 @@ fun ChapterListCard(
 
                 Spacer(modifier = Modifier.width(16.dp))
 
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.Bottom
-                ) {
-                    // 1. Shlokas count (Moved Up)
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.padding(bottom = 6.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.MenuBook,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f),
-                            modifier = Modifier.size(14.dp)
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            text = "${chapter.verseCount.format(currentLanguage)} ${stringResource(R.string.shlokas_label, currentLanguage)}",
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Medium
-                        )
-                    }
+                // Locked geometry: Pills centered on the 110.dp image midpoint,
+                // Total Shlok & Progress Bar locked at exact equal 10.dp gap above & below pills.
+                CenteredMetaColumn(
+                    gap = 15.dp,
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(110.dp),
+                    shlokRow = {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.MenuBook,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f),
+                                modifier = Modifier.size(14.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = "${chapter.verseCount.format(currentLanguage)} ${stringResource(R.string.shlokas_label, currentLanguage)}",
+                                style = TextStyle(
+                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    platformStyle = PlatformTextStyle(includeFontPadding = false)
+                                ),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    },
+                    pillsRow = {
+                        val isDarkSurface = MaterialTheme.colorScheme.background.luminance() < 0.25f
+                        val chipColor = AppColors.getChapterCategoryColor(chapter.number, isDark = isDarkSurface)
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            keyPoints.forEach { point ->
+                                KeyPointChip(point, chipColor)
+                            }
+                        }
+                    },
+                    progressRow = {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            val progressLabel = stringResource(
+                                if (progress > 0) R.string.continue_label else R.string.not_started_label,
+                                currentLanguage
+                            )
 
-                    // 2. Key Points (theme-aware distinct accent per chapter card — zero adjacent collisions)
-                    val isDarkSurface = MaterialTheme.colorScheme.background.luminance() < 0.25f
-                    val chipColor = AppColors.getChapterCategoryColor(chapter.number, isDark = isDarkSurface)
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(bottom = 10.dp)
-                            .horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        keyPoints.forEach { point ->
-                            KeyPointChip(point, chipColor)
+                            Text(
+                                text = progressLabel,
+                                style = TextStyle(
+                                    color = if (progress > 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f),
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    platformStyle = PlatformTextStyle(includeFontPadding = false)
+                                ),
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.widthIn(max = 104.dp)
+                            )
+
+                            LinearProgressIndicator(
+                                progress = { progress / 100f },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .widthIn(min = 36.dp)
+                                    .padding(horizontal = 8.dp)
+                                    .height(4.dp)
+                                    .clip(CircleShape),
+                                color = if (progress > 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.primary.copy(alpha = 0.2f),
+                                trackColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f)
+                            )
+
+                            Text(
+                                text = "${progress.format(currentLanguage)}%",
+                                style = TextStyle(
+                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f),
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    platformStyle = PlatformTextStyle(includeFontPadding = false)
+                                ),
+                                maxLines = 1,
+                                softWrap = false
+                            )
                         }
                     }
-
-                    // 3. Progress Indicator
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        val progressLabel = stringResource(
-                            if (progress > 0) R.string.continue_label else R.string.not_started_label,
-                            currentLanguage
-                        )
-
-                        Text(
-                            text = progressLabel,
-                            color = if (progress > 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f),
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                        
-                        LinearProgressIndicator(
-                            progress = { progress / 100f },
-                            modifier = Modifier
-                                .weight(1f)
-                                .padding(horizontal = 8.dp)
-                                .height(4.dp)
-                                .clip(CircleShape),
-                            color = if (progress > 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.primary.copy(alpha = 0.2f),
-                            trackColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f)
-                        )
-                        
-                        Text(
-                            text = "${progress.format(currentLanguage)}%",
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f),
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-                }
+                )
             }
+        }
+    }
+}
+
+/**
+ * Places [pillsRow] strictly centered vertically inside the locked height (matching the
+ * adjacent square chapter artwork center), and locks [shlokRow] and [progressRow] at an
+ * exact equal [gap] above and below [pillsRow].
+ */
+@Composable
+private fun CenteredMetaColumn(
+    gap: Dp,
+    modifier: Modifier = Modifier,
+    shlokRow: @Composable () -> Unit,
+    pillsRow: @Composable () -> Unit,
+    progressRow: @Composable () -> Unit
+) {
+    Layout(
+        modifier = modifier,
+        content = {
+            shlokRow()
+            pillsRow()
+            progressRow()
+        }
+    ) { measurables, constraints ->
+        val gapPx = gap.roundToPx()
+        val itemConstraints = constraints.copy(minHeight = 0)
+        val shlokPlaceable = measurables[0].measure(itemConstraints)
+        val pillsPlaceable = measurables[1].measure(itemConstraints)
+        val progressPlaceable = measurables[2].measure(itemConstraints)
+
+        val totalHeight = if (constraints.hasBoundedHeight) {
+            constraints.maxHeight
+        } else {
+            shlokPlaceable.height + pillsPlaceable.height + progressPlaceable.height + gapPx * 2
+        }
+
+        val pillsY = ((totalHeight - pillsPlaceable.height) / 2).coerceAtLeast(0)
+        val shlokY = (pillsY - gapPx - shlokPlaceable.height).coerceAtLeast(0)
+        val progressY = (pillsY + pillsPlaceable.height + gapPx)
+            .coerceAtMost((totalHeight - progressPlaceable.height).coerceAtLeast(0))
+
+        layout(constraints.maxWidth, totalHeight) {
+            shlokPlaceable.placeRelative(0, shlokY)
+            pillsPlaceable.placeRelative(0, pillsY)
+            progressPlaceable.placeRelative(0, progressY)
         }
     }
 }

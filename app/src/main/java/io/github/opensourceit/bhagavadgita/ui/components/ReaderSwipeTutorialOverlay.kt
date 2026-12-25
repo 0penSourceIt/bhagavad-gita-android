@@ -8,7 +8,7 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -27,9 +27,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Swipe
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -38,27 +36,29 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.opensourceit.bhagavadgita.R
-import io.github.opensourceit.bhagavadgita.core.common.rememberAppHaptics
 import io.github.opensourceit.bhagavadgita.core.common.stringResource
 import io.github.opensourceit.bhagavadgita.ui.theme.AppPalette
 import io.github.opensourceit.bhagavadgita.ui.theme.PillShape
 
 /**
- * First-time animated overlay teaching users to swipe left/right between verses
- * after the bottom-bar previous/next arrow buttons were hidden for extra breathing room.
+ * First-time animated overlay teaching users to swipe left/right between verses.
+ * Strict button-only navigation: tapping the backdrop never advances or dismisses.
  */
 @Composable
 fun ReaderSwipeTutorialOverlay(
     currentLanguage: String,
-    onDismiss: () -> Unit
+    stepIndex: Int = 0,
+    totalSteps: Int = 4,
+    onSkip: () -> Unit,
+    onBack: () -> Unit,
+    onNext: () -> Unit
 ) {
-    val haptics = rememberAppHaptics()
-
     val infiniteTransition = rememberInfiniteTransition(label = "swipeGesture")
     val swipeOffset by infiniteTransition.animateFloat(
         initialValue = 58f,
@@ -73,10 +73,9 @@ fun ReaderSwipeTutorialOverlay(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(AppPalette.Black.copy(alpha = 0.65f))
-            .clickable {
-                haptics.performClick()
-                onDismiss()
+            .background(AppPalette.Black.copy(alpha = 0.72f))
+            .pointerInput(Unit) {
+                detectTapGestures { /* strict button-only navigation */ }
             },
         contentAlignment = Alignment.Center
     ) {
@@ -140,15 +139,20 @@ fun ReaderSwipeTutorialOverlay(
                 color = MaterialTheme.colorScheme.surface,
                 shadowElevation = 16.dp,
                 border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary),
-                modifier = Modifier.widthIn(max = 320.dp)
+                modifier = Modifier.widthIn(max = 360.dp).fillMaxWidth()
             ) {
                 Column(
-                    modifier = Modifier.padding(20.dp),
+                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 18.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
+                    if (totalSteps > 1) {
+                        TutorialStepDots(currentIndex = stepIndex, totalSteps = totalSteps)
+                        Spacer(modifier = Modifier.height(10.dp))
+                    }
+
                     Text(
                         text = stringResource(R.string.tutorial_swipe_title, currentLanguage),
-                        style = MaterialTheme.typography.titleLarge,
+                        style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.primary,
                         textAlign = TextAlign.Center
@@ -164,24 +168,16 @@ fun ReaderSwipeTutorialOverlay(
                         lineHeight = 20.sp
                     )
 
-                    Spacer(modifier = Modifier.height(20.dp))
+                    Spacer(modifier = Modifier.height(16.dp))
 
-                    Button(
-                        onClick = {
-                            haptics.performClick()
-                            onDismiss()
-                        },
-                        shape = PillShape
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(
-                                text = stringResource(R.string.tutorial_got_it, currentLanguage),
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                    }
+                    TutorialActionBar(
+                        currentLanguage = currentLanguage,
+                        canGoBack = stepIndex > 0,
+                        isLastStep = stepIndex >= totalSteps - 1,
+                        onSkip = onSkip,
+                        onBack = onBack,
+                        onNext = onNext
+                    )
                 }
             }
         }

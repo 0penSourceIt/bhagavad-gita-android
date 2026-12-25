@@ -346,6 +346,22 @@ class LanguageManager @Inject constructor(
         prefs.edit().putBoolean("study_hub_tutorial_completed", completed).apply()
     }
 
+    fun isHomeTutorialCompleted(): Boolean {
+        return prefs.getBoolean("home_tutorial_completed", false)
+    }
+
+    fun setHomeTutorialCompleted(completed: Boolean = true) {
+        prefs.edit().putBoolean("home_tutorial_completed", completed).apply()
+    }
+
+    fun isReaderNoteTutorialCompleted(): Boolean {
+        return prefs.getBoolean("reader_note_tutorial_completed", false)
+    }
+
+    fun setReaderNoteTutorialCompleted(completed: Boolean = true) {
+        prefs.edit().putBoolean("reader_note_tutorial_completed", completed).apply()
+    }
+
     fun getRecentSearches(): List<String> {
         val raw = prefs.getString("recent_searches", "") ?: ""
         if (raw.isBlank()) return emptyList()

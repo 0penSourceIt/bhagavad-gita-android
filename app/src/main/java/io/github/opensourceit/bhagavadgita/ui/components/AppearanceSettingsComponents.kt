@@ -3,7 +3,13 @@ package io.github.opensourceit.bhagavadgita.ui.components
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -22,7 +28,9 @@ import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.FontDownload
 import androidx.compose.material.icons.rounded.FormatBold
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.Nightlight
 import androidx.compose.material.icons.rounded.UploadFile
@@ -41,6 +49,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontFamily
@@ -152,7 +161,8 @@ fun ThemeModePicker(
 fun FontSettingsSection(
     viewModel: GitaViewModel,
     currentLanguage: String,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    showFontPickersAsDropdown: Boolean = false
 ) {
     val devFont by viewModel.devanagariFont.collectAsState()
     val enFont by viewModel.englishFont.collectAsState()
@@ -237,135 +247,233 @@ fun FontSettingsSection(
             }
         }
 
-        // Devanagari Font Card
-        FontPickerCard(
-            title = stringResource(R.string.devanagari_font_label, currentLanguage),
-            previewText = stringResource(R.string.preview_devanagari, currentLanguage),
-            previewWeight = if (boldShlok) FontWeight.Bold else FontWeight.Medium,
-            options = buildList {
-                add(
-                    FontChipData(
-                        id = DevanagariFontOption.NOTO_SANS.code,
-                        label = stringResource(R.string.font_noto_sans, currentLanguage),
-                        tag = stringResource(R.string.font_sans_tag, currentLanguage),
-                        family = NotoSansDevanagariFontFamily,
-                        isSelected = devFont == DevanagariFontOption.NOTO_SANS
-                    )
-                )
-                add(
-                    FontChipData(
-                        id = DevanagariFontOption.NOTO_SERIF.code,
-                        label = stringResource(R.string.font_noto_serif, currentLanguage),
-                        tag = stringResource(R.string.font_serif_tag, currentLanguage),
-                        family = NotoSerifDevanagariFontFamily,
-                        isSelected = devFont == DevanagariFontOption.NOTO_SERIF
-                    )
-                )
-                customDevFonts.forEach { info ->
-                    val customFamily = CustomFontManager.loadFontFamily(info.path) ?: NotoSansDevanagariFontFamily
-                    add(
-                        FontChipData(
-                            id = "custom:${info.path}",
-                            label = info.displayName.substringBeforeLast('.').take(16),
-                            tag = stringResource(R.string.font_custom, currentLanguage),
-                            family = customFamily,
-                            isSelected = devFont == DevanagariFontOption.CUSTOM && customDevInfo?.path == info.path
+        val fontPickersContent: @Composable () -> Unit = {
+            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                // Devanagari Font Card
+                FontPickerCard(
+                    title = stringResource(R.string.devanagari_font_label, currentLanguage),
+                    previewText = stringResource(R.string.preview_devanagari, currentLanguage),
+                    previewWeight = if (boldShlok) FontWeight.Bold else FontWeight.Medium,
+                    options = buildList {
+                        add(
+                            FontChipData(
+                                id = DevanagariFontOption.NOTO_SANS.code,
+                                label = stringResource(R.string.font_noto_sans, currentLanguage),
+                                tag = stringResource(R.string.font_sans_tag, currentLanguage),
+                                family = NotoSansDevanagariFontFamily,
+                                isSelected = devFont == DevanagariFontOption.NOTO_SANS
+                            )
                         )
-                    )
-                }
-            },
-            selectedPreviewFamily = when (devFont) {
-                DevanagariFontOption.NOTO_SANS -> NotoSansDevanagariFontFamily
-                DevanagariFontOption.NOTO_SERIF -> NotoSerifDevanagariFontFamily
-                DevanagariFontOption.CUSTOM -> CustomFontManager.loadFontFamily(customDevInfo?.path) ?: NotoSansDevanagariFontFamily
-            },
-            customFontName = customDevInfo?.displayName,
-            feedback = devFeedback,
-            currentLanguage = currentLanguage,
-            onOptionClick = { id ->
-                if (id.startsWith("custom:")) {
-                    val path = id.removePrefix("custom:")
-                    customDevFonts.find { it.path == path }?.let { viewModel.selectCustomFont(it, CustomFontSlot.DEVANAGARI) }
-                } else {
-                    viewModel.setDevanagariFont(DevanagariFontOption.fromCode(id))
-                }
-            },
-            onLoadCustomClick = { devPicker.launch(arrayOf("*/*")) },
-            onRemoveCustomClick = {
-                customDevInfo?.let { viewModel.removeCustomFont(it, CustomFontSlot.DEVANAGARI) }
-                devFeedback = true to removedText
-            }
-        )
+                        add(
+                            FontChipData(
+                                id = DevanagariFontOption.NOTO_SERIF.code,
+                                label = stringResource(R.string.font_noto_serif, currentLanguage),
+                                tag = stringResource(R.string.font_serif_tag, currentLanguage),
+                                family = NotoSerifDevanagariFontFamily,
+                                isSelected = devFont == DevanagariFontOption.NOTO_SERIF
+                            )
+                        )
+                        customDevFonts.forEach { info ->
+                            val customFamily = CustomFontManager.loadFontFamily(info.path) ?: NotoSansDevanagariFontFamily
+                            add(
+                                FontChipData(
+                                    id = "custom:${info.path}",
+                                    label = info.displayName.substringBeforeLast('.').take(16),
+                                    tag = stringResource(R.string.font_custom, currentLanguage),
+                                    family = customFamily,
+                                    isSelected = devFont == DevanagariFontOption.CUSTOM && customDevInfo?.path == info.path
+                                )
+                            )
+                        }
+                    },
+                    selectedPreviewFamily = when (devFont) {
+                        DevanagariFontOption.NOTO_SANS -> NotoSansDevanagariFontFamily
+                        DevanagariFontOption.NOTO_SERIF -> NotoSerifDevanagariFontFamily
+                        DevanagariFontOption.CUSTOM -> CustomFontManager.loadFontFamily(customDevInfo?.path) ?: NotoSansDevanagariFontFamily
+                    },
+                    customFontName = customDevInfo?.displayName,
+                    feedback = devFeedback,
+                    currentLanguage = currentLanguage,
+                    onOptionClick = { id ->
+                        if (id.startsWith("custom:")) {
+                            val path = id.removePrefix("custom:")
+                            customDevFonts.find { it.path == path }?.let { viewModel.selectCustomFont(it, CustomFontSlot.DEVANAGARI) }
+                        } else {
+                            viewModel.setDevanagariFont(DevanagariFontOption.fromCode(id))
+                        }
+                    },
+                    onLoadCustomClick = { devPicker.launch(arrayOf("*/*")) },
+                    onRemoveCustomClick = {
+                        customDevInfo?.let { viewModel.removeCustomFont(it, CustomFontSlot.DEVANAGARI) }
+                        devFeedback = true to removedText
+                    }
+                )
 
-        // English Font Card
-        FontPickerCard(
-            title = stringResource(R.string.english_font_label, currentLanguage),
-            previewText = stringResource(R.string.preview_english, currentLanguage),
-            previewWeight = FontWeight.Normal,
-            options = buildList {
-                add(
-                    FontChipData(
-                        id = EnglishFontOption.INTER.code,
-                        label = stringResource(R.string.font_inter, currentLanguage),
-                        tag = stringResource(R.string.font_sans_tag, currentLanguage),
-                        family = InterFontFamily,
-                        isSelected = enFont == EnglishFontOption.INTER
-                    )
-                )
-                add(
-                    FontChipData(
-                        id = EnglishFontOption.LITERATA.code,
-                        label = stringResource(R.string.font_literata, currentLanguage),
-                        tag = stringResource(R.string.font_serif_tag, currentLanguage),
-                        family = LiterataFontFamily,
-                        isSelected = enFont == EnglishFontOption.LITERATA
-                    )
-                )
-                add(
-                    FontChipData(
-                        id = EnglishFontOption.NOTO_SERIF.code,
-                        label = stringResource(R.string.font_noto_serif, currentLanguage),
-                        tag = stringResource(R.string.font_serif_tag, currentLanguage),
-                        family = NotoSerifFontFamily,
-                        isSelected = enFont == EnglishFontOption.NOTO_SERIF
-                    )
-                )
-                customEnFonts.forEach { info ->
-                    val customFamily = CustomFontManager.loadFontFamily(info.path) ?: InterFontFamily
-                    add(
-                        FontChipData(
-                            id = "custom:${info.path}",
-                            label = info.displayName.substringBeforeLast('.').take(16),
-                            tag = stringResource(R.string.font_custom, currentLanguage),
-                            family = customFamily,
-                            isSelected = enFont == EnglishFontOption.CUSTOM && customEnInfo?.path == info.path
+                // English Font Card
+                FontPickerCard(
+                    title = stringResource(R.string.english_font_label, currentLanguage),
+                    previewText = stringResource(R.string.preview_english, currentLanguage),
+                    previewWeight = FontWeight.Normal,
+                    options = buildList {
+                        add(
+                            FontChipData(
+                                id = EnglishFontOption.INTER.code,
+                                label = stringResource(R.string.font_inter, currentLanguage),
+                                tag = stringResource(R.string.font_sans_tag, currentLanguage),
+                                family = InterFontFamily,
+                                isSelected = enFont == EnglishFontOption.INTER
+                            )
                         )
-                    )
-                }
-            },
-            selectedPreviewFamily = when (enFont) {
-                EnglishFontOption.INTER -> InterFontFamily
-                EnglishFontOption.LITERATA -> LiterataFontFamily
-                EnglishFontOption.NOTO_SERIF -> NotoSerifFontFamily
-                EnglishFontOption.CUSTOM -> CustomFontManager.loadFontFamily(customEnInfo?.path) ?: InterFontFamily
-            },
-            customFontName = customEnInfo?.displayName,
-            feedback = enFeedback,
-            currentLanguage = currentLanguage,
-            onOptionClick = { id ->
-                if (id.startsWith("custom:")) {
-                    val path = id.removePrefix("custom:")
-                    customEnFonts.find { it.path == path }?.let { viewModel.selectCustomFont(it, CustomFontSlot.ENGLISH) }
-                } else {
-                    viewModel.setEnglishFont(EnglishFontOption.fromCode(id))
-                }
-            },
-            onLoadCustomClick = { enPicker.launch(arrayOf("*/*")) },
-            onRemoveCustomClick = {
-                customEnInfo?.let { viewModel.removeCustomFont(it, CustomFontSlot.ENGLISH) }
-                enFeedback = true to removedText
+                        add(
+                            FontChipData(
+                                id = EnglishFontOption.LITERATA.code,
+                                label = stringResource(R.string.font_literata, currentLanguage),
+                                tag = stringResource(R.string.font_serif_tag, currentLanguage),
+                                family = LiterataFontFamily,
+                                isSelected = enFont == EnglishFontOption.LITERATA
+                            )
+                        )
+                        add(
+                            FontChipData(
+                                id = EnglishFontOption.NOTO_SERIF.code,
+                                label = stringResource(R.string.font_noto_serif, currentLanguage),
+                                tag = stringResource(R.string.font_serif_tag, currentLanguage),
+                                family = NotoSerifFontFamily,
+                                isSelected = enFont == EnglishFontOption.NOTO_SERIF
+                            )
+                        )
+                        customEnFonts.forEach { info ->
+                            val customFamily = CustomFontManager.loadFontFamily(info.path) ?: InterFontFamily
+                            add(
+                                FontChipData(
+                                    id = "custom:${info.path}",
+                                    label = info.displayName.substringBeforeLast('.').take(16),
+                                    tag = stringResource(R.string.font_custom, currentLanguage),
+                                    family = customFamily,
+                                    isSelected = enFont == EnglishFontOption.CUSTOM && customEnInfo?.path == info.path
+                                )
+                            )
+                        }
+                    },
+                    selectedPreviewFamily = when (enFont) {
+                        EnglishFontOption.INTER -> InterFontFamily
+                        EnglishFontOption.LITERATA -> LiterataFontFamily
+                        EnglishFontOption.NOTO_SERIF -> NotoSerifFontFamily
+                        EnglishFontOption.CUSTOM -> CustomFontManager.loadFontFamily(customEnInfo?.path) ?: InterFontFamily
+                    },
+                    customFontName = customEnInfo?.displayName,
+                    feedback = enFeedback,
+                    currentLanguage = currentLanguage,
+                    onOptionClick = { id ->
+                        if (id.startsWith("custom:")) {
+                            val path = id.removePrefix("custom:")
+                            customEnFonts.find { it.path == path }?.let { viewModel.selectCustomFont(it, CustomFontSlot.ENGLISH) }
+                        } else {
+                            viewModel.setEnglishFont(EnglishFontOption.fromCode(id))
+                        }
+                    },
+                    onLoadCustomClick = { enPicker.launch(arrayOf("*/*")) },
+                    onRemoveCustomClick = {
+                        customEnInfo?.let { viewModel.removeCustomFont(it, CustomFontSlot.ENGLISH) }
+                        enFeedback = true to removedText
+                    }
+                )
             }
-        )
+        }
+
+        if (showFontPickersAsDropdown) {
+            var expanded by remember { mutableStateOf(false) }
+            val haptics = rememberAppHaptics()
+            val chevronRotation by animateFloatAsState(
+                targetValue = if (expanded) 180f else 0f,
+                label = "changeFontChevron"
+            )
+            val devSummary = when (devFont) {
+                DevanagariFontOption.NOTO_SANS -> stringResource(R.string.font_noto_sans, currentLanguage)
+                DevanagariFontOption.NOTO_SERIF -> stringResource(R.string.font_noto_serif, currentLanguage)
+                DevanagariFontOption.CUSTOM -> customDevInfo?.displayName?.substringBeforeLast('.')?.take(14)
+                    ?: stringResource(R.string.font_custom, currentLanguage)
+            }
+            val enSummary = when (enFont) {
+                EnglishFontOption.INTER -> stringResource(R.string.font_inter, currentLanguage)
+                EnglishFontOption.LITERATA -> stringResource(R.string.font_literata, currentLanguage)
+                EnglishFontOption.NOTO_SERIF -> stringResource(R.string.font_noto_serif, currentLanguage)
+                EnglishFontOption.CUSTOM -> customEnInfo?.displayName?.substringBeforeLast('.')?.take(14)
+                    ?: stringResource(R.string.font_custom, currentLanguage)
+            }
+
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Surface(
+                    onClick = {
+                        haptics.performClick()
+                        expanded = !expanded
+                    },
+                    shape = MaterialTheme.shapes.medium,
+                    color = colors.readerControlSurface,
+                    border = BorderStroke(
+                        1.dp,
+                        if (expanded) MaterialTheme.colorScheme.primary.copy(alpha = 0.55f) else colors.readerBorder
+                    ),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(38.dp)
+                                .clip(CircleShape)
+                                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.FontDownload,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = stringResource(R.string.change_font, currentLanguage),
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                text = "$devSummary • $enSummary",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        Icon(
+                            imageVector = Icons.Rounded.KeyboardArrowDown,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier
+                                .size(24.dp)
+                                .rotate(chevronRotation)
+                        )
+                    }
+                }
+
+                AnimatedVisibility(
+                    visible = expanded,
+                    enter = expandVertically() + fadeIn(),
+                    exit = shrinkVertically() + fadeOut()
+                ) {
+                    fontPickersContent()
+                }
+            }
+        } else {
+            fontPickersContent()
+        }
     }
 }
 

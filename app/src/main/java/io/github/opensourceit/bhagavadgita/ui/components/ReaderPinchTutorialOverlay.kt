@@ -1,44 +1,62 @@
 package io.github.opensourceit.bhagavadgita.ui.components
 
-import androidx.compose.animation.core.*
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Pinch
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.opensourceit.bhagavadgita.R
-import io.github.opensourceit.bhagavadgita.core.common.rememberAppHaptics
 import io.github.opensourceit.bhagavadgita.core.common.stringResource
 import io.github.opensourceit.bhagavadgita.ui.theme.AppPalette
 
 /**
  * Animated gesture overlay showing TWO finger touch points animating PINCH-OUT (zooming in)
  * and PINCH-IN (zooming out) over the verse reader text.
+ * Strict button-only navigation: tapping the backdrop never advances or dismisses.
  */
 @Composable
 fun ReaderPinchTutorialOverlay(
     currentLanguage: String,
-    onDismiss: () -> Unit
+    stepIndex: Int = 1,
+    totalSteps: Int = 4,
+    onSkip: () -> Unit,
+    onBack: () -> Unit,
+    onNext: () -> Unit
 ) {
-    val haptics = rememberAppHaptics()
-
-    // 2-finger pinch gesture animation
     val infiniteTransition = rememberInfiniteTransition(label = "pinchGesture")
-    
-    // Distance between 2 finger points
+
     val fingerSpread by infiniteTransition.animateFloat(
         initialValue = 20f,
         targetValue = 90f,
@@ -52,10 +70,9 @@ fun ReaderPinchTutorialOverlay(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(AppPalette.Black.copy(alpha = 0.65f))
-            .clickable {
-                haptics.performClick()
-                onDismiss()
+            .background(AppPalette.Black.copy(alpha = 0.72f))
+            .pointerInput(Unit) {
+                detectTapGestures { /* strict button-only navigation */ }
             },
         contentAlignment = Alignment.Center
     ) {
@@ -63,14 +80,12 @@ fun ReaderPinchTutorialOverlay(
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier.padding(24.dp)
         ) {
-            // Animated Two-Finger Touch Points
             Box(
                 modifier = Modifier
                     .size(200.dp)
                     .background(AppPalette.White.copy(alpha = 0.08f), CircleShape),
                 contentAlignment = Alignment.Center
             ) {
-                // Center icon / pinch indicator
                 Icon(
                     imageVector = Icons.Default.Pinch,
                     contentDescription = null,
@@ -80,7 +95,6 @@ fun ReaderPinchTutorialOverlay(
                         .scale(1f + (fingerSpread / 150f))
                 )
 
-                // Finger 1 (Top-Left)
                 Box(
                     modifier = Modifier
                         .offset(x = (-fingerSpread).dp, y = (-fingerSpread).dp)
@@ -88,7 +102,6 @@ fun ReaderPinchTutorialOverlay(
                         .background(AppPalette.White.copy(alpha = 0.85f), CircleShape)
                 )
 
-                // Finger 2 (Bottom-Right)
                 Box(
                     modifier = Modifier
                         .offset(x = fingerSpread.dp, y = fingerSpread.dp)
@@ -100,21 +113,27 @@ fun ReaderPinchTutorialOverlay(
             Spacer(modifier = Modifier.height(32.dp))
 
             Surface(
-                shape = RoundedCornerShape(20.dp),
+                shape = RoundedCornerShape(22.dp),
                 color = MaterialTheme.colorScheme.surface,
                 shadowElevation = 16.dp,
                 border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary),
-                modifier = Modifier.widthIn(max = 320.dp)
+                modifier = Modifier.widthIn(max = 360.dp).fillMaxWidth()
             ) {
                 Column(
-                    modifier = Modifier.padding(20.dp),
+                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 18.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
+                    if (totalSteps > 1) {
+                        TutorialStepDots(currentIndex = stepIndex, totalSteps = totalSteps)
+                        Spacer(modifier = Modifier.height(10.dp))
+                    }
+
                     Text(
                         text = stringResource(R.string.tutorial_pinch_title, currentLanguage),
-                        style = MaterialTheme.typography.titleLarge,
+                        style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary
+                        color = MaterialTheme.colorScheme.primary,
+                        textAlign = TextAlign.Center
                     )
 
                     Spacer(modifier = Modifier.height(8.dp))
@@ -127,24 +146,16 @@ fun ReaderPinchTutorialOverlay(
                         lineHeight = 20.sp
                     )
 
-                    Spacer(modifier = Modifier.height(20.dp))
+                    Spacer(modifier = Modifier.height(16.dp))
 
-                    Button(
-                        onClick = {
-                            haptics.performClick()
-                            onDismiss()
-                        },
-                        shape = RoundedCornerShape(12.dp)
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(
-                                text = stringResource(R.string.tutorial_got_it, currentLanguage),
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                    }
+                    TutorialActionBar(
+                        currentLanguage = currentLanguage,
+                        canGoBack = stepIndex > 0,
+                        isLastStep = stepIndex >= totalSteps - 1,
+                        onSkip = onSkip,
+                        onBack = onBack,
+                        onNext = onNext
+                    )
                 }
             }
         }

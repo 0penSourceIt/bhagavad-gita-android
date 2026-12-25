@@ -26,7 +26,9 @@ fun ChaptersScreen(
     onNavigateToHome: () -> Unit,
     onNavigateToProfile: () -> Unit,
     onNavigateToSearch: () -> Unit,
-    showBottomBar: Boolean = true
+    showBottomBar: Boolean = true,
+    showTutorialOverlay: Boolean = true,
+    enableTopBarSpotlight: Boolean = true
 ) {
     val currentLanguage by viewModel.currentLanguage.collectAsState()
     val isGridView by viewModel.isChapterGridView.collectAsState()
@@ -48,7 +50,16 @@ fun ChaptersScreen(
         onChaptersClick = { },
         onProfileClick = onNavigateToProfile,
         onSearchClick = onNavigateToSearch,
-        onSetGridColumns = { viewModel.setGridColumns(it) }
+        onSetGridColumns = { viewModel.setGridColumns(it) },
+        enableTopBarSpotlight = enableTopBarSpotlight,
+        overlay = {
+            if (showTutorialOverlay && !isTopBarTutorialCompleted) {
+                TopBarTutorialOverlay(
+                    currentLanguage = currentLanguage,
+                    onFinish = { viewModel.completeTopBarTutorial() }
+                )
+            }
+        }
     ) { padding ->
         Box(
             modifier = Modifier
@@ -69,12 +80,12 @@ fun ChaptersScreen(
                         modifier = Modifier.fillMaxSize(),
                         contentPadding = PaddingValues(
                             start = 16.dp,
-                            top = 16.dp,
+                            top = 8.dp,
                             end = 16.dp,
                             bottom = padding.calculateBottomPadding() + 120.dp // Increased padding to scroll above floating pill
                         ),
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(16.dp)
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         // Standalone Upodghāt button card placed right above Chapter 1 (full-width span)
                         item(key = "upodghat_card", span = { GridItemSpan(gridColumns) }) {
@@ -136,14 +147,6 @@ fun ChaptersScreen(
                 ImageExpandDialog(
                     imageRes = getChapterArtwork(num),
                     onDismiss = { expandedChapterNum = null }
-                )
-            }
-
-            // First-use Top Bar Spotlight Tutorial
-            if (!isTopBarTutorialCompleted) {
-                TopBarTutorialOverlay(
-                    currentLanguage = currentLanguage,
-                    onFinish = { viewModel.completeTopBarTutorial() }
                 )
             }
         }

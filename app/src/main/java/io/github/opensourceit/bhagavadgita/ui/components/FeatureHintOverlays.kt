@@ -8,8 +8,7 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,6 +20,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -28,36 +28,39 @@ import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.rounded.BorderColor
 import androidx.compose.material.icons.rounded.EditNote
 import androidx.compose.material.icons.rounded.TouchApp
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.opensourceit.bhagavadgita.R
-import io.github.opensourceit.bhagavadgita.core.common.rememberAppHaptics
 import io.github.opensourceit.bhagavadgita.core.common.stringResource
+import io.github.opensourceit.bhagavadgita.ui.theme.AppPalette
 import io.github.opensourceit.bhagavadgita.ui.theme.PillShape
 
 /**
  * Fresh-install animated hint teaching direct long-press text selection -> Note | Comment | Highlight.
+ * Strict button-only navigation: tapping the backdrop never advances or dismisses.
  */
 @Composable
 fun SelectionTutorialOverlay(
     currentLanguage: String,
-    onDismiss: () -> Unit
+    stepIndex: Int = 3,
+    totalSteps: Int = 4,
+    onSkip: () -> Unit,
+    onBack: () -> Unit,
+    onNext: () -> Unit
 ) {
-    val haptics = rememberAppHaptics()
     val pulse by rememberInfiniteTransition(label = "sel_pulse").animateFloat(
         initialValue = 0.92f,
         targetValue = 1.12f,
@@ -68,36 +71,42 @@ fun SelectionTutorialOverlay(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.Black.copy(alpha = 0.7f))
-            .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-                onClick = { haptics.performClick(); onDismiss() }
-            ),
+            .background(AppPalette.Black.copy(alpha = 0.72f))
+            .pointerInput(Unit) {
+                detectTapGestures { /* strict button-only navigation */ }
+            },
         contentAlignment = Alignment.Center
     ) {
         Surface(
-            shape = RoundedCornerShape(24.dp),
+            shape = RoundedCornerShape(22.dp),
             color = MaterialTheme.colorScheme.surface,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)),
-            modifier = Modifier.padding(horizontal = 28.dp).fillMaxWidth()
+            shadowElevation = 16.dp,
+            border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary),
+            modifier = Modifier
+                .padding(horizontal = 20.dp)
+                .widthIn(max = 360.dp)
+                .fillMaxWidth()
         ) {
             Column(
-                modifier = Modifier.padding(24.dp),
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 18.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
+                if (totalSteps > 1) {
+                    TutorialStepDots(currentIndex = stepIndex, totalSteps = totalSteps)
+                }
+
                 Surface(
                     shape = CircleShape,
                     color = MaterialTheme.colorScheme.primaryContainer,
-                    modifier = Modifier.size(60.dp).scale(pulse)
+                    modifier = Modifier.size(58.dp).scale(pulse)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             Icons.Rounded.TouchApp,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(30.dp)
+                            modifier = Modifier.size(28.dp)
                         )
                     }
                 }
@@ -106,86 +115,110 @@ fun SelectionTutorialOverlay(
                     text = stringResource(R.string.tutorial_selection_title, currentLanguage),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary,
                     textAlign = TextAlign.Center
                 )
                 Text(
                     text = stringResource(R.string.tutorial_selection_desc, currentLanguage),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
                     textAlign = TextAlign.Center,
-                    lineHeight = 19.sp
+                    lineHeight = 20.sp
                 )
 
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    modifier = Modifier.padding(top = 4.dp)
+                    modifier = Modifier.padding(top = 2.dp)
                 ) {
                     MiniHintPill(Icons.Rounded.EditNote, stringResource(R.string.add_linked_note, currentLanguage))
                     MiniHintPill(Icons.Outlined.ChatBubbleOutline, stringResource(R.string.add_comment, currentLanguage))
                     MiniHintPill(Icons.Rounded.BorderColor, stringResource(R.string.highlight_action, currentLanguage))
                 }
 
-                Spacer(modifier = Modifier.height(4.dp))
-                Button(
-                    onClick = { haptics.performClick(); onDismiss() },
-                    shape = PillShape,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(stringResource(R.string.tutorial_got_it, currentLanguage))
-                }
+                Spacer(modifier = Modifier.height(6.dp))
+
+                TutorialActionBar(
+                    currentLanguage = currentLanguage,
+                    canGoBack = stepIndex > 0,
+                    isLastStep = stepIndex >= totalSteps - 1,
+                    onSkip = onSkip,
+                    onBack = onBack,
+                    onNext = onNext
+                )
             }
         }
     }
 }
 
 /**
- * Fresh-install animated banner shown ONCE inside the Study Hub Note sheet explaining the 3 tabs.
+ * Fresh-install stepped hint banner inside the Study Hub Note sheet explaining each real tab
+ * in sequence (Notes -> Comments -> Highlights) with strict Skip / Back / Next buttons.
  */
 @Composable
 fun StudyHubHintBanner(
     currentLanguage: String,
-    onDismiss: () -> Unit
+    stepIndex: Int,
+    onSkip: () -> Unit,
+    onBack: () -> Unit,
+    onNext: () -> Unit
 ) {
-    val haptics = rememberAppHaptics()
+    val titleRes = when (stepIndex) {
+        0 -> R.string.tutorial_hub_notes_title
+        1 -> R.string.tutorial_hub_comments_title
+        else -> R.string.tutorial_hub_highlights_title
+    }
+    val descRes = when (stepIndex) {
+        0 -> R.string.tutorial_hub_notes_desc
+        1 -> R.string.tutorial_hub_comments_desc
+        else -> R.string.tutorial_hub_highlights_desc
+    }
+
     Surface(
-        shape = RoundedCornerShape(14.dp),
-        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
+        border = BorderStroke(1.25.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.55f)),
         modifier = Modifier.fillMaxWidth()
     ) {
-        Row(
+        Column(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
+            verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            Column(modifier = Modifier.weight(1f)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 Text(
-                    text = stringResource(R.string.tutorial_study_hub_title, currentLanguage),
+                    text = stringResource(titleRes, currentLanguage),
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary
                 )
-                Text(
-                    text = stringResource(R.string.tutorial_study_hub_desc, currentLanguage),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    fontSize = 11.5.sp,
-                    lineHeight = 16.sp
-                )
+                TutorialStepDots(currentIndex = stepIndex, totalSteps = 3)
             }
-            Spacer(modifier = Modifier.width(8.dp))
-            Button(
-                onClick = { haptics.performClick(); onDismiss() },
-                shape = PillShape
-            ) {
-                Text(stringResource(R.string.tutorial_got_it, currentLanguage), fontSize = 11.5.sp)
-            }
+
+            Text(
+                text = stringResource(descRes, currentLanguage),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurface,
+                fontSize = 12.sp,
+                lineHeight = 17.sp
+            )
+
+            TutorialActionBar(
+                currentLanguage = currentLanguage,
+                canGoBack = stepIndex > 0,
+                isLastStep = stepIndex >= 2,
+                onSkip = onSkip,
+                onBack = onBack,
+                onNext = onNext
+            )
         }
     }
 }
 
 @Composable
-private fun MiniHintPill(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String) {
+private fun MiniHintPill(icon: ImageVector, label: String) {
     Surface(
         shape = PillShape,
         color = MaterialTheme.colorScheme.surfaceVariant,
