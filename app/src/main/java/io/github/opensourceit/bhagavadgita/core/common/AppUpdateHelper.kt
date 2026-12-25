@@ -304,9 +304,10 @@ object AppUpdateHelper {
         if (GITHUB_REPO.isBlank() || !GITHUB_REPO.contains("/")) {
             return@withContext UpdateCheckResult.NotConfigured
         }
+        var conn: HttpURLConnection? = null
         try {
             val url = URL("https://api.github.com/repos/$GITHUB_REPO/releases/latest")
-            val conn = (url.openConnection() as HttpURLConnection).apply {
+            conn = (url.openConnection() as HttpURLConnection).apply {
                 requestMethod = "GET"
                 connectTimeout = 10_000
                 readTimeout = 10_000
@@ -339,6 +340,8 @@ object AppUpdateHelper {
             }
         } catch (e: Exception) {
             UpdateCheckResult.Error(e.message ?: "Network error")
+        } finally {
+            conn?.disconnect()
         }
     }
 

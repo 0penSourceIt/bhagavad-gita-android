@@ -526,13 +526,18 @@ class GitaViewModel @Inject constructor(
     private val _showAutoUpdateDialog = MutableStateFlow(false)
     val showAutoUpdateDialog: StateFlow<Boolean> = _showAutoUpdateDialog.asStateFlow()
 
+    private var hasCheckedUpdateThisSession = false
+
     fun checkForAppUpdatesOnLaunch(context: android.content.Context) {
+        if (hasCheckedUpdateThisSession) return
+        hasCheckedUpdateThisSession = true
+        val appContext = context.applicationContext
         viewModelScope.launch {
-            val result = io.github.opensourceit.bhagavadgita.core.common.AppUpdateHelper.checkForUpdate(context)
+            val result = io.github.opensourceit.bhagavadgita.core.common.AppUpdateHelper.checkForUpdate(appContext)
             if (result is io.github.opensourceit.bhagavadgita.core.common.UpdateCheckResult.UpdateAvailable) {
                 _availableUpdate.value = result.release
                 _showAutoUpdateDialog.value = true
-                io.github.opensourceit.bhagavadgita.core.common.AppUpdateHelper.showUpdateNotification(context, result.release)
+                io.github.opensourceit.bhagavadgita.core.common.AppUpdateHelper.showUpdateNotification(appContext, result.release)
             }
         }
     }

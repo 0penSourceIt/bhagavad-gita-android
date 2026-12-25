@@ -18,7 +18,7 @@ class AppUpdateHelperTest {
 
     @Test
     fun `isArchiveNewer blocks already-installed, older, and wrong-package APKs`() {
-        val pkg = "com.example.gitayatharoop"
+        val pkg = "io.github.opensourceit.bhagavadgita"
         // Newer versionCode -> allow
         assertTrue(AppUpdateHelper.isArchiveNewer(pkg, 3L, "1.0.2", pkg, 2L, "1.0.1"))
         // Same versionCode, newer versionName -> allow once (becomes false after install!)

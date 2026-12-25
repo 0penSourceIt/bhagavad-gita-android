@@ -1,5 +1,6 @@
 package io.github.opensourceit.bhagavadgita
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -64,6 +65,14 @@ class MainActivity : ComponentActivity() {
             applySystemBarsForColor(window, activeSystemBarColor)
         }
         super.onCreate(savedInstanceState)
+        // Guard against duplicate launcher task when tapping icon while app is already alive in RAM
+        if (!isTaskRoot &&
+            intent?.hasCategory(Intent.CATEGORY_LAUNCHER) == true &&
+            intent?.action == Intent.ACTION_MAIN
+        ) {
+            finish()
+            return
+        }
         enableEdgeToEdge(
             statusBarStyle = initialBarStyle,
             navigationBarStyle = initialBarStyle
@@ -120,9 +129,10 @@ class MainActivity : ComponentActivity() {
                 ) {
                     NavGraph()
 
-                    if (showAutoUpdateDialog && availableUpdate != null) {
+                    val updateToShow = availableUpdate
+                    if (showAutoUpdateDialog && updateToShow != null) {
                         AutoUpdateDialog(
-                            release = availableUpdate!!,
+                            release = updateToShow,
                             onDismiss = { viewModel.dismissAutoUpdateDialog() }
                         )
                     }
@@ -236,9 +246,9 @@ fun AutoUpdateDialog(
                     }
                 }
 
-                if (errorMessage != null) {
+                errorMessage?.let { msg ->
                     Text(
-                        text = errorMessage!!,
+                        text = msg,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.error
                     )

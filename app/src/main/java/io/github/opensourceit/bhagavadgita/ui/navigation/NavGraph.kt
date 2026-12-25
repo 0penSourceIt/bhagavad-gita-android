@@ -140,26 +140,30 @@ fun NavGraph() {
     val context = LocalContext.current
 
     val onboardingCompleted = remember { viewModel.isOnboardingCompleted() }
-    val startDestination = Screen.Splash.route
+    // Bypass custom 1.5s SplashScreen for instant launch (SplashScreen.kt kept in codebase for future use)
+    val startDestination = if (onboardingCompleted) Screen.MainPager.route else Screen.Welcome.route
     var hasRestoredSession by rememberSaveable { mutableStateOf(false) }
 
-    // Restore user's exact last screen after Splash Screen finishes
-    LaunchedEffect(hasRestoredSession) {
-        if (hasRestoredSession && onboardingCompleted) {
-            val lastRoute = viewModel.getLastScreen()
-            if (!lastRoute.isNullOrBlank() && lastRoute != Screen.MainPager.route) {
-                val chapterId = extractChapterIdFromVerseReaderRoute(lastRoute)
-                if (chapterId != null) {
-                    navController.navigate(Screen.ChapterDetail.createRoute(chapterId)) {
-                        launchSingleTop = true
+    // Restore user's exact last screen once on cold start (after native Android splash)
+    LaunchedEffect(Unit) {
+        if (!hasRestoredSession) {
+            if (onboardingCompleted) {
+                val lastRoute = viewModel.getLastScreen()
+                if (!lastRoute.isNullOrBlank() && lastRoute != Screen.MainPager.route) {
+                    val chapterId = extractChapterIdFromVerseReaderRoute(lastRoute)
+                    if (chapterId != null) {
+                        navController.navigate(Screen.ChapterDetail.createRoute(chapterId)) {
+                            launchSingleTop = true
+                        }
                     }
-                }
-                runCatching {
-                    navController.navigate(lastRoute) {
-                        launchSingleTop = true
+                    runCatching {
+                        navController.navigate(lastRoute) {
+                            launchSingleTop = true
+                        }
                     }
                 }
             }
+            hasRestoredSession = true
         }
     }
 

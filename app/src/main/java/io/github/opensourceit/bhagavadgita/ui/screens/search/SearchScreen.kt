@@ -634,12 +634,12 @@ private fun DirectJumpCard(
     val fontConfig = LocalFontConfig.current
 
     val label = when {
-        !isValid && reference is VerseReference.VerseRef && (preview?.maxVerses ?: 0) > 0 -> {
+        !isValid && reference is VerseReference.VerseRef && preview != null && preview.maxVerses > 0 -> {
             stringResource(
                 R.string.search_invalid_verse_range,
                 langCode,
                 reference.chapterId.format(langCode),
-                preview!!.maxVerses.format(langCode)
+                preview.maxVerses.format(langCode)
             )
         }
         reference is VerseReference.VerseRef -> stringResource(

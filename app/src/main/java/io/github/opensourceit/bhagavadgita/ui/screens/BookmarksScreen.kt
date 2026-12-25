@@ -663,11 +663,12 @@ private fun BookmarksRevisionSheetContent(
 
                 Spacer(modifier = Modifier.height(14.dp))
 
-                if (revealed && verse != null) {
+                val currentVerse = verse
+                if (revealed && currentVerse != null) {
                     HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
                     Spacer(modifier = Modifier.height(12.dp))
                     Text(
-                        text = verse!!.translation,
+                        text = currentVerse.translation,
                         fontFamily = getContentFontFamily(currentLanguage),
                         fontSize = 14.sp,
                         lineHeight = 21.sp,
