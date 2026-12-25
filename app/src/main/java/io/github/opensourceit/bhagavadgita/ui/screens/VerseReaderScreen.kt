@@ -180,7 +180,8 @@ fun VerseReaderScreen(
     val pages = if (verses.isNotEmpty()) verses else listOf(verse)
     val isLoadedList = verses.isNotEmpty()
 
-    key(verse.chapterId, isLoadedList) {
+    // Key ONLY by chapterId — never tear down & rebuild the entire scaffold/pager mid-slide when Room finishes loading!
+    key(verse.chapterId) {
         val initialPageIndex = remember(verse.verseNumber, pages) {
             pages.indexOfFirst { v ->
                 v.verseNumber == verse.verseNumber ||
@@ -193,7 +194,18 @@ fun VerseReaderScreen(
             pageCount = { pages.size }
         )
 
-        val currentSummary = pages.getOrElse(pagerState.currentPage) { verse }
+        var didSnapInitialPage by remember(verse.chapterId, verse.verseNumber) { mutableStateOf(isLoadedList) }
+        LaunchedEffect(isLoadedList, initialPageIndex) {
+            if (isLoadedList && !didSnapInitialPage) {
+                didSnapInitialPage = true
+                if (pagerState.currentPage != initialPageIndex) {
+                    pagerState.scrollToPage(initialPageIndex)
+                }
+            }
+        }
+
+        // Track settledPage (NOT currentPage) so dragging mid-swipe never triggers Room queries or full-screen recomposition!
+        val currentSummary = pages.getOrElse(pagerState.settledPage) { verse }
         val activeVerseState = remember(currentSummary.chapterId, currentSummary.verseNumber) {
             viewModel.getVerse(currentSummary.chapterId, currentSummary.verseNumber)
         }.collectAsState(initial = currentSummary)

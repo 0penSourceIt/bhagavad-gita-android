@@ -21,10 +21,19 @@ object SynonymParser {
     private val BOTH_SPACES_HYPHEN_REGEX = Regex("""\s+-\s+""")
     private val SPACED_HYPHEN_REGEX = Regex("""\s+-\s*|\s*-\s+""")
 
+    private const val MAX_CACHE_ENTRIES = 32
+    private val parsedCache = java.util.Collections.synchronizedMap(
+        object : LinkedHashMap<String, List<Synonym>>(MAX_CACHE_ENTRIES, 0.75f, true) {
+            override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, List<Synonym>>?): Boolean =
+                size > MAX_CACHE_ENTRIES
+        }
+    )
+
     fun parse(text: String?): List<Synonym> {
         if (text.isNullOrBlank()) return emptyList()
+        parsedCache[text]?.let { return it }
 
-        return text.split(";").mapNotNull { rawPart ->
+        val parsed = text.split(";").mapNotNull { rawPart ->
             val part = rawPart.trim()
             if (part.isEmpty()) return@mapNotNull null
 
@@ -43,6 +52,8 @@ object SynonymParser {
                 Synonym("", part)
             }
         }
+        parsedCache[text] = parsed
+        return parsed
     }
 
     private fun splitTermAndDefinition(part: String): Pair<String, String>? {

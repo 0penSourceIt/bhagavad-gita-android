@@ -305,7 +305,7 @@ fun NavGraph() {
             arguments = listOf(navArgument("chapterId") { type = NavType.IntType })
         ) { backStackEntry ->
             val chapterId = backStackEntry.arguments?.getInt("chapterId") ?: 1
-            val versesState = viewModel.getVerses(chapterId).collectAsState(initial = emptyList())
+            val versesState = remember(chapterId) { viewModel.getVerses(chapterId) }.collectAsState(initial = emptyList())
             
             VerseListScreen(
                 viewModel = viewModel,
@@ -333,20 +333,24 @@ fun NavGraph() {
             val openNotesTab = backStackEntry.arguments?.getInt("openNotesTab")?.takeIf { it >= 0 }
             val readMode = backStackEntry.arguments?.getBoolean("readMode") ?: false
             val noteId = backStackEntry.arguments?.getInt("noteId")?.takeIf { it > 0 }
-            val verseState = viewModel.getVerse(chapterId, verseNumber).collectAsState(initial = null)
+            val verseState = remember(chapterId, verseNumber) {
+                viewModel.getVerse(chapterId, verseNumber)
+            }.collectAsState(initial = null)
             
-            // Fallback verse for UI testing (totalVersesInChapter from 0 to avoid hardcode)
-            val displayVerse = verseState.value ?: io.github.opensourceit.bhagavadgita.domain.model.Verse(
-                id = (chapterId * 1000) + verseNumber,
-                chapterId = chapterId,
-                verseNumber = verseNumber,
-                sanskrit = "...",
-                transliteration = "Loading...",
-                wordMeanings = "",
-                translation = "Loading...",
-                purport = "",
-                totalVersesInChapter = 0
-            )
+            // Fallback verse while Room emits (totalVersesInChapter from 0 to avoid hardcode)
+            val displayVerse = verseState.value ?: remember(chapterId, verseNumber) {
+                io.github.opensourceit.bhagavadgita.domain.model.Verse(
+                    id = (chapterId * 1000) + verseNumber,
+                    chapterId = chapterId,
+                    verseNumber = verseNumber,
+                    sanskrit = "...",
+                    transliteration = "Loading...",
+                    wordMeanings = "",
+                    translation = "Loading...",
+                    purport = "",
+                    totalVersesInChapter = 0
+                )
+            }
 
             VerseReaderScreen(
                 viewModel = viewModel,
