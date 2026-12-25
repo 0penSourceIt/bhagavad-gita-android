@@ -169,7 +169,7 @@ fun ResumeCard(
     val surface = MaterialTheme.colorScheme.surface
     val cardGradient = Brush.linearGradient(
         colors = listOf(
-            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
+            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.32f),
             surface
         )
     )
@@ -189,7 +189,7 @@ fun ResumeCard(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(24.dp),
             colors = CardDefaults.cardColors(containerColor = surface),
-            elevation = CardDefaults.cardElevation(defaultElevation = 4.dp, pressedElevation = 1.dp),
+            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp, pressedElevation = 0.dp),
             border = BorderStroke(1.dp, primary.copy(alpha = 0.35f))
         ) {
             Column(
@@ -206,14 +206,15 @@ fun ResumeCard(
                     Column(modifier = Modifier.weight(1f)) {
                         Surface(
                             shape = PillShape,
-                            color = primary.copy(alpha = 0.16f)
+                            color = MaterialTheme.colorScheme.primaryContainer,
+                            border = BorderStroke(1.dp, primary.copy(alpha = 0.25f))
                         ) {
                             Text(
                                 text = "BG ${chapterId.format(currentLanguage)}.${verseNum.format(currentLanguage)}",
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.Bold,
                                 letterSpacing = 0.8.sp,
-                                color = primary,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer,
                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                             )
                         }
@@ -526,12 +527,12 @@ fun GuruParamparaSection(currentLanguage: String, onNavigate: () -> Unit) {
                     label = "paramparaPressScale"
                 )
                 val pressedBg = if (isPressed) {
-                    MaterialTheme.colorScheme.primary.copy(alpha = 0.28f)
+                    MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.85f)
                 } else {
                     AppCardDefaults.activeContainerColor()
                 }
 
-                // Opaque backing keeps dotted line from bleeding through translucent primaryContainer
+                // Opaque backing keeps dotted line cleanly behind the pill; 0.dp shadow avoids dark bleed in Light mode
                 Box(
                     modifier = Modifier
                         .graphicsLayer {
@@ -547,7 +548,7 @@ fun GuruParamparaSection(currentLanguage: String, onNavigate: () -> Unit) {
                         shape = PillShape,
                         color = pressedBg,
                         border = AppCardDefaults.activeBorder(),
-                        shadowElevation = if (isPressed) 0.dp else 2.dp,
+                        shadowElevation = 0.dp,
                         modifier = Modifier.height(38.dp)
                     ) {
                         Row(
@@ -559,14 +560,14 @@ fun GuruParamparaSection(currentLanguage: String, onNavigate: () -> Unit) {
                                 text = stringResource(R.string.see_guru_parampara, currentLanguage),
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = AppCardDefaults.activeContentColor()
+                                color = MaterialTheme.colorScheme.onPrimaryContainer
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.ArrowForward,
                                 contentDescription = null,
                                 modifier = Modifier.size(14.dp),
-                                tint = AppCardDefaults.activeContentColor()
+                                tint = MaterialTheme.colorScheme.onPrimaryContainer
                             )
                         }
                     }

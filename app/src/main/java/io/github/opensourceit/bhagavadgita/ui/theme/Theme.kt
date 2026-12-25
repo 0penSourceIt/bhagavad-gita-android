@@ -17,6 +17,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
@@ -27,7 +28,7 @@ import io.github.opensourceit.bhagavadgita.core.common.AppThemeMode
 private val DarkColorScheme = darkColorScheme(
     primary = AppPalette.SaffronWarm,
     onPrimary = AppPalette.DeepBlack,
-    primaryContainer = AppPalette.SaffronWarm.copy(alpha = 0.20f),
+    primaryContainer = AppPalette.SaffronWarm.copy(alpha = 0.20f).compositeOver(AppPalette.DarkGraySurface),
     onPrimaryContainer = AppPalette.SaffronWarm,
     secondary = AppPalette.GoldVibrant,
     onSecondary = AppPalette.DeepBlack,
@@ -44,6 +45,7 @@ private val DarkColorScheme = darkColorScheme(
 )
 
 private val AmoledColorScheme = DarkColorScheme.copy(
+    primaryContainer = AppPalette.SaffronWarm.copy(alpha = 0.22f).compositeOver(AppPalette.AmoledSurface),
     background = AppPalette.AmoledBlack,
     surface = AppPalette.AmoledSurface,
     surfaceVariant = AppPalette.AmoledElevated,
@@ -53,7 +55,7 @@ private val AmoledColorScheme = DarkColorScheme.copy(
 private val LightColorScheme = lightColorScheme(
     primary = AppPalette.Saffron,
     onPrimary = AppPalette.WhitePure,
-    primaryContainer = AppPalette.Saffron.copy(alpha = 0.12f),
+    primaryContainer = AppPalette.Saffron.copy(alpha = 0.12f).compositeOver(AppPalette.WhiteSurface),
     onPrimaryContainer = AppPalette.SaffronDark,
     secondary = AppPalette.GoldAccent,
     onSecondary = AppPalette.WhitePure,
@@ -72,7 +74,7 @@ private val LightColorScheme = lightColorScheme(
 private val SepiaColorScheme = lightColorScheme(
     primary = AppPalette.SepiaAccent,
     onPrimary = AppPalette.SepiaSurface,
-    primaryContainer = AppPalette.SepiaAccent.copy(alpha = 0.14f),
+    primaryContainer = AppPalette.SepiaAccent.copy(alpha = 0.14f).compositeOver(AppPalette.SepiaSurface),
     onPrimaryContainer = AppPalette.SepiaAccent,
     secondary = AppPalette.GoldAccent,
     onSecondary = AppPalette.SepiaSurface,
