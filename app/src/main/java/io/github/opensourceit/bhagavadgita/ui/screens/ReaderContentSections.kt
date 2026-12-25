@@ -338,7 +338,7 @@ fun PurportSection(
                             currentLanguage = lang,
                             textAlign = TextAlign.Start,
                             style = LocalTextStyle.current.copy(
-                                lineBreak = LineBreak.Paragraph,
+                                lineBreak = LineBreak.Simple,
                                 hyphens = Hyphens.None
                             ),
                             baseStyledText = styledProse,

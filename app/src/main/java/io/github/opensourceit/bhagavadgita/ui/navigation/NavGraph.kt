@@ -200,27 +200,27 @@ fun NavGraph() {
         startDestination = startDestination,
         enterTransition = {
             slideInHorizontally(
-                animationSpec = tween(210, easing = FastOutSlowInEasing),
-                initialOffsetX = { it / 6 }
-            ) + fadeIn(animationSpec = tween(180))
+                animationSpec = tween(160, easing = FastOutSlowInEasing),
+                initialOffsetX = { it / 8 }
+            ) + fadeIn(animationSpec = tween(140))
         },
         exitTransition = {
             slideOutHorizontally(
-                animationSpec = tween(210, easing = FastOutSlowInEasing),
-                targetOffsetX = { -it / 8 }
-            ) + fadeOut(animationSpec = tween(150))
+                animationSpec = tween(150, easing = FastOutSlowInEasing),
+                targetOffsetX = { -it / 10 }
+            ) + fadeOut(animationSpec = tween(120))
         },
         popEnterTransition = {
             slideInHorizontally(
-                animationSpec = tween(210, easing = FastOutSlowInEasing),
-                initialOffsetX = { -it / 8 }
-            ) + fadeIn(animationSpec = tween(180))
+                animationSpec = tween(160, easing = FastOutSlowInEasing),
+                initialOffsetX = { -it / 10 }
+            ) + fadeIn(animationSpec = tween(140))
         },
         popExitTransition = {
             slideOutHorizontally(
-                animationSpec = tween(210, easing = FastOutSlowInEasing),
-                targetOffsetX = { it / 6 }
-            ) + fadeOut(animationSpec = tween(150))
+                animationSpec = tween(150, easing = FastOutSlowInEasing),
+                targetOffsetX = { it / 8 }
+            ) + fadeOut(animationSpec = tween(120))
         }
     ) {
         composable(Screen.Splash.route) {
@@ -450,6 +450,7 @@ fun MainPagerScreen(viewModel: GitaViewModel, navController: NavController) {
     Box(modifier = Modifier.fillMaxSize()) {
         HorizontalPager(
             state = pagerState,
+            beyondBoundsPageCount = 1,
             modifier = Modifier.fillMaxSize()
         ) { page ->
             when (page) {

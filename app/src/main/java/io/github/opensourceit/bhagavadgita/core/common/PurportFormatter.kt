@@ -66,13 +66,24 @@ object PurportFormatter {
     )
 
     private val IAST_DIACRITICS = setOf('ā', 'ī', 'ū', 'ṛ', 'ṝ', 'ḷ', 'ṅ', 'ñ', 'ṭ', 'ḍ', 'ṇ', 'ś', 'ṣ', 'ṁ', 'ṃ', 'ḥ')
+    private val PARAGRAPH_SPLIT_REGEX = Regex("\\n{2,}")
+
+    private const val MAX_CACHE_ENTRIES = 32
+    private val parsedBlocksCache = java.util.Collections.synchronizedMap(
+        object : LinkedHashMap<String, List<PurportBlock>>(MAX_CACHE_ENTRIES, 0.75f, true) {
+            override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, List<PurportBlock>>?): Boolean =
+                size > MAX_CACHE_ENTRIES
+        }
+    )
 
     /**
      * Parses a purport into clean Prose blocks and centered QuotedVerse blocks.
+     * Results are LRU-cached in memory so reopening or swiping back to a verse is O(1).
      */
     fun parseBlocks(purport: String): List<PurportBlock> {
         if (purport.isBlank()) return emptyList()
-        val rawParagraphs = purport.split(Regex("\\n{2,}"))
+        parsedBlocksCache[purport]?.let { return it }
+        val rawParagraphs = purport.split(PARAGRAPH_SPLIT_REGEX)
             .map { it.trim() }
             .filter { it.isNotEmpty() }
 
@@ -123,7 +134,9 @@ object PurportFormatter {
             result.add(PurportBlock.Prose(para))
             i++
         }
-        return result
+        val immutable = result.toList()
+        parsedBlocksCache[purport] = immutable
+        return immutable
     }
 
     private fun normalizeVerseMarkers(text: String): String =

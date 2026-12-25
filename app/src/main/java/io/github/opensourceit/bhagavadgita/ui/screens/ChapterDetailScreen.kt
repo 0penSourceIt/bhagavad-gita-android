@@ -45,6 +45,7 @@ import io.github.opensourceit.bhagavadgita.ui.viewmodel.GitaViewModel
 import io.github.opensourceit.bhagavadgita.core.common.stringResource
 import io.github.opensourceit.bhagavadgita.core.common.rememberAppHaptics
 import io.github.opensourceit.bhagavadgita.R
+import kotlinx.coroutines.flow.distinctUntilChanged
 
 @Composable
 fun ChapterDetailScreen(
@@ -57,28 +58,34 @@ fun ChapterDetailScreen(
     val currentLanguage by viewModel.currentLanguage.collectAsState()
     val isGridView by viewModel.isVerseGridView.collectAsState()
     val bookmarks by viewModel.bookmarks.collectAsState()
-    val versesState = viewModel.getVerses(chapterId).collectAsState(initial = emptyList())
-    val chapterState = viewModel.getChapter(chapterId).collectAsState(initial = null)
+    val versesState = remember(chapterId) { viewModel.getVerses(chapterId) }.collectAsState(initial = emptyList())
+    val chapterState = remember(chapterId) { viewModel.getChapter(chapterId) }.collectAsState(initial = null)
     
     val chapter = chapterState.value
     val displayVerses = versesState.value
     val colors = AppColors.current
 
     val listState = rememberLazyListState()
-    val gridState = rememberLazyGridState()
     var isHeaderExpanded by remember { mutableStateOf(true) }
     val haptics = rememberAppHaptics()
 
-    // Logic to auto-collapse on scroll
-    val firstItemIndex = if (isGridView) gridState.firstVisibleItemIndex else listState.firstVisibleItemIndex
-    val firstItemOffset = if (isGridView) gridState.firstVisibleItemScrollOffset else listState.firstVisibleItemScrollOffset
-
-    LaunchedEffect(firstItemIndex, firstItemOffset) {
-        if (firstItemIndex > 0 || firstItemOffset > 50) {
-            if (isHeaderExpanded) isHeaderExpanded = false
-        } else if (firstItemIndex == 0 && firstItemOffset == 0) {
-            if (!isHeaderExpanded) isHeaderExpanded = true
+    // Auto-collapse header using snapshotFlow so scrolling NEVER recomposes the whole screen per pixel
+    LaunchedEffect(listState) {
+        snapshotFlow {
+            val idx = listState.firstVisibleItemIndex
+            val off = listState.firstVisibleItemScrollOffset
+            when {
+                idx > 0 || off > 50 -> false
+                idx == 0 && off == 0 -> true
+                else -> null
+            }
         }
+            .distinctUntilChanged()
+            .collect { target ->
+                if (target != null && isHeaderExpanded != target) {
+                    isHeaderExpanded = target
+                }
+            }
     }
 
     GitaAppScaffold(

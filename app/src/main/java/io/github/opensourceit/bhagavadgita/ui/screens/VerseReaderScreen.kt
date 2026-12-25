@@ -313,7 +313,7 @@ fun VerseReaderScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .weight(1f),
-                        beyondBoundsPageCount = 1,
+                        beyondBoundsPageCount = 0,
                         key = { idx -> pages[idx].verseNumber }
                     ) { pageIndex ->
                         val pageSummary = pages[pageIndex]

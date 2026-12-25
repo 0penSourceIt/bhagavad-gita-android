@@ -323,7 +323,7 @@ fun UpodghatScreen(
                                     lineHeight = (fontSize * 1.65f).sp,
                                     textAlign = TextAlign.Start,
                                     style = LocalTextStyle.current.copy(
-                                        lineBreak = LineBreak.Paragraph,
+                                        lineBreak = LineBreak.Simple,
                                         hyphens = Hyphens.None
                                     ),
                                     onTextLayout = { layout = it },

@@ -83,7 +83,7 @@ fun AppBottomNavigationBar(
             shape = PillShape,
             color = colors.bottomNavContainer,
             tonalElevation = 0.dp,
-            shadowElevation = 10.dp,
+            shadowElevation = 4.dp,
             modifier = Modifier.fillMaxWidth()
         ) {
             NavigationBar(
