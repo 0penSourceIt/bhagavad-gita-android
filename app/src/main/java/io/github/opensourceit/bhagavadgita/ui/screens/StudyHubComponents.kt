@@ -1,5 +1,6 @@
 package io.github.opensourceit.bhagavadgita.ui.screens
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.animation.core.Spring
@@ -12,6 +13,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -24,13 +26,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.InlineTextContent
 import androidx.compose.foundation.text.appendInlineContent
 import androidx.compose.foundation.verticalScroll
@@ -47,16 +49,20 @@ import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.EditNote
 import androidx.compose.material.icons.rounded.SelectAll
 import androidx.compose.material.icons.rounded.Share
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.geometry.Rect
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalTextToolbar
-import androidx.compose.ui.platform.TextToolbar
-import androidx.compose.ui.platform.TextToolbarStatus
-import androidx.compose.ui.text.input.OffsetMapping
-import androidx.compose.ui.text.input.TransformedText
-import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupPositionProvider
+import androidx.compose.ui.window.PopupProperties
 import io.github.opensourceit.bhagavadgita.core.common.PurportFormatter
+import kotlin.math.roundToInt
 import androidx.compose.material3.Button
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ElevatedCard
@@ -109,69 +115,43 @@ import io.github.opensourceit.bhagavadgita.ui.theme.LocalFontConfig
 import io.github.opensourceit.bhagavadgita.ui.theme.PillShape
 
 private const val HIGHLIGHT_TAG = "hl_id"
-
-/**
- * Suppresses Android's system floating Copy/Paste/Select All menu so it never covers
- * our app's custom Note | Comment | Highlight | Copy | Share | Select All bar.
- */
-private object NoOpTextToolbar : TextToolbar {
-    override val status: TextToolbarStatus = TextToolbarStatus.Hidden
-    override fun hide() {}
-    override fun showMenu(
-        rect: Rect,
-        onCopyRequested: (() -> Unit)?,
-        onPasteRequested: (() -> Unit)?,
-        onCutRequested: (() -> Unit)?,
-        onSelectAllRequested: (() -> Unit)?
-    ) {}
-}
-
-/**
- * Keeps saved highlights visibly tinted inside read-only BasicTextField while dragging selection handles.
- * Uses OffsetMapping.Identity because text length is never modified.
- */
-private class HighlightVisualTransformation(
-    private val highlights: List<HighlightEntity>,
-    private val isDark: Boolean
-) : VisualTransformation {
-    override fun filter(text: AnnotatedString): TransformedText {
-        if (highlights.isEmpty() || text.text.isEmpty()) {
-            return TransformedText(text, OffsetMapping.Identity)
-        }
-        val raw = text.text
-        val styled = buildAnnotatedString {
-            append(raw)
-            highlights.forEach { h ->
-                val needle = h.selectedText.trim()
-                if (needle.length < 2) return@forEach
-                val bg = HighlightColor.resolveBackground(h.colorKey, isDark)
-                val ink = HighlightColor.resolveInk(h.colorKey, isDark)
-                var from = 0
-                while (from < raw.length) {
-                    val idx = raw.indexOf(needle, startIndex = from, ignoreCase = false)
-                    if (idx < 0) break
-                    addStyle(SpanStyle(background = bg, color = ink), idx, idx + needle.length)
-                    from = idx + needle.length
-                }
-            }
-        }
-        return TransformedText(styled, OffsetMapping.Identity)
-    }
-}
+private const val BADGE_CHAR_TAG = "hl_badge_char"
 
 data class InteractiveHighlightResult(
     val annotated: AnnotatedString,
     val inlineContent: Map<String, InlineTextContent>
 )
 
-private fun findWordRangeAt(text: String, offset: Int): TextRange {
-    if (text.isEmpty()) return TextRange.Zero
-    val safe = offset.coerceIn(0, text.lastIndex)
+private fun isBadgeCharAt(annotated: AnnotatedString, index: Int): Boolean =
+    annotated.getStringAnnotations(BADGE_CHAR_TAG, index, index + 1).isNotEmpty()
+
+private fun findWordRangeAt(annotated: AnnotatedString, offset: Int): TextRange {
+    val raw = annotated.text
+    if (raw.isEmpty()) return TextRange.Zero
+    val safe = offset.coerceIn(0, raw.lastIndex)
+    if (raw[safe].isWhitespace() || isBadgeCharAt(annotated, safe)) {
+        return TextRange(safe, (safe + 1).coerceAtMost(raw.length))
+    }
     var start = safe
-    while (start > 0 && !text[start - 1].isWhitespace()) start--
+    while (start > 0 && !raw[start - 1].isWhitespace() && !isBadgeCharAt(annotated, start - 1)) start--
     var end = safe
-    while (end < text.length && !text[end].isWhitespace()) end++
-    return if (end > start) TextRange(start, end) else TextRange(0, text.length)
+    while (end < raw.length && !raw[end].isWhitespace() && !isBadgeCharAt(annotated, end)) end++
+    return if (end > start) TextRange(start, end) else TextRange(0, raw.length)
+}
+
+private fun extractSelectedRawText(annotated: AnnotatedString, start: Int, end: Int): String {
+    val s = minOf(start, end).coerceIn(0, annotated.length)
+    val e = maxOf(start, end).coerceIn(s, annotated.length)
+    if (s == e) return ""
+    val badgeIndices = annotated.getStringAnnotations(BADGE_CHAR_TAG, s, e)
+        .flatMap { it.start until it.end }
+        .toSet()
+    if (badgeIndices.isEmpty()) return annotated.text.substring(s, e).trim()
+    val sb = StringBuilder(e - s)
+    for (i in s until e) {
+        if (i !in badgeIndices) sb.append(annotated.text[i])
+    }
+    return sb.toString().trim()
 }
 
 /**
@@ -204,7 +184,7 @@ fun buildInteractiveHighlights(
     }
 
     if (matches.isEmpty()) {
-        return InteractiveHighlightResult(AnnotatedString(text), emptyMap())
+        return InteractiveHighlightResult(baseStyledText ?: AnnotatedString(text), emptyMap())
     }
 
     val sortedMatches = matches.sortedBy { it.end }
@@ -277,7 +257,9 @@ fun buildInteractiveHighlights(
                     }
                 }
                 pushStringAnnotation(HIGHLIGHT_TAG, h.id.toString())
+                pushStringAnnotation(BADGE_CHAR_TAG, "1")
                 appendInlineContent(badgeKey, " ")
+                pop()
                 pop()
             }
             pos = safeEnd
@@ -314,10 +296,11 @@ fun buildInteractiveHighlights(
 }
 
 /**
- * 1-step direct on-page selection composable:
- *  - Normal reading mode: renders clickable inline highlights + Comment/Note icon badges.
- *  - Long-press anywhere: switches IN-PLACE to native read-only BasicTextField with the tapped
- *    word pre-selected & native drag handles + equal-weight floating bar (Note | Comment | Highlight)!
+ * Zero-shift 1-step direct on-page selection composable:
+ *  - Always renders the exact same Text(...) — NO layout shift, NO BasicTextField swap!
+ *  - Normal mode: clickable inline highlights, Comment/Note icon badges, and tappable (Bg. X.Y) refs.
+ *  - First long-press: immediately selects the word, shows 2 native-style teardrop drag handles,
+ *    and floats the compact 2-row action bar in a non-focusable Popup ABOVE the selection!
  */
 @Composable
 fun InteractiveHighlightedText(
@@ -339,6 +322,8 @@ fun InteractiveHighlightedText(
     onLongPress: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
+    val density = LocalDensity.current
+    val haptics = rememberAppHaptics()
     val copiedMsg = stringResource(R.string.verse_copied, currentLanguage)
     val result = remember(text, highlights, isDark, baseStyledText) {
         buildInteractiveHighlights(text, highlights, isDark, baseStyledText)
@@ -346,150 +331,48 @@ fun InteractiveHighlightedText(
     val highlightMap = remember(highlights) { highlights.associateBy { it.id } }
     var layoutResult by remember { mutableStateOf<TextLayoutResult?>(null) }
 
-    var isSelecting by remember(text) { mutableStateOf(false) }
-    var selectionValue by remember(text) { mutableStateOf(TextFieldValue(text, TextRange.Zero)) }
+    var isSelecting by remember(text, result.annotated.length) { mutableStateOf(false) }
+    var anchorA by remember(text, result.annotated.length) { mutableIntStateOf(0) }
+    var anchorB by remember(text, result.annotated.length) { mutableIntStateOf(0) }
 
-    if (isSelecting) {
-        val sel = selectionValue.selection
-        val selectedStr = remember(selectionValue) {
-            if (sel.collapsed) "" else {
-                val s = minOf(sel.start, sel.end).coerceIn(0, text.length)
-                val e = maxOf(sel.start, sel.end).coerceIn(s, text.length)
-                text.substring(s, e).trim()
+    val selStart = minOf(anchorA, anchorB).coerceIn(0, result.annotated.length)
+    val selEnd = maxOf(anchorA, anchorB).coerceIn(selStart, result.annotated.length)
+    val selectionTint = MaterialTheme.colorScheme.primary.copy(alpha = if (isDark) 0.34f else 0.24f)
+
+    val displayedText = remember(result.annotated, isSelecting, selStart, selEnd, selectionTint) {
+        if (!isSelecting || selStart >= selEnd) {
+            result.annotated
+        } else {
+            buildAnnotatedString {
+                append(result.annotated)
+                addStyle(
+                    style = SpanStyle(background = selectionTint),
+                    start = selStart,
+                    end = selEnd
+                )
             }
         }
-        val highlightTransformation = remember(highlights, isDark) {
-            HighlightVisualTransformation(highlights, isDark)
-        }
+    }
 
-        Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            // Compact 2-row custom action bar (system phone Copy/Paste menu is suppressed via NoOpTextToolbar!)
-            Surface(
-                shape = RoundedCornerShape(16.dp),
-                color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.45f)),
-                shadowElevation = 6.dp,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(
-                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 6.dp),
-                    verticalArrangement = Arrangement.spacedBy(5.dp)
-                ) {
-                    // Row 1: Equal-weight primary study actions (NO opaque default Highlight CTA)
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        EqualActionChip(
-                            icon = Icons.Rounded.EditNote,
-                            label = stringResource(R.string.add_linked_note, currentLanguage),
-                            enabled = selectedStr.isNotEmpty(),
-                            onClick = {
-                                onSelectionAction(HighlightDialogMode.NOTE, selectedStr)
-                                isSelecting = false
-                            },
-                            modifier = Modifier.weight(1f)
-                        )
-                        EqualActionChip(
-                            icon = Icons.Outlined.ChatBubbleOutline,
-                            label = stringResource(R.string.add_comment, currentLanguage),
-                            enabled = selectedStr.isNotEmpty(),
-                            onClick = {
-                                onSelectionAction(HighlightDialogMode.COMMENT, selectedStr)
-                                isSelecting = false
-                            },
-                            modifier = Modifier.weight(1f)
-                        )
-                        EqualActionChip(
-                            icon = Icons.Rounded.BorderColor,
-                            label = stringResource(R.string.highlight_action, currentLanguage),
-                            enabled = selectedStr.isNotEmpty(),
-                            onClick = {
-                                onSelectionAction(HighlightDialogMode.HIGHLIGHT, selectedStr)
-                                isSelecting = false
-                            },
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
+    val selectedStr = remember(result.annotated, isSelecting, selStart, selEnd) {
+        if (!isSelecting || selStart >= selEnd) "" else extractSelectedRawText(result.annotated, selStart, selEnd)
+    }
 
-                    // Row 2: Copy | Share | Select All | Close
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        EqualActionChip(
-                            icon = Icons.Rounded.ContentCopy,
-                            label = stringResource(R.string.copy_verse, currentLanguage),
-                            enabled = selectedStr.isNotEmpty(),
-                            onClick = {
-                                copyTextToClipboard(context, "Bhagavad Gita", selectedStr, copiedMsg)
-                                isSelecting = false
-                            },
-                            modifier = Modifier.weight(1f)
-                        )
-                        EqualActionChip(
-                            icon = Icons.Rounded.Share,
-                            label = stringResource(R.string.share_verse, currentLanguage),
-                            enabled = selectedStr.isNotEmpty(),
-                            onClick = {
-                                sharePlainText(context, selectedStr)
-                                isSelecting = false
-                            },
-                            modifier = Modifier.weight(1f)
-                        )
-                        EqualActionChip(
-                            icon = Icons.Rounded.SelectAll,
-                            label = stringResource(R.string.select_all, currentLanguage),
-                            enabled = true,
-                            onClick = {
-                                selectionValue = TextFieldValue(text, TextRange(0, text.length))
-                            },
-                            modifier = Modifier.weight(1.1f)
-                        )
-                        IconButton(
-                            onClick = { isSelecting = false },
-                            modifier = Modifier.size(30.dp)
-                        ) {
-                            Icon(
-                                Icons.Rounded.Close,
-                                contentDescription = stringResource(R.string.cancel, currentLanguage),
-                                modifier = Modifier.size(16.dp)
-                            )
-                        }
-                    }
-                }
-            }
+    BackHandler(enabled = isSelecting) {
+        isSelecting = false
+    }
 
-            // Suppress OS default toolbar & keep existing highlights visible while dragging handles!
-            CompositionLocalProvider(LocalTextToolbar provides NoOpTextToolbar) {
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.22f),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    BasicTextField(
-                        value = selectionValue,
-                        onValueChange = { updated -> selectionValue = updated.copy(text = text) },
-                        readOnly = true,
-                        visualTransformation = highlightTransformation,
-                        textStyle = style.copy(
-                            fontFamily = fontFamily,
-                            fontSize = fontSize,
-                            color = color,
-                            lineHeight = lineHeight,
-                            textAlign = textAlign
-                        ),
-                        modifier = Modifier.fillMaxWidth().padding(10.dp)
-                    )
-                }
-            }
-        }
-    } else {
+    val latestLayout by rememberUpdatedState(layoutResult)
+    val latestAnnotated by rememberUpdatedState(result.annotated)
+    val latestOnLongPress by rememberUpdatedState(onLongPress)
+    val latestHighlightMap by rememberUpdatedState(highlightMap)
+    val latestIsSelecting by rememberUpdatedState(isSelecting)
+    val latestAnchorA by rememberUpdatedState(anchorA)
+    val latestAnchorB by rememberUpdatedState(anchorB)
+
+    Box(modifier = modifier) {
         Text(
-            text = result.annotated,
+            text = displayedText,
             inlineContent = result.inlineContent,
             fontFamily = fontFamily,
             fontSize = fontSize,
@@ -498,40 +381,303 @@ fun InteractiveHighlightedText(
             textAlign = textAlign,
             style = style,
             onTextLayout = { layoutResult = it },
-            modifier = modifier.pointerInput(result.annotated, highlightMap, onLongPress) {
-                detectTapGestures(
-                    onTap = { pos ->
-                        val layout = layoutResult ?: return@detectTapGestures
-                        val offset = layout.getOffsetForPosition(pos)
-                        val hlHit = result.annotated
-                            .getStringAnnotations(tag = HIGHLIGHT_TAG, start = offset, end = offset)
-                            .firstOrNull()
-                        val hlTarget = hlHit?.item?.toIntOrNull()?.let { highlightMap[it] }
-                        if (hlTarget != null) {
-                            onHighlightTap(hlTarget)
-                            return@detectTapGestures
+            modifier = Modifier
+                .fillMaxWidth()
+                .pointerInput(Unit) {
+                    detectTapGestures(
+                        onTap = { pos ->
+                            if (latestIsSelecting) {
+                                isSelecting = false
+                                return@detectTapGestures
+                            }
+                            val layout = latestLayout ?: return@detectTapGestures
+                            val annotated = latestAnnotated
+                            val offset = layout.getOffsetForPosition(pos)
+                            val hlHit = annotated
+                                .getStringAnnotations(tag = HIGHLIGHT_TAG, start = offset, end = offset)
+                                .firstOrNull()
+                            val hlTarget = hlHit?.item?.toIntOrNull()?.let { latestHighlightMap[it] }
+                            if (hlTarget != null) {
+                                onHighlightTap(hlTarget)
+                                return@detectTapGestures
+                            }
+                            val bgHit = annotated
+                                .getStringAnnotations(tag = PurportFormatter.BG_REF_TAG, start = offset, end = offset)
+                                .firstOrNull()
+                            val parts = bgHit?.item?.split(":")
+                            if (parts != null && parts.size == 2) {
+                                val ch = parts[0].toIntOrNull()
+                                val v = parts[1].toIntOrNull()
+                                if (ch != null && v != null) onBgRefTap(ch, v)
+                            }
+                        },
+                        onLongPress = { pos ->
+                            val customLongPress = latestOnLongPress
+                            if (customLongPress != null) {
+                                customLongPress()
+                            } else {
+                                val annotated = latestAnnotated
+                                if (annotated.isEmpty()) return@detectTapGestures
+                                val offset = latestLayout?.getOffsetForPosition(pos) ?: 0
+                                val word = findWordRangeAt(annotated, offset)
+                                anchorA = word.start
+                                anchorB = word.end
+                                isSelecting = true
+                                haptics.performHeavyClick()
+                            }
                         }
-                        val bgHit = result.annotated
-                            .getStringAnnotations(tag = PurportFormatter.BG_REF_TAG, start = offset, end = offset)
-                            .firstOrNull()
-                        val parts = bgHit?.item?.split(":")
-                        if (parts != null && parts.size == 2) {
-                            val ch = parts[0].toIntOrNull()
-                            val v = parts[1].toIntOrNull()
-                            if (ch != null && v != null) onBgRefTap(ch, v)
+                    )
+                }
+        )
+
+        val currentLayout = layoutResult
+        if (isSelecting && currentLayout != null && result.annotated.isNotEmpty() && selEnd > selStart) {
+            val lastCharIdx = (selEnd - 1).coerceIn(0, result.annotated.lastIndex)
+            val firstCharIdx = selStart.coerceIn(0, result.annotated.lastIndex)
+            val firstBox = currentLayout.getBoundingBox(firstCharIdx)
+            val lastBox = currentLayout.getBoundingBox(lastCharIdx)
+
+            // Handle A tracks anchorA directly so dragging past anchorB flips teardrop side without dropping touch!
+            val aIsStart = anchorA <= anchorB
+            val aPointX = if (aIsStart) firstBox.left else lastBox.right
+            val aPointY = if (aIsStart) firstBox.bottom else lastBox.bottom
+            val aCenterY = if (aIsStart) firstBox.center.y else lastBox.center.y
+
+            val bIsStart = !aIsStart
+            val bPointX = if (bIsStart) firstBox.left else lastBox.right
+            val bPointY = if (bIsStart) firstBox.bottom else lastBox.bottom
+            val bCenterY = if (bIsStart) firstBox.center.y else lastBox.center.y
+
+            val handleColor = MaterialTheme.colorScheme.primary
+            val touchSizeDp = 40.dp
+            val tipInsetDp = 9.dp
+            val touchSizePx = with(density) { touchSizeDp.toPx() }
+            val tipInsetPx = with(density) { tipInsetDp.toPx() }
+
+            SelectionHandleTeardrop(
+                isStart = aIsStart,
+                color = handleColor,
+                touchSize = touchSizeDp,
+                tipInset = tipInsetDp,
+                offsetPx = IntOffset(
+                    x = (if (aIsStart) aPointX - (touchSizePx - tipInsetPx) else aPointX - tipInsetPx).roundToInt(),
+                    y = aPointY.roundToInt()
+                ),
+                onDragStartOffset = { Offset(aPointX, aCenterY) },
+                onDragTo = { dragPos ->
+                    val layout = latestLayout ?: return@SelectionHandleTeardrop
+                    val newOff = layout.getOffsetForPosition(dragPos).coerceIn(0, latestAnnotated.length)
+                    if (newOff != latestAnchorB) anchorA = newOff
+                }
+            )
+
+            SelectionHandleTeardrop(
+                isStart = bIsStart,
+                color = handleColor,
+                touchSize = touchSizeDp,
+                tipInset = tipInsetDp,
+                offsetPx = IntOffset(
+                    x = (if (bIsStart) bPointX - (touchSizePx - tipInsetPx) else bPointX - tipInsetPx).roundToInt(),
+                    y = bPointY.roundToInt()
+                ),
+                onDragStartOffset = { Offset(bPointX, bCenterY) },
+                onDragTo = { dragPos ->
+                    val layout = latestLayout ?: return@SelectionHandleTeardrop
+                    val newOff = layout.getOffsetForPosition(dragPos).coerceIn(0, latestAnnotated.length)
+                    if (newOff != latestAnchorA) anchorB = newOff
+                }
+            )
+
+            val gapPx = with(density) { 10.dp.roundToPx() }
+            val handleClearancePx = with(density) { 30.dp.roundToPx() }
+            val sideMarginPx = with(density) { 12.dp.roundToPx() }
+            val safeTopPx = with(density) { 12.dp.roundToPx() }
+            val selTopPx = firstBox.top.roundToInt()
+            val selBottomPx = lastBox.bottom.roundToInt()
+
+            val popupPositionProvider = remember(selTopPx, selBottomPx, gapPx, handleClearancePx, sideMarginPx, safeTopPx) {
+                object : PopupPositionProvider {
+                    override fun calculatePosition(
+                        anchorBounds: IntRect,
+                        windowSize: IntSize,
+                        layoutDirection: LayoutDirection,
+                        popupContentSize: IntSize
+                    ): IntOffset {
+                        val selTopInWin = anchorBounds.top + selTopPx
+                        val selBottomInWin = anchorBounds.top + selBottomPx
+                        val aboveY = selTopInWin - popupContentSize.height - gapPx
+                        val belowY = selBottomInWin + handleClearancePx
+                        val y = when {
+                            aboveY >= safeTopPx -> aboveY
+                            belowY + popupContentSize.height <= windowSize.height - safeTopPx -> belowY
+                            else -> safeTopPx.coerceAtMost((windowSize.height - popupContentSize.height).coerceAtLeast(0))
                         }
-                    },
-                    onLongPress = { pos ->
-                        if (onLongPress != null) {
-                            onLongPress()
-                        } else {
-                            val offset = layoutResult?.getOffsetForPosition(pos) ?: 0
-                            selectionValue = TextFieldValue(text, findWordRangeAt(text, offset))
-                            isSelecting = true
+                        val centeredX = (windowSize.width - popupContentSize.width) / 2
+                        val maxX = (windowSize.width - popupContentSize.width - sideMarginPx).coerceAtLeast(sideMarginPx)
+                        val x = centeredX.coerceIn(sideMarginPx, maxX)
+                        return IntOffset(x, y)
+                    }
+                }
+            }
+
+            // Floating compact 2-row action bar ABOVE the selection (ZERO layout shift on text!)
+            Popup(
+                popupPositionProvider = popupPositionProvider,
+                properties = PopupProperties(
+                    focusable = false,
+                    dismissOnBackPress = false,
+                    dismissOnClickOutside = false,
+                    clippingEnabled = true
+                )
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.45f)),
+                    shadowElevation = 10.dp,
+                    modifier = Modifier.width(320.dp)
+                ) {
+                    Column(
+                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 6.dp),
+                        verticalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
+                        // Row 1: Equal-weight primary study actions (NO opaque default Highlight CTA)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            EqualActionChip(
+                                icon = Icons.Rounded.EditNote,
+                                label = stringResource(R.string.add_linked_note, currentLanguage),
+                                enabled = selectedStr.isNotEmpty(),
+                                onClick = {
+                                    onSelectionAction(HighlightDialogMode.NOTE, selectedStr)
+                                    isSelecting = false
+                                },
+                                modifier = Modifier.weight(1f)
+                            )
+                            EqualActionChip(
+                                icon = Icons.Outlined.ChatBubbleOutline,
+                                label = stringResource(R.string.add_comment, currentLanguage),
+                                enabled = selectedStr.isNotEmpty(),
+                                onClick = {
+                                    onSelectionAction(HighlightDialogMode.COMMENT, selectedStr)
+                                    isSelecting = false
+                                },
+                                modifier = Modifier.weight(1f)
+                            )
+                            EqualActionChip(
+                                icon = Icons.Rounded.BorderColor,
+                                label = stringResource(R.string.highlight_action, currentLanguage),
+                                enabled = selectedStr.isNotEmpty(),
+                                onClick = {
+                                    onSelectionAction(HighlightDialogMode.HIGHLIGHT, selectedStr)
+                                    isSelecting = false
+                                },
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+
+                        // Row 2: Copy | Share | Select All | Close
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            EqualActionChip(
+                                icon = Icons.Rounded.ContentCopy,
+                                label = stringResource(R.string.copy_verse, currentLanguage),
+                                enabled = selectedStr.isNotEmpty(),
+                                onClick = {
+                                    copyTextToClipboard(context, "Bhagavad Gita", selectedStr, copiedMsg)
+                                    isSelecting = false
+                                },
+                                modifier = Modifier.weight(1f)
+                            )
+                            EqualActionChip(
+                                icon = Icons.Rounded.Share,
+                                label = stringResource(R.string.share_verse, currentLanguage),
+                                enabled = selectedStr.isNotEmpty(),
+                                onClick = {
+                                    sharePlainText(context, selectedStr)
+                                    isSelecting = false
+                                },
+                                modifier = Modifier.weight(1f)
+                            )
+                            EqualActionChip(
+                                icon = Icons.Rounded.SelectAll,
+                                label = stringResource(R.string.select_all, currentLanguage),
+                                enabled = true,
+                                onClick = {
+                                    anchorA = 0
+                                    anchorB = result.annotated.length
+                                },
+                                modifier = Modifier.weight(1.1f)
+                            )
+                            IconButton(
+                                onClick = { isSelecting = false },
+                                modifier = Modifier.size(30.dp)
+                            ) {
+                                Icon(
+                                    Icons.Rounded.Close,
+                                    contentDescription = stringResource(R.string.cancel, currentLanguage),
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            }
                         }
                     }
-                )
+                }
             }
+        }
+    }
+}
+
+@Composable
+private fun SelectionHandleTeardrop(
+    isStart: Boolean,
+    color: Color,
+    touchSize: androidx.compose.ui.unit.Dp,
+    tipInset: androidx.compose.ui.unit.Dp,
+    offsetPx: IntOffset,
+    onDragStartOffset: () -> Offset,
+    onDragTo: (Offset) -> Unit
+) {
+    val latestStartOffset by rememberUpdatedState(onDragStartOffset)
+    val latestOnDragTo by rememberUpdatedState(onDragTo)
+    val shape = if (isStart) {
+        RoundedCornerShape(topStartPercent = 50, topEndPercent = 0, bottomEndPercent = 50, bottomStartPercent = 50)
+    } else {
+        RoundedCornerShape(topStartPercent = 0, topEndPercent = 50, bottomEndPercent = 50, bottomStartPercent = 50)
+    }
+
+    Box(
+        modifier = Modifier
+            .offset { offsetPx }
+            .size(touchSize)
+            .pointerInput(Unit) {
+                var dragPos = Offset.Zero
+                detectDragGestures(
+                    onDragStart = {
+                        dragPos = latestStartOffset()
+                    },
+                    onDrag = { change, dragAmount ->
+                        change.consume()
+                        dragPos += dragAmount
+                        latestOnDragTo(dragPos)
+                    }
+                )
+            },
+        contentAlignment = if (isStart) Alignment.TopEnd else Alignment.TopStart
+    ) {
+        Box(
+            modifier = Modifier
+                .padding(
+                    start = if (isStart) 0.dp else tipInset,
+                    end = if (isStart) tipInset else 0.dp
+                )
+                .size(20.dp)
+                .background(color = color, shape = shape)
         )
     }
 }
