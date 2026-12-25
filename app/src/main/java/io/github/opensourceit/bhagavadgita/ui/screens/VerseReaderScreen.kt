@@ -320,15 +320,16 @@ fun VerseReaderScreen(
                         )
                     }
 
+                    val latestPages = androidx.compose.runtime.rememberUpdatedState(pages)
                     HorizontalPager(
                         state = pagerState,
                         modifier = Modifier
                             .fillMaxWidth()
                             .weight(1f),
                         beyondBoundsPageCount = 0,
-                        key = { idx -> pages[idx].verseNumber }
+                        key = { idx -> latestPages.value.getOrNull(idx)?.verseNumber ?: -(idx + 1) }
                     ) { pageIndex ->
-                        val pageSummary = pages[pageIndex]
+                        val pageSummary = latestPages.value.getOrNull(pageIndex) ?: verse
                         val pageVerseState = remember(pageSummary.chapterId, pageSummary.verseNumber) {
                             viewModel.getVerse(pageSummary.chapterId, pageSummary.verseNumber)
                         }.collectAsState(initial = pageSummary)
