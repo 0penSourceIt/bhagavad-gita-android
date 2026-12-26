@@ -320,6 +320,7 @@ fun ShlokOfTheDaySection(
     val haptics = rememberAppHaptics()
     val context = LocalContext.current
     val primary = MaterialTheme.colorScheme.primary
+    val colors = io.github.opensourceit.bhagavadgita.ui.theme.AppColors.current
     val copiedMsg = stringResource(R.string.verse_copied, currentLanguage)
     val shareText = remember(verse, currentLanguage) {
         buildString {
@@ -415,64 +416,85 @@ fun ShlokOfTheDaySection(
                 HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
                 Spacer(modifier = Modifier.height(10.dp))
 
-                // Actionable bottom strip: Bookmark | Copy | Share | Read Purport →
+                // Actionable bottom strip: [Bookmark | Copy | Share] + Read Purport →
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        IconButton(
-                            onClick = { haptics.performClick(); onBookmarkToggle() },
-                            modifier = Modifier.size(36.dp)
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = colors.readerButtonSurface,
+                        border = BorderStroke(1.dp, colors.readerBorder)
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(
-                                imageVector = if (isBookmarked) Icons.Default.Bookmark else Icons.Outlined.BookmarkBorder,
-                                contentDescription = stringResource(R.string.bookmarks, currentLanguage),
-                                tint = if (isBookmarked) primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
-                        IconButton(
-                            onClick = {
-                                haptics.performClick()
-                                copyTextToClipboard(context, "Bhagavad Gita Verse", shareText, copiedMsg)
-                            },
-                            modifier = Modifier.size(36.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.ContentCopy,
-                                contentDescription = stringResource(R.string.copy_verse, currentLanguage),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
-                        IconButton(
-                            onClick = {
-                                haptics.performClick()
-                                sharePlainText(context, shareText)
-                            },
-                            modifier = Modifier.size(36.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Share,
-                                contentDescription = stringResource(R.string.share_verse, currentLanguage),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(18.dp)
-                            )
+                            IconButton(
+                                onClick = { haptics.performClick(); onBookmarkToggle() },
+                                modifier = Modifier.size(36.dp)
+                            ) {
+                                Icon(
+                                    imageVector = if (isBookmarked) Icons.Default.Bookmark else Icons.Outlined.BookmarkBorder,
+                                    contentDescription = stringResource(R.string.bookmarks, currentLanguage),
+                                    tint = if (isBookmarked) primary else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f),
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                            IconButton(
+                                onClick = {
+                                    haptics.performClick()
+                                    copyTextToClipboard(context, "Bhagavad Gita Verse", shareText, copiedMsg)
+                                },
+                                modifier = Modifier.size(36.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.ContentCopy,
+                                    contentDescription = stringResource(R.string.copy_verse, currentLanguage),
+                                    tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f),
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                            IconButton(
+                                onClick = {
+                                    haptics.performClick()
+                                    sharePlainText(context, shareText)
+                                },
+                                modifier = Modifier.size(36.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Share,
+                                    contentDescription = stringResource(R.string.share_verse, currentLanguage),
+                                    tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f),
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
                         }
                     }
 
-                    FilledTonalButton(
+                    Spacer(modifier = Modifier.width(8.dp))
+
+                    Button(
                         onClick = { haptics.performClick(); onClick() },
                         shape = PillShape,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary
+                        ),
+                        elevation = ButtonDefaults.buttonElevation(
+                            defaultElevation = 0.dp,
+                            pressedElevation = 0.dp
+                        ),
                         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
                         modifier = Modifier.height(36.dp)
                     ) {
                         Text(
                             text = stringResource(R.string.read_full_purport, currentLanguage),
                             style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.SemiBold
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                         Spacer(modifier = Modifier.width(4.dp))
                         Icon(

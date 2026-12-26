@@ -14,16 +14,18 @@ import androidx.compose.ui.text.style.TextDecoration
 /**
  * Single-Source-of-Truth Rich Note formatter & LIVE WYSIWYG-lite VisualTransformation.
  *
- * Supports:
- *  - **bold**      -> Bold
- *  - *italic*      -> Italic
- *  - __underline__ -> Underline
- *  - > quote       -> ▎ accent quote bar + italic text
- *  - - [ ] task    -> ☐ task
- *  - - [x] task    -> ☑ task
+ * Supports **nested / stacked** layer-by-layer formatting on the exact same words & sentences:
+ *  - **bold**               -> Bold
+ *  - *italic*               -> Italic
+ *  - __underline__          -> Underline
+ *  - ***bold + italic***    -> Bold + Italic
+ *  - **__bold + underline__** / __**bold + underline**__ -> Bold + Underline
+ *  - __***all three***__ / **_*all three*_** -> Bold + Italic + Underline
+ *  - > quote                -> ▎ accent quote bar + italic text (supports inner bold/underline!)
+ *  - - [ ] / - [x] task     -> ☐ / ☑ task (supports inner bold/italic/underline!)
  *
  * Storage remains clean plain Markdown (100% compatible with Room DB, JSON backup & Markdown export),
- * while editors AND read surfaces across the entire app render identical rich formatting.
+ * while editors AND read surfaces across the entire app render identical stacked formatting.
  */
 class MarkdownVisualTransformation(
     private val accentColor: Color = Color(0xFF8B5A2B)
@@ -41,124 +43,153 @@ class MarkdownVisualTransformation(
         val styles = mutableListOf<Triple<Int, Int, SpanStyle>>()
 
         fun emitChar(ch: Char, origIdx: Int) {
+            origToTrans[origIdx] = out.length
             transToOrigList.add(origIdx)
             out.append(ch)
         }
 
-        fun mapHidden(origIdx: Int) {
-            origToTrans[origIdx] = out.length
+        fun hideRange(start: Int, end: Int) {
+            val pos = out.length
+            for (k in start until end) {
+                origToTrans[k] = pos
+            }
         }
 
-        var i = 0
-        var atLineStart = true
-        while (i < raw.length) {
-            if (atLineStart) {
-                when {
-                    raw.startsWith("- [ ] ", i) -> {
-                        val tStart = out.length
-                        emitChar('☐', i)
-                        emitChar(' ', i + 5)
-                        for (k in 0..5) origToTrans[i + k] = if (k < 5) tStart else tStart + 1
-                        styles.add(Triple(tStart, tStart + 1, SpanStyle(color = accentColor, fontWeight = FontWeight.Bold)))
-                        i += 6
-                        atLineStart = false
-                        continue
+        /**
+         * Recursively parses inline Markdown within [start, end) (single line),
+         * allowing arbitrary nesting of bold (**), underline (__), and italic (*).
+         */
+        fun parseInline(start: Int, end: Int) {
+            var i = start
+            while (i < end) {
+                val matched = when {
+                    // ***...*** -> bold + italic combined (outer ** then inner *)
+                    i + 2 < end && raw.startsWith("***", i) -> {
+                        val close = raw.indexOf("***", i + 3)
+                        if (close in (i + 4) until end) {
+                            hideRange(i, i + 3)
+                            val spanStart = out.length
+                            parseInline(i + 3, close)
+                            if (out.length > spanStart) {
+                                styles.add(
+                                    Triple(
+                                        spanStart,
+                                        out.length,
+                                        SpanStyle(fontWeight = FontWeight.Bold, fontStyle = FontStyle.Italic)
+                                    )
+                                )
+                            }
+                            hideRange(close, close + 3)
+                            i = close + 3
+                            true
+                        } else false
                     }
-                    raw.startsWith("- [x] ", i) || raw.startsWith("- [X] ", i) -> {
-                        val tStart = out.length
-                        emitChar('☑', i)
-                        emitChar(' ', i + 5)
-                        for (k in 0..5) origToTrans[i + k] = if (k < 5) tStart else tStart + 1
-                        styles.add(Triple(tStart, tStart + 1, SpanStyle(color = accentColor, fontWeight = FontWeight.Bold)))
-                        i += 6
-                        atLineStart = false
-                        continue
+                    // **...** -> bold (with recursive inner parsing!)
+                    i + 1 < end && raw.startsWith("**", i) -> {
+                        val close = findClosingMarker(raw, "**", i + 2, end)
+                        if (close > i + 2) {
+                            hideRange(i, i + 2)
+                            val spanStart = out.length
+                            parseInline(i + 2, close)
+                            if (out.length > spanStart) {
+                                styles.add(Triple(spanStart, out.length, SpanStyle(fontWeight = FontWeight.Bold)))
+                            }
+                            hideRange(close, close + 2)
+                            i = close + 2
+                            true
+                        } else false
                     }
-                    raw.startsWith("> ", i) -> {
-                        val tStart = out.length
-                        emitChar('▎', i)
-                        emitChar(' ', i + 1)
-                        origToTrans[i] = tStart
-                        origToTrans[i + 1] = tStart + 1
-                        styles.add(Triple(tStart, tStart + 1, SpanStyle(color = accentColor, fontWeight = FontWeight.Bold)))
-                        i += 2
-                        atLineStart = false
-                        continue
+                    // __...__ -> underline (with recursive inner parsing!)
+                    i + 1 < end && raw.startsWith("__", i) -> {
+                        val close = findClosingMarker(raw, "__", i + 2, end)
+                        if (close > i + 2) {
+                            hideRange(i, i + 2)
+                            val spanStart = out.length
+                            parseInline(i + 2, close)
+                            if (out.length > spanStart) {
+                                styles.add(Triple(spanStart, out.length, SpanStyle(textDecoration = TextDecoration.Underline)))
+                            }
+                            hideRange(close, close + 2)
+                            i = close + 2
+                            true
+                        } else false
                     }
+                    // *...* -> italic (with recursive inner parsing!)
+                    raw[i] == '*' -> {
+                        val close = findClosingSingleStar(raw, i + 1, end)
+                        if (close > i + 1) {
+                            hideRange(i, i + 1)
+                            val spanStart = out.length
+                            parseInline(i + 1, close)
+                            if (out.length > spanStart) {
+                                styles.add(Triple(spanStart, out.length, SpanStyle(fontStyle = FontStyle.Italic)))
+                            }
+                            hideRange(close, close + 1)
+                            i = close + 1
+                            true
+                        } else false
+                    }
+                    else -> false
+                }
+                if (!matched) {
+                    emitChar(raw[i], i)
+                    i++
                 }
             }
+        }
+
+        // Process line-by-line so block prefixes (>, - [ ], - [x]) stack cleanly with inline formatting
+        var lineStart = 0
+        while (lineStart < raw.length) {
+            val nl = raw.indexOf('\n', lineStart).let { if (it < 0) raw.length else it }
+            var contentStart = lineStart
+            var isQuoteLine = false
 
             when {
-                raw.startsWith("**", i) -> {
-                    val close = raw.indexOf("**", i + 2)
-                    val newline = raw.indexOf('\n', i + 2)
-                    val validClose = close > i + 2 && (newline < 0 || close < newline)
-                    if (validClose) {
-                        mapHidden(i)
-                        mapHidden(i + 1)
-                        val spanStart = out.length
-                        i += 2
-                        while (i < close) {
-                            origToTrans[i] = out.length
-                            emitChar(raw[i], i)
-                            i++
-                        }
-                        styles.add(Triple(spanStart, out.length, SpanStyle(fontWeight = FontWeight.Bold)))
-                        mapHidden(close)
-                        mapHidden(close + 1)
-                        i = close + 2
-                        atLineStart = false
-                        continue
-                    }
+                raw.startsWith("- [ ] ", lineStart) -> {
+                    val tStart = out.length
+                    transToOrigList.add(lineStart)
+                    out.append('☐')
+                    transToOrigList.add(lineStart + 5)
+                    out.append(' ')
+                    for (k in 0..5) origToTrans[lineStart + k] = if (k < 5) tStart else tStart + 1
+                    styles.add(Triple(tStart, tStart + 1, SpanStyle(color = accentColor, fontWeight = FontWeight.Bold)))
+                    contentStart = lineStart + 6
                 }
-                raw.startsWith("__", i) -> {
-                    val close = raw.indexOf("__", i + 2)
-                    val newline = raw.indexOf('\n', i + 2)
-                    val validClose = close > i + 2 && (newline < 0 || close < newline)
-                    if (validClose) {
-                        mapHidden(i)
-                        mapHidden(i + 1)
-                        val spanStart = out.length
-                        i += 2
-                        while (i < close) {
-                            origToTrans[i] = out.length
-                            emitChar(raw[i], i)
-                            i++
-                        }
-                        styles.add(Triple(spanStart, out.length, SpanStyle(textDecoration = TextDecoration.Underline)))
-                        mapHidden(close)
-                        mapHidden(close + 1)
-                        i = close + 2
-                        atLineStart = false
-                        continue
-                    }
+                raw.startsWith("- [x] ", lineStart) || raw.startsWith("- [X] ", lineStart) -> {
+                    val tStart = out.length
+                    transToOrigList.add(lineStart)
+                    out.append('☑')
+                    transToOrigList.add(lineStart + 5)
+                    out.append(' ')
+                    for (k in 0..5) origToTrans[lineStart + k] = if (k < 5) tStart else tStart + 1
+                    styles.add(Triple(tStart, tStart + 1, SpanStyle(color = accentColor, fontWeight = FontWeight.Bold)))
+                    contentStart = lineStart + 6
                 }
-                raw[i] == '*' -> {
-                    val close = raw.indexOf('*', i + 1)
-                    val newline = raw.indexOf('\n', i + 1)
-                    val validClose = close > i + 1 && (newline < 0 || close < newline)
-                    if (validClose) {
-                        mapHidden(i)
-                        val spanStart = out.length
-                        i += 1
-                        while (i < close) {
-                            origToTrans[i] = out.length
-                            emitChar(raw[i], i)
-                            i++
-                        }
-                        styles.add(Triple(spanStart, out.length, SpanStyle(fontStyle = FontStyle.Italic)))
-                        mapHidden(close)
-                        i = close + 1
-                        atLineStart = false
-                        continue
-                    }
+                raw.startsWith("> ", lineStart) -> {
+                    val tStart = out.length
+                    transToOrigList.add(lineStart)
+                    out.append('▎')
+                    transToOrigList.add(lineStart + 1)
+                    out.append(' ')
+                    origToTrans[lineStart] = tStart
+                    origToTrans[lineStart + 1] = tStart + 1
+                    styles.add(Triple(tStart, tStart + 1, SpanStyle(color = accentColor, fontWeight = FontWeight.Bold)))
+                    contentStart = lineStart + 2
+                    isQuoteLine = true
                 }
             }
 
-            origToTrans[i] = out.length
-            emitChar(raw[i], i)
-            atLineStart = raw[i] == '\n'
-            i++
+            val quoteTextStart = out.length
+            parseInline(contentStart, nl)
+            if (isQuoteLine && out.length > quoteTextStart) {
+                styles.add(Triple(quoteTextStart, out.length, SpanStyle(fontStyle = FontStyle.Italic)))
+            }
+
+            if (nl < raw.length) {
+                emitChar('\n', nl)
+            }
+            lineStart = nl + 1
         }
 
         origToTrans[raw.length] = out.length
@@ -174,14 +205,6 @@ class MarkdownVisualTransformation(
                     addStyle(style, start, end)
                 }
             }
-            var lineStart = 0
-            while (lineStart < transText.length) {
-                val nl = transText.indexOf('\n', lineStart).let { if (it < 0) transText.length else it }
-                if (transText.startsWith("▎ ", lineStart) && nl > lineStart + 2) {
-                    addStyle(SpanStyle(fontStyle = FontStyle.Italic), lineStart + 2, nl)
-                }
-                lineStart = nl + 1
-            }
         }
 
         val maxOrig = raw.length
@@ -195,6 +218,50 @@ class MarkdownVisualTransformation(
         }
 
         return TransformedText(annotated, mapping)
+    }
+
+    /**
+     * Finds the matching closing 2-char marker (`**` or `__`) while respecting inner markers
+     * (e.g., `**__text__**` or `**a *b* c**`).
+     */
+    private fun findClosingMarker(raw: String, marker: String, from: Int, limit: Int): Int {
+        var i = from
+        while (i + 1 < limit) {
+            if (raw.startsWith(marker, i)) {
+                // For `**`, skip closing pair of an inner `***` only if there are 3 stars right after non-star
+                if (marker == "**" && i + 2 < limit && raw[i + 2] == '*') {
+                    // Handle `***` inside `**...*...***`: let the closing `**` be the last two stars of `***`
+                    return i + 1
+                }
+                return i
+            }
+            i++
+        }
+        return -1
+    }
+
+    /**
+     * Finds a matching single `*` close marker while skipping over inner `**...**` bold pairs!
+     */
+    private fun findClosingSingleStar(raw: String, from: Int, limit: Int): Int {
+        var i = from
+        var boldDepth = 0
+        while (i < limit) {
+            if (i + 1 < limit && raw[i] == '*' && raw[i + 1] == '*') {
+                // If 3 consecutive stars exist (`***`) and we're at top level, the 1st closes italic
+                if (i + 2 < limit && raw[i + 2] == '*' && boldDepth > 0) {
+                    return i + 2
+                }
+                boldDepth = if (boldDepth == 0) 1 else 0
+                i += 2
+                continue
+            }
+            if (raw[i] == '*') {
+                return i
+            }
+            i++
+        }
+        return -1
     }
 }
 

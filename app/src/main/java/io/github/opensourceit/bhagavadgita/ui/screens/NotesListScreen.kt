@@ -16,6 +16,7 @@ import io.github.opensourceit.bhagavadgita.core.common.JournalBackupHelper
 import io.github.opensourceit.bhagavadgita.core.common.NoteSortOrder
 import io.github.opensourceit.bhagavadgita.core.common.renderRichNote
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.border
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
@@ -54,6 +55,8 @@ import io.github.opensourceit.bhagavadgita.ui.components.EmptyState
 import io.github.opensourceit.bhagavadgita.ui.components.GitaAppScaffold
 import io.github.opensourceit.bhagavadgita.ui.components.MultiChapterFilterRow
 import io.github.opensourceit.bhagavadgita.ui.components.SavedVerseCardHeader
+import io.github.opensourceit.bhagavadgita.ui.components.editorBorderColor
+import io.github.opensourceit.bhagavadgita.ui.components.editorToolbarBackgroundColor
 import io.github.opensourceit.bhagavadgita.ui.theme.LocalFontConfig
 import io.github.opensourceit.bhagavadgita.ui.theme.PillShape
 import io.github.opensourceit.bhagavadgita.ui.theme.getContentFontFamily
@@ -426,6 +429,9 @@ fun NotesListScreen(
                         }
                     }
                 } else {
+                    val linkedHighlightsByNoteId = remember(allHighlights) {
+                        allHighlights.filter { it.linkedNoteId != null }.associateBy { it.linkedNoteId!! }
+                    }
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
                         contentPadding = PaddingValues(16.dp),
@@ -440,6 +446,8 @@ fun NotesListScreen(
                                 note = note,
                                 currentLanguage = currentLanguage,
                                 viewModel = viewModel,
+                                linkedHighlight = linkedHighlightsByNoteId[note.id],
+                                isDark = isDarkTheme,
                                 onClick = { onNoteClick(note) },
                                 onOpenLinkedVerse = { ch, v ->
                                     onNoteClick(NoteEntity(chapterId = ch, verseNumber = v, content = ""))
@@ -809,6 +817,8 @@ fun NoteCard(
     note: NoteEntity,
     currentLanguage: String,
     viewModel: GitaViewModel,
+    linkedHighlight: HighlightEntity? = null,
+    isDark: Boolean = false,
     onClick: () -> Unit,
     onOpenLinkedVerse: (Int, Int) -> Unit = { _, _ -> },
     onTogglePin: () -> Unit = {},
@@ -844,9 +854,11 @@ fun NoteCard(
     ElevatedCard(
         onClick = { haptics.performClick(); onClick() },
         shape = RoundedCornerShape(16.dp),
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .border(1.dp, editorBorderColor(), RoundedCornerShape(16.dp)),
         colors = CardDefaults.elevatedCardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant
+            containerColor = editorToolbarBackgroundColor()
         )
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
@@ -895,6 +907,33 @@ fun NoteCard(
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
+            }
+
+            if (linkedHighlight != null) {
+                val hlBg = HighlightColor.resolveBackground(linkedHighlight.colorKey, isDark)
+                val hlInk = HighlightColor.resolveInk(linkedHighlight.colorKey, isDark)
+                val hlSwatch = HighlightColor.resolveSwatch(linkedHighlight.colorKey, isDark)
+                val hlHasDev = remember(linkedHighlight.selectedText) {
+                    linkedHighlight.selectedText.any { it in '\u0900'..'\u097F' }
+                }
+                val fontConfig = LocalFontConfig.current
+                Spacer(modifier = Modifier.height(8.dp))
+                Surface(
+                    shape = RoundedCornerShape(10.dp),
+                    color = hlBg.copy(alpha = if (isDark) 0.72f else 0.85f),
+                    border = BorderStroke(1.dp, hlSwatch.copy(alpha = 0.5f)),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = "“${linkedHighlight.selectedText}”",
+                        fontFamily = if (hlHasDev) fontConfig.devanagariFont else fontConfig.englishFont,
+                        fontSize = 12.5.sp,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        color = hlInk,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp)
+                    )
+                }
             }
 
             Spacer(modifier = Modifier.height(10.dp))

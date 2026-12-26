@@ -44,13 +44,13 @@ class SearchRetrievalIntegrationTest {
 
     @Test
     fun `test simple fts match`() = runBlocking {
-        val record = SearchIndexFtsEntity(1001, 1, 1, "TRANSLATION", "en", "hello", "hello", "hello", "hello", "hel ell llo")
+        val record = SearchIndexFtsEntity(1001, 1, 1, "TRANSLATION", "en", "hello", "hello", "hello", "hel ell llo")
         searchDao.insertSearchIndex(record)
         
-        val results = searchDao.searchIndexAdvanced("\"hello\"", "", "", "", "")
+        val results = searchDao.searchIndexAdvanced("\"hello\"", "", "", "")
         assertTrue("FTS should find 'hello' in content_exact", results.isNotEmpty())
         
-        val resultsTrigram = searchDao.searchIndexAdvanced("", "", "", "", "\"hel\"")
+        val resultsTrigram = searchDao.searchIndexAdvanced("", "", "", "\"hel\"")
         assertTrue("FTS should find 'hel' in content_trigrams", resultsTrigram.isNotEmpty())
     }
 
@@ -92,7 +92,7 @@ class SearchRetrievalIntegrationTest {
     fun `test trigram false positive rejection`() = runBlocking {
         // Seed a record with 'karma'
         val record = SearchIndexFtsEntity(
-            1001, 1, 1, "SHLOK", "sa", "karma", "karma", "karma", "karma", "kar arm rma"
+            1001, 1, 1, "SHLOK", "sa", "karma", "karma", "karma", "kar arm rma"
         )
         searchDao.insertSearchIndex(record)
         
@@ -121,7 +121,7 @@ class SearchRetrievalIntegrationTest {
 
     @Test
     fun `test two character query`() = runBlocking {
-        val record = SearchIndexFtsEntity(1001, 1, 1, "TRANSLATION", "en", "hello", "hello", "hello", "hello", "hel ell llo")
+        val record = SearchIndexFtsEntity(1001, 1, 1, "TRANSLATION", "en", "hello", "hello", "hello", "hel ell llo")
         searchDao.insertSearchIndex(record)
         
         val results = repository.searchAdvanced("he", SearchMode.ALL, "en").first()

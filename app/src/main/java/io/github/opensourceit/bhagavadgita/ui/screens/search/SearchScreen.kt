@@ -20,10 +20,13 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
@@ -131,11 +134,23 @@ fun SearchScreen(
     onHomeClick: () -> Unit = {},
     onChaptersClick: () -> Unit = {},
     onProfileClick: () -> Unit = {},
-    showBottomBar: Boolean = true
+    showBottomBar: Boolean = true,
+    purportSmartSearchEnabled: Boolean = false,
+    purportSmartSearchPromptShown: Boolean = true,
+    isReindexingSearch: Boolean = false,
+    onSetPurportSmartSearchEnabled: (Boolean) -> Unit = {},
+    onDismissPurportSmartSearchPrompt: () -> Unit = {}
 ) {
     val haptics = rememberAppHaptics()
     // Independent UI language for the Search screen — NEVER modifies parent app language!
     val searchLangCode = selectedLanguage.code
+    var showSmartSearchPrompt by remember { mutableStateOf(false) }
+    var promptToggleChecked by remember(purportSmartSearchEnabled) { mutableStateOf(purportSmartSearchEnabled) }
+    LaunchedEffect(query, purportSmartSearchPromptShown) {
+        if (query.isNotEmpty() && !purportSmartSearchPromptShown && !showSmartSearchPrompt) {
+            showSmartSearchPrompt = true
+        }
+    }
 
     Scaffold(
         topBar = {
@@ -219,7 +234,14 @@ fun SearchScreen(
                                             }
                                         }
                                     ),
-                                    modifier = Modifier.fillMaxWidth()
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .onFocusChanged { focusState ->
+                                            if (focusState.isFocused && !purportSmartSearchPromptShown && !showSmartSearchPrompt) {
+                                                promptToggleChecked = purportSmartSearchEnabled
+                                                showSmartSearchPrompt = true
+                                            }
+                                        }
                                 )
                             }
                             if (query.isNotEmpty()) {
@@ -619,7 +641,121 @@ fun SearchScreen(
                     )
                 }
             }
+
+            if (isReindexingSearch) {
+                LinearProgressIndicator(
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .fillMaxWidth()
+                        .height(3.dp)
+                )
+            }
         }
+    }
+
+    // One-time opt-in dialog on first search bar use (from Bottom Nav Search OR VerseReader Search)
+    if (showSmartSearchPrompt) {
+        AlertDialog(
+            onDismissRequest = {
+                showSmartSearchPrompt = false
+                onDismissPurportSmartSearchPrompt()
+            },
+            icon = {
+                Icon(
+                    imageVector = Icons.Rounded.AutoAwesome,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary
+                )
+            },
+            title = {
+                Text(
+                    text = stringResource(R.string.purport_smart_search_title, searchLangCode),
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(
+                        text = stringResource(R.string.purport_smart_search_dialog_desc, searchLangCode),
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.45f),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.35f)),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.WarningAmber,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.error,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Text(
+                                text = stringResource(R.string.purport_smart_search_warning, searchLangCode),
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            text = stringResource(R.string.purport_smart_search_toggle_label, searchLangCode),
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Switch(
+                            checked = promptToggleChecked,
+                            onCheckedChange = {
+                                haptics.performLightClick()
+                                promptToggleChecked = it
+                            }
+                        )
+                    }
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        haptics.performClick()
+                        showSmartSearchPrompt = false
+                        onDismissPurportSmartSearchPrompt()
+                    }
+                ) {
+                    Text(stringResource(R.string.cancel, searchLangCode))
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        haptics.performClick()
+                        showSmartSearchPrompt = false
+                        if (promptToggleChecked) {
+                            onSetPurportSmartSearchEnabled(true)
+                        } else {
+                            onDismissPurportSmartSearchPrompt()
+                        }
+                    },
+                    shape = PillShape
+                ) {
+                    Text(stringResource(R.string.done, searchLangCode))
+                }
+            }
+        )
     }
 }
 

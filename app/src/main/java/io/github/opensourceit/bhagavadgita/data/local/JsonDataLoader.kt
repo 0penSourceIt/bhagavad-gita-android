@@ -27,6 +27,17 @@ sealed interface DataLoadState {
     data class Error(val message: String, val cause: Throwable? = null) : DataLoadState
 }
 
+data class AppDataUsageBreakdown(
+    val totalBytes: Long = 0L,
+    val scriptureBytes: Long = 0L,
+    val coreSearchIndexBytes: Long = 0L,
+    val purportSearchIndexBytes: Long = 0L,
+    val userStudyDataBytes: Long = 0L,
+    val dbOverheadBytes: Long = 0L,
+    val customFontsBytes: Long = 0L,
+    val cacheBytes: Long = 0L
+)
+
 data class MetadataChapterJson(
     @SerializedName("chapter_id") val chapter_id: Int,
     @SerializedName("chapter_number") val chapter_number: Int,
@@ -71,17 +82,20 @@ class JsonDataLoader @Inject constructor(
     @ApplicationContext private val context: Context,
     private val gitaDao: GitaDao,
     private val searchDao: SearchDao,
-    private val database: AppDatabase
+    private val database: AppDatabase,
+    private val languageManager: io.github.opensourceit.bhagavadgita.core.common.LanguageManager
 ) {
     private val gson = Gson()
     private val _loadState = MutableStateFlow<DataLoadState>(DataLoadState.Idle)
     val loadState: StateFlow<DataLoadState> = _loadState.asStateFlow()
 
     companion object {
-        private const val SEARCH_INDEX_VERSION = "3"
+        private const val SEARCH_INDEX_VERSION = "4"
         private const val CONTENT_VERSION = "8"
         private const val METADATA_KEY_VERSION = "search_index_version"
         private const val METADATA_KEY_CONTENT_VERSION = "content_version"
+        private const val METADATA_KEY_PURPORT_TRIGRAMS = "purport_trigrams_enabled"
+        private const val METADATA_KEY_CORE_FIELDS = "core_search_enabled"
     }
 
     private fun getMetadataPath() = "${GitaDataConstants.Assets.BASE_PATH}/${GitaDataConstants.Assets.METADATA_DIR}/${GitaDataConstants.Assets.CHAPTERS_METADATA_FILE}"
@@ -228,19 +242,6 @@ class JsonDataLoader @Inject constructor(
                                     gitaDao.insertPurport(newPurport)
                                 }
                             }
-
-                            // FTS update logic
-                            gitaDao.deleteFtsVerse(verseId, lang)
-                            gitaDao.insertFtsVerse(
-                                FtsVerseTranslationEntity(
-                                    verseId = verseId,
-                                    language = lang,
-                                    sanskrit = commonV.sanskrit,
-                                    translation = langV.translation,
-                                    wordMeanings = langV.synonyms,
-                                    purport = langV.purport
-                                )
-                            )
                         }
                     }
                     Log.d("JsonDataLoader", "Successfully loaded Chapter $chapterNum")
@@ -256,26 +257,44 @@ class JsonDataLoader @Inject constructor(
     }
 
     internal suspend fun initializeSearchIndex(): Throwable? {
+        val includeCoreFields = languageManager.isCoreSmartSearchEnabled()
+        val includePurportTrigrams = languageManager.isPurportSmartSearchEnabled()
         val currentVersion = searchDao.getMetadata(METADATA_KEY_VERSION)
+        val currentCoreFlag = searchDao.getMetadata(METADATA_KEY_CORE_FIELDS)
+        val currentPurportFlag = searchDao.getMetadata(METADATA_KEY_PURPORT_TRIGRAMS)
         val indexCount = searchDao.getSearchIndexCount()
 
-        if (currentVersion == SEARCH_INDEX_VERSION && indexCount > 0) {
+        if (currentVersion == SEARCH_INDEX_VERSION &&
+            currentCoreFlag == includeCoreFields.toString() &&
+            currentPurportFlag == includePurportTrigrams.toString() &&
+            indexCount > 0
+        ) {
             Log.d("JsonDataLoader", "Search index is up-to-date. Skipping.")
             return null
         }
 
-        Log.d("JsonDataLoader", "Initializing advanced search index...")
-        
-        return try {
+        return rebuildSearchIndex(includePurportTrigrams, includeCoreFields)
+    }
+
+    /**
+     * Rebuilds the FTS4 search index cleanly (with opt-in Core & Purport controls)
+     * and runs SQLite VACUUM afterward so freed storage is immediately returned to the OS.
+     */
+    suspend fun rebuildSearchIndex(
+        includePurportTrigrams: Boolean,
+        includeCoreFields: Boolean = languageManager.isCoreSmartSearchEnabled()
+    ): Throwable? = withContext(Dispatchers.IO) {
+        Log.d("JsonDataLoader", "Rebuilding search index (core=$includeCoreFields, purportTrigrams=$includePurportTrigrams)...")
+        try {
             val rawData = searchDao.getAllIndexingData()
             val groupedData = rawData.groupBy { it.verse_id }
 
             database.withTransaction {
                 searchDao.clearSearchIndex()
-                
-                groupedData.forEach { (verseId, rows) ->
+
+                groupedData.forEach { (_, rows) ->
                     val head = rows.first()
-                    
+
                     val translations = rows.mapNotNull { row ->
                         val lang = row.language ?: return@mapNotNull null
                         lang to SearchIndexGenerator.VerseTranslationData(
@@ -290,21 +309,111 @@ class JsonDataLoader @Inject constructor(
                         verseNum = head.verse_num,
                         sanskrit = head.sanskrit,
                         transliteration = head.transliteration,
-                        translations = translations
+                        translations = translations,
+                        includePurportTrigrams = includePurportTrigrams,
+                        includeCoreFields = includeCoreFields
                     )
-                    
+
                     records.forEach { searchDao.insertSearchIndex(it) }
                 }
 
                 searchDao.insertMetadata(SearchIndexMetadataEntity(METADATA_KEY_VERSION, SEARCH_INDEX_VERSION))
+                searchDao.insertMetadata(SearchIndexMetadataEntity(METADATA_KEY_CORE_FIELDS, includeCoreFields.toString()))
+                searchDao.insertMetadata(SearchIndexMetadataEntity(METADATA_KEY_PURPORT_TRIGRAMS, includePurportTrigrams.toString()))
             }
-            Log.d("JsonDataLoader", "Search index initialization complete.")
+
+            // Reclaim dead SQLite pages outside transaction
+            try {
+                database.openHelper.writableDatabase.execSQL("VACUUM")
+            } catch (ve: Exception) {
+                Log.w("JsonDataLoader", "VACUUM skipped: ${ve.message}")
+            }
+
+            Log.d("JsonDataLoader", "Search index rebuild complete (core=$includeCoreFields, purportTrigrams=$includePurportTrigrams).")
             null
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            Log.e("JsonDataLoader", "Failed to initialize search index: ${e.message}", e)
+            Log.e("JsonDataLoader", "Failed to rebuild search index: ${e.message}", e)
             e
+        }
+    }
+
+    /**
+     * On-demand live storage breakdown (runs ONLY when user opens App Data Usage screen or taps Refresh).
+     */
+    suspend fun computeAppDataUsage(): AppDataUsageBreakdown = withContext(Dispatchers.IO) {
+        val db = database.openHelper.readableDatabase
+        fun sumQueryBytes(sql: String): Long {
+            return try {
+                db.query(sql).use { cursor ->
+                    if (cursor.moveToFirst()) cursor.getLong(0) else 0L
+                }
+            } catch (_: Exception) {
+                0L
+            }
+        }
+        fun dirSizeBytes(dir: java.io.File?): Long {
+            if (dir == null || !dir.exists()) return 0L
+            if (dir.isFile) return dir.length()
+            return dir.listFiles()?.sumOf { dirSizeBytes(it) } ?: 0L
+        }
+
+        val scriptureBytes =
+            sumQueryBytes("SELECT COALESCE(SUM(LENGTH(CAST(sanskrit AS BLOB)) + LENGTH(CAST(transliteration AS BLOB))), 0) FROM verses") +
+            sumQueryBytes("SELECT COALESCE(SUM(LENGTH(CAST(translation AS BLOB)) + LENGTH(CAST(word_meanings AS BLOB))), 0) FROM verse_translations") +
+            sumQueryBytes("SELECT COALESCE(SUM(LENGTH(CAST(purport AS BLOB))), 0) FROM purports") +
+            sumQueryBytes("SELECT COALESCE(SUM(LENGTH(CAST(title AS BLOB)) + LENGTH(CAST(summary AS BLOB))), 0) FROM chapter_translations")
+
+        val coreIndexBytes = sumQueryBytes(
+            "SELECT COALESCE(SUM(LENGTH(CAST(content_exact AS BLOB)) + LENGTH(CAST(content_roman AS BLOB)) + LENGTH(CAST(content_phonetic AS BLOB)) + LENGTH(CAST(content_trigrams AS BLOB))), 0) FROM search_index_fts WHERE field_type != 'PURPORT'"
+        )
+        val purportIndexBytes = sumQueryBytes(
+            "SELECT COALESCE(SUM(LENGTH(CAST(content_exact AS BLOB)) + LENGTH(CAST(content_roman AS BLOB)) + LENGTH(CAST(content_phonetic AS BLOB)) + LENGTH(CAST(content_trigrams AS BLOB))), 0) FROM search_index_fts WHERE field_type = 'PURPORT'"
+        )
+        val userDataBytes =
+            sumQueryBytes("SELECT COALESCE(SUM(LENGTH(CAST(title AS BLOB)) + LENGTH(CAST(content AS BLOB)) + LENGTH(CAST(tags AS BLOB))), 0) FROM notes") +
+            sumQueryBytes("SELECT COALESCE(SUM(LENGTH(CAST(selected_text AS BLOB)) + LENGTH(CAST(comment AS BLOB))), 0) FROM highlights") +
+            sumQueryBytes("SELECT COALESCE(SUM(LENGTH(CAST(label AS BLOB))), 0) FROM bookmarks") +
+            sumQueryBytes("SELECT COALESCE(SUM(LENGTH(CAST(name AS BLOB))), 0) FROM bookmark_collections") +
+            sumQueryBytes("SELECT COUNT(*) * 32 FROM reading_history")
+
+        val dbFile = context.getDatabasePath("gita.db")
+        val dbDiskBytes = dirSizeBytes(dbFile) +
+            dirSizeBytes(java.io.File(dbFile.path + "-wal")) +
+            dirSizeBytes(java.io.File(dbFile.path + "-shm"))
+
+        val measuredPayload = scriptureBytes + coreIndexBytes + purportIndexBytes + userDataBytes
+        val overheadBytes = (dbDiskBytes - measuredPayload).coerceAtLeast(0L)
+        val customFontsBytes = dirSizeBytes(java.io.File(context.filesDir, "custom_fonts"))
+        val cacheBytes = dirSizeBytes(context.cacheDir)
+
+        AppDataUsageBreakdown(
+            totalBytes = dbDiskBytes + customFontsBytes + cacheBytes,
+            scriptureBytes = scriptureBytes,
+            coreSearchIndexBytes = coreIndexBytes,
+            purportSearchIndexBytes = purportIndexBytes,
+            userStudyDataBytes = userDataBytes,
+            dbOverheadBytes = overheadBytes,
+            customFontsBytes = customFontsBytes,
+            cacheBytes = cacheBytes
+        )
+    }
+
+    /**
+     * Returns the real on-disk size of `gita.db` (+ WAL/SHM journal files) in megabytes.
+     */
+    fun getDatabaseSizeMb(): Float {
+        return try {
+            val dbFile = context.getDatabasePath("gita.db")
+            val walFile = java.io.File(dbFile.path + "-wal")
+            val shmFile = java.io.File(dbFile.path + "-shm")
+            val totalBytes = (if (dbFile.exists()) dbFile.length() else 0L) +
+                (if (walFile.exists()) walFile.length() else 0L) +
+                (if (shmFile.exists()) shmFile.length() else 0L)
+            totalBytes / (1024f * 1024f)
+        } catch (_: Exception) {
+            0f
         }
     }
 

@@ -33,7 +33,7 @@ class ChapterVerseCountTest {
             .build()
         gitaDao = db.gitaDao()
         searchDao = db.searchDao()
-        jsonDataLoader = JsonDataLoader(context, gitaDao, searchDao, db)
+        jsonDataLoader = JsonDataLoader(context, gitaDao, searchDao, db, io.github.opensourceit.bhagavadgita.core.common.LanguageManager(context))
     }
 
     @After

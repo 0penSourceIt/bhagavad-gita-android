@@ -14,7 +14,7 @@ class SearchMatchMapperTest {
         val entity = SearchIndexFtsEntity(
             verseId = 1001, chapterNum = 1, verseNum = 1,
             fieldType = "SHLOK", language = "sa",
-            contentExact = "dharma", contentNormalized = "dharma",
+            contentExact = "dharma",
             contentRoman = "dharma", contentPhonetic = "dharma",
             contentTrigrams = "dha har arm rma"
         )
@@ -34,7 +34,7 @@ class SearchMatchMapperTest {
         val entity = SearchIndexFtsEntity(
             verseId = 1001, chapterNum = 1, verseNum = 1,
             fieldType = "SHLOK", language = "sa",
-            contentExact = "uvacha", contentNormalized = "uvacha",
+            contentExact = "uvacha",
             contentRoman = "uvacha", contentPhonetic = "uvaca",
             contentTrigrams = ""
         )
@@ -54,7 +54,7 @@ class SearchMatchMapperTest {
         val entity = SearchIndexFtsEntity(
             verseId = 2020, chapterNum = 2, verseNum = 20,
             fieldType = "TRANSLATION", language = "en",
-            contentExact = "soul", contentNormalized = "soul",
+            contentExact = "soul",
             contentRoman = "", contentPhonetic = "soul",
             contentTrigrams = ""
         )

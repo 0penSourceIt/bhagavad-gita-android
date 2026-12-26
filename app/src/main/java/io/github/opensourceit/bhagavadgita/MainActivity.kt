@@ -90,6 +90,7 @@ class MainActivity : ComponentActivity() {
             val customEnInfo by viewModel.customEnFontInfo.collectAsState()
             val boldShlok by viewModel.boldShlok.collectAsState()
             val currentLanguage by viewModel.currentLanguage.collectAsState()
+            val appFontScale by viewModel.appFontScale.collectAsState()
             val dataLoadState by jsonDataLoader.loadState.collectAsState()
             var loadRetryTrigger by remember { mutableIntStateOf(0) }
 
@@ -118,6 +119,7 @@ class MainActivity : ComponentActivity() {
                 dynamicColor = dynamicColor,
                 fontConfig = fontConfig,
                 currentLanguage = currentLanguage,
+                appFontScale = appFontScale,
                 onSystemBarBackgroundChanged = { activeSystemBarColor = it }
             ) {
                 LaunchedEffect(loadRetryTrigger) {

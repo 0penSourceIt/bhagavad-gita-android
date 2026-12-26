@@ -56,6 +56,33 @@ class LanguageManager @Inject constructor(
     private val _baseFontSize = MutableStateFlow(getFontSize())
     val baseFontSize: StateFlow<Float> = _baseFontSize.asStateFlow()
 
+    private val _appFontScale = MutableStateFlow(getAppFontScale())
+    val appFontScale: StateFlow<Float> = _appFontScale.asStateFlow()
+
+    private val _purportSmartSearchEnabled = MutableStateFlow(isPurportSmartSearchEnabled())
+    val purportSmartSearchEnabled: StateFlow<Boolean> = _purportSmartSearchEnabled.asStateFlow()
+
+    private val _coreSmartSearchEnabled = MutableStateFlow(isCoreSmartSearchEnabled())
+    val coreSmartSearchEnabled: StateFlow<Boolean> = _coreSmartSearchEnabled.asStateFlow()
+
+    private val _hideShlok = MutableStateFlow(isSectionHidden("hide_shlok"))
+    val hideShlok: StateFlow<Boolean> = _hideShlok.asStateFlow()
+
+    private val _hideTransliteration = MutableStateFlow(isSectionHidden("hide_transliteration"))
+    val hideTransliteration: StateFlow<Boolean> = _hideTransliteration.asStateFlow()
+
+    private val _hideSynonyms = MutableStateFlow(isSectionHidden("hide_synonyms"))
+    val hideSynonyms: StateFlow<Boolean> = _hideSynonyms.asStateFlow()
+
+    private val _hideTranslation = MutableStateFlow(isSectionHidden("hide_translation"))
+    val hideTranslation: StateFlow<Boolean> = _hideTranslation.asStateFlow()
+
+    private val _hidePurport = MutableStateFlow(isSectionHidden("hide_purport"))
+    val hidePurport: StateFlow<Boolean> = _hidePurport.asStateFlow()
+
+    private val _purportSmartSearchPromptShown = MutableStateFlow(isPurportSmartSearchPromptShown())
+    val purportSmartSearchPromptShown: StateFlow<Boolean> = _purportSmartSearchPromptShown.asStateFlow()
+
     fun getSelectedLanguage(): String {
         return prefs.getString("language", AppLanguage.HINDI.code) ?: AppLanguage.HINDI.code
     }
@@ -244,12 +271,23 @@ class LanguageManager @Inject constructor(
     }
 
     fun getFontSize(): Float {
-        return prefs.getFloat("base_font_size", 12f)
+        return prefs.getFloat("base_font_size", 12f).coerceIn(8f, 45f)
     }
 
     fun setFontSize(size: Float) {
-        prefs.edit().putFloat("base_font_size", size).apply()
-        _baseFontSize.value = size
+        val clamped = size.coerceIn(8f, 45f)
+        prefs.edit().putFloat("base_font_size", clamped).apply()
+        _baseFontSize.value = clamped
+    }
+
+    fun getAppFontScale(): Float {
+        return prefs.getFloat("app_font_scale", 1.0f).coerceIn(0.80f, 1.30f)
+    }
+
+    fun setAppFontScale(scale: Float) {
+        val clamped = scale.coerceIn(0.80f, 1.30f)
+        prefs.edit().putFloat("app_font_scale", clamped).apply()
+        _appFontScale.value = clamped
     }
 
     fun isOnboardingCompleted(): Boolean {
@@ -360,6 +398,60 @@ class LanguageManager @Inject constructor(
 
     fun setReaderNoteTutorialCompleted(completed: Boolean = true) {
         prefs.edit().putBoolean("reader_note_tutorial_completed", completed).apply()
+    }
+
+    fun isPurportSmartSearchEnabled(): Boolean {
+        return prefs.getBoolean("purport_smart_search_enabled", false)
+    }
+
+    fun setPurportSmartSearchEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean("purport_smart_search_enabled", enabled).apply()
+        _purportSmartSearchEnabled.value = enabled
+    }
+
+    fun isPurportSmartSearchPromptShown(): Boolean {
+        return prefs.getBoolean("purport_smart_search_prompt_shown", false)
+    }
+
+    fun setPurportSmartSearchPromptShown(shown: Boolean = true) {
+        prefs.edit().putBoolean("purport_smart_search_prompt_shown", shown).apply()
+        _purportSmartSearchPromptShown.value = shown
+    }
+
+    fun isCoreSmartSearchEnabled(): Boolean {
+        return prefs.getBoolean("core_smart_search_enabled", true)
+    }
+
+    fun setCoreSmartSearchEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean("core_smart_search_enabled", enabled).apply()
+        _coreSmartSearchEnabled.value = enabled
+    }
+
+    private fun isSectionHidden(key: String): Boolean = prefs.getBoolean(key, false)
+
+    fun setHideShlok(hidden: Boolean) {
+        prefs.edit().putBoolean("hide_shlok", hidden).apply()
+        _hideShlok.value = hidden
+    }
+
+    fun setHideTransliteration(hidden: Boolean) {
+        prefs.edit().putBoolean("hide_transliteration", hidden).apply()
+        _hideTransliteration.value = hidden
+    }
+
+    fun setHideSynonyms(hidden: Boolean) {
+        prefs.edit().putBoolean("hide_synonyms", hidden).apply()
+        _hideSynonyms.value = hidden
+    }
+
+    fun setHideTranslation(hidden: Boolean) {
+        prefs.edit().putBoolean("hide_translation", hidden).apply()
+        _hideTranslation.value = hidden
+    }
+
+    fun setHidePurport(hidden: Boolean) {
+        prefs.edit().putBoolean("hide_purport", hidden).apply()
+        _hidePurport.value = hidden
     }
 
     fun getRecentSearches(): List<String> {

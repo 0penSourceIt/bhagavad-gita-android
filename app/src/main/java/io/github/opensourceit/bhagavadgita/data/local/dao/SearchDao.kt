@@ -14,8 +14,6 @@ interface SearchDao {
     @Query("""
         SELECT * FROM search_index_fts WHERE content_exact MATCH :exactQuery
         UNION
-        SELECT * FROM search_index_fts WHERE content_normalized MATCH :normalizedQuery
-        UNION
         SELECT * FROM search_index_fts WHERE content_roman MATCH :romanQuery
         UNION
         SELECT * FROM search_index_fts WHERE content_phonetic MATCH :phoneticQuery
@@ -24,7 +22,6 @@ interface SearchDao {
     """)
     suspend fun searchIndexAdvanced(
         exactQuery: String,
-        normalizedQuery: String,
         romanQuery: String,
         phoneticQuery: String,
         trigramQuery: String

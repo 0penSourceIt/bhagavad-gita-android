@@ -37,13 +37,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -73,6 +71,7 @@ import io.github.opensourceit.bhagavadgita.core.common.format
 import io.github.opensourceit.bhagavadgita.core.common.stringResource
 import io.github.opensourceit.bhagavadgita.domain.model.Verse
 import io.github.opensourceit.bhagavadgita.ui.components.GitaAppScaffold
+import io.github.opensourceit.bhagavadgita.ui.components.InWindowBottomSheet
 import io.github.opensourceit.bhagavadgita.ui.components.ReaderPinchTutorialOverlay
 import io.github.opensourceit.bhagavadgita.ui.components.ReaderSwipeTutorialOverlay
 import io.github.opensourceit.bhagavadgita.ui.components.SacredDivider
@@ -98,12 +97,19 @@ fun VerseReaderScreen(
     onBack: () -> Unit,
     onNavigateToSearch: (Int) -> Unit,
     onOpenBgVerse: (Int, Int) -> Unit = { _, _ -> },
+    onNavigateToChapter: (Int) -> Unit = {},
+    onNavigateToProfile: () -> Unit = {},
     initialOpenNotesTab: Int? = null,
     initialReadMode: Boolean = false,
     initialNoteId: Int? = null
 ) {
     val currentLanguage by viewModel.currentLanguage.collectAsState()
-    val showSynonyms by viewModel.showSynonyms.collectAsState()
+    val chapters by viewModel.chapters.collectAsState()
+    val hideShlok by viewModel.hideShlok.collectAsState()
+    val hideTransliteration by viewModel.hideTransliteration.collectAsState()
+    val hideSynonyms by viewModel.hideSynonyms.collectAsState()
+    val hideTranslation by viewModel.hideTranslation.collectAsState()
+    val hidePurport by viewModel.hidePurport.collectAsState()
     val persistedFontSize by viewModel.baseFontSize.collectAsState()
     var baseFontSize by remember { mutableFloatStateOf(persistedFontSize) }
     LaunchedEffect(persistedFontSize) {
@@ -178,6 +184,7 @@ fun VerseReaderScreen(
 
     var showAppearanceSheet by remember { mutableStateOf(false) }
     var showVerseSelectionSheet by remember { mutableStateOf(false) }
+    var verseSheetInitialTab by remember { mutableIntStateOf(0) }
     var showNoteSheet by remember(initialOpenNotesTab, initialReadMode, initialNoteId) {
         mutableStateOf(initialOpenNotesTab != null)
     }
@@ -187,12 +194,11 @@ fun VerseReaderScreen(
     var pendingLinkedHighlight by remember { mutableStateOf<Pair<Int, String>?>(null) }
     var pendingHighlightTarget by remember { mutableStateOf<Pair<String, String>?>(null) }
     var pendingAdaptiveDialog by remember { mutableStateOf<Triple<String, HighlightDialogMode, String>?>(null) }
+    var lastAdaptiveDialog by remember { mutableStateOf<Triple<String, HighlightDialogMode, String>?>(null) }
+    if (pendingAdaptiveDialog != null) lastAdaptiveDialog = pendingAdaptiveDialog
+    var lastHighlightTarget by remember { mutableStateOf<Pair<String, String>?>(null) }
+    if (pendingHighlightTarget != null) lastHighlightTarget = pendingHighlightTarget
     var focusedHighlight by remember { mutableStateOf<HighlightEntity?>(null) }
-
-    val sheetState = rememberModalBottomSheetState()
-    val verseSheetState = rememberModalBottomSheetState()
-    val noteSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val highlightSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     val noteSavedMsg = stringResource(R.string.note_saved, currentLanguage)
     val noteDeletedMsg = stringResource(R.string.note_deleted, currentLanguage)
@@ -323,7 +329,7 @@ fun VerseReaderScreen(
                                 if (event.changes.count { it.pressed } >= 2) {
                                     val zoom = event.calculateZoom()
                                     if (zoom != 1f) {
-                                        baseFontSize = (baseFontSize * zoom).coerceIn(10f, 45f)
+                                        baseFontSize = (baseFontSize * zoom).coerceIn(8f, 45f)
                                         event.changes.forEach { it.consume() }
                                     }
                                 }
@@ -369,7 +375,11 @@ fun VerseReaderScreen(
                             totalVerses = effectiveTotalVerses,
                             baseFontSize = baseFontSize,
                             currentLanguage = currentLanguage,
-                            showSynonyms = showSynonyms,
+                            showSynonyms = !hideSynonyms,
+                            hideShlok = hideShlok,
+                            hideTransliteration = hideTransliteration,
+                            hideTranslation = hideTranslation,
+                            hidePurport = hidePurport,
                             isFullScreen = isFullScreen,
                             isDark = isDarkTheme,
                             highlights = pageHighlights,
@@ -386,6 +396,10 @@ fun VerseReaderScreen(
                                 pendingAdaptiveDialog = Triple(fieldType, mode, selectedText)
                             },
                             onBgRefTap = onOpenBgVerse,
+                            onEyebrowClick = {
+                                verseSheetInitialTab = 1
+                                showVerseSelectionSheet = true
+                            },
                             onPrevClick = { jumpToPage(pageIndex - 1) },
                             onNextClick = { jumpToPage(pageIndex + 1) }
                         )
@@ -407,7 +421,10 @@ fun VerseReaderScreen(
                         hasNote = currentNote != null || activeHighlights.isNotEmpty(),
                         onNoteClick = { showNoteSheet = true },
                         onSettingsClick = { showAppearanceSheet = true },
-                        onVerseSelectionClick = { showVerseSelectionSheet = true },
+                        onVerseSelectionClick = {
+                            verseSheetInitialTab = 0
+                            showVerseSelectionSheet = true
+                        },
                         onRotateClick = {
                             val activity = context as? Activity
                             activity?.let {
@@ -449,12 +466,14 @@ fun VerseReaderScreen(
         }
 
         // Direct 1-step Unified Adaptive Dialog (Highlight / Comment / Note) with RGB Color Wheel
-        pendingAdaptiveDialog?.let { (fieldType, mode, selectedText) ->
-            ModalBottomSheet(
-                onDismissRequest = { pendingAdaptiveDialog = null },
-                sheetState = highlightSheetState,
-                containerColor = MaterialTheme.colorScheme.surface
-            ) {
+        // Rendered in-window (zero Pop-up window) to prevent Android 16 keyboard flash on dismiss
+        InWindowBottomSheet(
+            visible = pendingAdaptiveDialog != null,
+            onDismissRequest = { pendingAdaptiveDialog = null },
+            containerColor = MaterialTheme.colorScheme.surface,
+            applyNavigationBarsPadding = false
+        ) {
+            lastAdaptiveDialog?.let { (fieldType, mode, selectedText) ->
                 AdaptiveHighlightSheetContent(
                     mode = mode,
                     selectedText = selectedText,
@@ -531,12 +550,13 @@ fun VerseReaderScreen(
             }
         }
 
-        pendingHighlightTarget?.let { (fieldType, sourceText) ->
-            ModalBottomSheet(
-                onDismissRequest = { pendingHighlightTarget = null },
-                sheetState = highlightSheetState,
-                containerColor = MaterialTheme.colorScheme.surface
-            ) {
+        InWindowBottomSheet(
+            visible = pendingHighlightTarget != null,
+            onDismissRequest = { pendingHighlightTarget = null },
+            containerColor = MaterialTheme.colorScheme.surface,
+            applyNavigationBarsPadding = false
+        ) {
+            lastHighlightTarget?.let { (fieldType, sourceText) ->
                 HighlightQuoteSheetContent(
                     sourceText = sourceText,
                     isDark = isDarkTheme,
@@ -601,98 +621,103 @@ fun VerseReaderScreen(
             }
         }
 
-        if (showNoteSheet) {
-            ModalBottomSheet(
-                onDismissRequest = {
+        InWindowBottomSheet(
+            visible = showNoteSheet,
+            onDismissRequest = {
+                showNoteSheet = false
+                pendingLinkedHighlight = null
+            },
+            containerColor = MaterialTheme.colorScheme.surface,
+            applyNavigationBarsPadding = false
+        ) {
+            VerseStudyHubSheetContent(
+                viewModel = viewModel,
+                chapterId = activeVerse.chapterId,
+                verseNumber = activeVerse.verseNumber,
+                displayVerseNumber = displayVerseNumber,
+                highlights = activeHighlights,
+                isDark = isDarkTheme,
+                currentLanguage = currentLanguage,
+                initialTab = studyHubInitialTab,
+                initialReadMode = studyHubInitialReadMode,
+                initialNoteId = studyHubInitialNoteId,
+                pendingLinkedHighlight = pendingLinkedHighlight,
+                onClearPendingLinkedHighlight = { pendingLinkedHighlight = null },
+                onSaved = {
+                    coroutineScope.launch {
+                        snackbarHostState.currentSnackbarData?.dismiss()
+                        snackbarHostState.showSnackbar(
+                            message = noteSavedMsg,
+                            duration = SnackbarDuration.Short
+                        )
+                    }
+                },
+                onNoteDeleted = { backup ->
+                    coroutineScope.launch {
+                        snackbarHostState.currentSnackbarData?.dismiss()
+                        val result = snackbarHostState.showSnackbar(
+                            message = noteDeletedMsg,
+                            actionLabel = undoLabel,
+                            duration = SnackbarDuration.Long
+                        )
+                        if (result == SnackbarResult.ActionPerformed) {
+                            viewModel.restoreNote(backup)
+                        }
+                    }
+                },
+                onDismiss = {
                     showNoteSheet = false
                     pendingLinkedHighlight = null
-                },
-                sheetState = noteSheetState,
-                containerColor = MaterialTheme.colorScheme.surface
-            ) {
-                VerseStudyHubSheetContent(
-                    viewModel = viewModel,
-                    chapterId = activeVerse.chapterId,
-                    verseNumber = activeVerse.verseNumber,
-                    displayVerseNumber = displayVerseNumber,
-                    highlights = activeHighlights,
-                    isDark = isDarkTheme,
-                    currentLanguage = currentLanguage,
-                    initialTab = studyHubInitialTab,
-                    initialReadMode = studyHubInitialReadMode,
-                    initialNoteId = studyHubInitialNoteId,
-                    pendingLinkedHighlight = pendingLinkedHighlight,
-                    onClearPendingLinkedHighlight = { pendingLinkedHighlight = null },
-                    onSaved = {
-                        coroutineScope.launch {
-                            snackbarHostState.currentSnackbarData?.dismiss()
-                            snackbarHostState.showSnackbar(
-                                message = noteSavedMsg,
-                                duration = SnackbarDuration.Short
-                            )
-                        }
-                    },
-                    onNoteDeleted = { backup ->
-                        coroutineScope.launch {
-                            snackbarHostState.currentSnackbarData?.dismiss()
-                            val result = snackbarHostState.showSnackbar(
-                                message = noteDeletedMsg,
-                                actionLabel = undoLabel,
-                                duration = SnackbarDuration.Long
-                            )
-                            if (result == SnackbarResult.ActionPerformed) {
-                                viewModel.restoreNote(backup)
-                            }
-                        }
-                    },
-                    onDismiss = {
-                        showNoteSheet = false
-                        pendingLinkedHighlight = null
+                }
+            )
+        }
+
+        InWindowBottomSheet(
+            visible = showAppearanceSheet,
+            onDismissRequest = { showAppearanceSheet = false },
+            containerColor = MaterialTheme.colorScheme.surface
+        ) {
+            AppearanceSheetContent(
+                viewModel = viewModel,
+                fontSize = baseFontSize,
+                onFontSizeChange = { baseFontSize = it },
+                selectedLanguage = currentLanguage,
+                onLanguageChange = { viewModel.setLanguage(it) },
+                onNavigateToProfile = {
+                    showAppearanceSheet = false
+                    onNavigateToProfile()
+                }
+            )
+        }
+
+        InWindowBottomSheet(
+            visible = showVerseSelectionSheet,
+            onDismissRequest = { showVerseSelectionSheet = false },
+            containerColor = colors.readerControlSurface
+        ) {
+            VerseSelectionSheetContent(
+                currentVerse = activeVerse.verseNumber,
+                verses = pages,
+                chapterId = activeVerse.chapterId,
+                chapters = chapters,
+                initialTab = verseSheetInitialTab,
+                onVerseSelect = { selectedVerseNum ->
+                    val targetIdx = pages.indexOfFirst { v ->
+                        v.verseNumber == selectedVerseNum ||
+                            (v.rangeEnd != null && selectedVerseNum in v.verseNumber..v.rangeEnd)
                     }
-                )
-            }
-        }
-
-        if (showAppearanceSheet) {
-            ModalBottomSheet(
-                onDismissRequest = { showAppearanceSheet = false },
-                sheetState = sheetState,
-                containerColor = MaterialTheme.colorScheme.surface
-            ) {
-                AppearanceSheetContent(
-                    viewModel = viewModel,
-                    fontSize = baseFontSize,
-                    onFontSizeChange = { baseFontSize = it },
-                    selectedLanguage = currentLanguage,
-                    onLanguageChange = { viewModel.setLanguage(it) }
-                )
-            }
-        }
-
-        if (showVerseSelectionSheet) {
-            ModalBottomSheet(
-                onDismissRequest = { showVerseSelectionSheet = false },
-                sheetState = verseSheetState,
-                containerColor = colors.readerControlSurface
-            ) {
-                VerseSelectionSheetContent(
-                    currentVerse = activeVerse.verseNumber,
-                    verses = pages,
-                    chapterId = activeVerse.chapterId,
-                    onVerseSelect = { selectedVerseNum ->
-                        val targetIdx = pages.indexOfFirst { v ->
-                            v.verseNumber == selectedVerseNum ||
-                                (v.rangeEnd != null && selectedVerseNum in v.verseNumber..v.rangeEnd)
-                        }
-                        if (targetIdx >= 0) {
-                            jumpToPage(targetIdx)
-                        }
-                        showVerseSelectionSheet = false
-                    },
-                    onDismiss = { showVerseSelectionSheet = false },
-                    lang = currentLanguage
-                )
-            }
+                    if (targetIdx >= 0) {
+                        jumpToPage(targetIdx)
+                    }
+                    showVerseSelectionSheet = false
+                },
+                onChapterSelect = { selectedChapterId ->
+                    showVerseSelectionSheet = false
+                    onNavigateToChapter(selectedChapterId)
+                },
+                onDismiss = { showVerseSelectionSheet = false },
+                lang = currentLanguage
+            )
         }
     }
 
@@ -773,11 +798,11 @@ fun VerseReaderScreen(
                     }
                 }
             },
-            onOpenInHub = { tabIndex, noteId ->
+            onOpenInHub = { tabIndex, noteId, editMode ->
                 focusedHighlight = null
                 studyHubInitialTab = tabIndex
                 studyHubInitialNoteId = noteId
-                studyHubInitialReadMode = noteId != null
+                studyHubInitialReadMode = noteId != null && !editMode
                 showNoteSheet = true
             }
         )
@@ -794,6 +819,10 @@ private fun VersePageContent(
     baseFontSize: Float,
     currentLanguage: String,
     showSynonyms: Boolean,
+    hideShlok: Boolean = false,
+    hideTransliteration: Boolean = false,
+    hideTranslation: Boolean = false,
+    hidePurport: Boolean = false,
     isFullScreen: Boolean,
     isDark: Boolean,
     highlights: List<io.github.opensourceit.bhagavadgita.data.local.entities.HighlightEntity>,
@@ -804,6 +833,7 @@ private fun VersePageContent(
     onHighlightItemTap: (HighlightEntity) -> Unit = {},
     onSelectionAction: (fieldType: String, mode: HighlightDialogMode, selectedText: String) -> Unit = { _, _, _ -> },
     onBgRefTap: (Int, Int) -> Unit = { _, _ -> },
+    onEyebrowClick: () -> Unit = {},
     onPrevClick: () -> Unit,
     onNextClick: () -> Unit
 ) {
@@ -866,65 +896,68 @@ private fun VersePageContent(
         ) {
             Spacer(modifier = Modifier.height(if (isFullScreen) 48.dp else 22.dp))
 
-            // Eyebrow Chapter / Verse Pill
+            // Eyebrow Chapter / Verse Pill (tapping opens unified navigator directly on Chapters tab)
             VerseEyebrowBadge(
-                label = "${stringResource(R.string.chapter, currentLanguage)} ${verse.chapterId.format(currentLanguage)} • ${stringResource(R.string.verse, currentLanguage)} $displayVerseNumber"
+                label = "${stringResource(R.string.chapter, currentLanguage)} ${verse.chapterId.format(currentLanguage)} • ${stringResource(R.string.verse, currentLanguage)} $displayVerseNumber",
+                onClick = onEyebrowClick
             )
 
             Spacer(modifier = Modifier.height(22.dp))
 
-            // 1. Sanskrit Shloka (long-press to highlight, comment, or link a note!)
-            val shlokSize = (baseFontSize * 1.7f).coerceAtLeast(18f)
-            val shlokLongPressSource = remember(verse.sanskrit, verse.combinedVerses) {
-                if (!verse.combinedVerses.isNullOrEmpty()) {
-                    verse.combinedVerses.joinToString("\n") { it.sanskrit.trim() }
-                } else {
-                    verse.sanskrit.trim()
+            // 1. Sanskrit Shloka (skipped completely when hidden for faster loading)
+            if (!hideShlok) {
+                val shlokSize = (baseFontSize * 1.7f).coerceAtLeast(13f)
+                val shlokLongPressSource = remember(verse.sanskrit, verse.combinedVerses) {
+                    if (!verse.combinedVerses.isNullOrEmpty()) {
+                        verse.combinedVerses.joinToString("\n") { it.sanskrit.trim() }
+                    } else {
+                        verse.sanskrit.trim()
+                    }
                 }
-            }
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .combinedClickable(
-                        onClick = {},
-                        onLongClick = {
-                            if (shlokLongPressSource.isNotBlank()) {
-                                onHighlightRequest("SHLOK", shlokLongPressSource)
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .combinedClickable(
+                            onClick = {},
+                            onLongClick = {
+                                if (shlokLongPressSource.isNotBlank()) {
+                                    onHighlightRequest("SHLOK", shlokLongPressSource)
+                                }
                             }
+                        )
+                ) {
+                    if (!verse.combinedVerses.isNullOrEmpty()) {
+                        verse.combinedVerses.forEach { v ->
+                            ShlokText(
+                                sanskrit = v.sanskrit,
+                                verseNumber = v.verseNumber,
+                                lang = currentLanguage,
+                                fontSize = shlokSize,
+                                textColor = colors.shlokText,
+                                speakerColor = colors.speakerText,
+                                isReaderMode = true
+                            )
+                            Spacer(modifier = Modifier.height(20.dp))
                         }
-                    )
-            ) {
-                if (!verse.combinedVerses.isNullOrEmpty()) {
-                    verse.combinedVerses.forEach { v ->
+                    } else {
                         ShlokText(
-                            sanskrit = v.sanskrit,
-                            verseNumber = v.verseNumber,
+                            sanskrit = verse.sanskrit,
+                            verseNumber = verse.verseNumber,
+                            rangeEnd = verse.rangeEnd,
                             lang = currentLanguage,
                             fontSize = shlokSize,
                             textColor = colors.shlokText,
                             speakerColor = colors.speakerText,
                             isReaderMode = true
                         )
-                        Spacer(modifier = Modifier.height(20.dp))
                     }
-                } else {
-                    ShlokText(
-                        sanskrit = verse.sanskrit,
-                        verseNumber = verse.verseNumber,
-                        rangeEnd = verse.rangeEnd,
-                        lang = currentLanguage,
-                        fontSize = shlokSize,
-                        textColor = colors.shlokText,
-                        speakerColor = colors.speakerText,
-                        isReaderMode = true
-                    )
                 }
             }
 
-            // 2. Transliteration — English ONLY
-            if (currentLanguage == AppLanguage.ENGLISH.code) {
+            // 2. Transliteration — English ONLY (skipped when hidden)
+            if (!hideTransliteration && currentLanguage == AppLanguage.ENGLISH.code) {
                 Spacer(modifier = Modifier.height(14.dp))
-                val translitSize = (baseFontSize * 1.22f).coerceAtLeast(14f)
+                val translitSize = (baseFontSize * 1.22f).coerceAtLeast(10f)
                 if (!verse.combinedVerses.isNullOrEmpty()) {
                     verse.combinedVerses.forEach { v ->
                         Text(
@@ -960,56 +993,58 @@ private fun VersePageContent(
                 Spacer(modifier = Modifier.height(24.dp))
             }
 
-            // 4. Editorial Translation Quote Block (start-aligned + Highlight / Copy / Share)
-            val translationHighlights = remember(highlights) {
-                highlights.filter { it.fieldType == "TRANSLATION" }
-            }
-            val purportHighlights = remember(highlights) {
-                highlights.filter { it.fieldType == "PURPORT" }
-            }
-            EditorialTranslationBlock(
-                translation = verse.translation,
-                baseFontSize = baseFontSize,
-                lang = currentLanguage,
-                highlights = translationHighlights,
-                isDark = isDark,
-                onCopyClick = {
-                    copyTextToClipboard(context, "Bhagavad Gita Verse", shareText, copiedMsg)
-                },
-                onShareClick = {
-                    sharePlainText(context, shareText)
-                },
-                onHighlightClick = {
-                    if (verse.translation.isNotBlank()) {
-                        onHighlightRequest("TRANSLATION", verse.translation)
+            // 4. Editorial Translation Quote Block (skipped completely when hidden)
+            if (!hideTranslation) {
+                val translationHighlights = remember(highlights) {
+                    highlights.filter { it.fieldType == "TRANSLATION" }
+                }
+                EditorialTranslationBlock(
+                    translation = verse.translation,
+                    baseFontSize = baseFontSize,
+                    lang = currentLanguage,
+                    highlights = translationHighlights,
+                    isDark = isDark,
+                    onCopyClick = {
+                        copyTextToClipboard(context, "Bhagavad Gita Verse", shareText, copiedMsg)
+                    },
+                    onShareClick = {
+                        sharePlainText(context, shareText)
+                    },
+                    onHighlightClick = {
+                        if (verse.translation.isNotBlank()) {
+                            onHighlightRequest("TRANSLATION", verse.translation)
+                        }
+                    },
+                    onHighlightItemTap = onHighlightItemTap,
+                    onSelectionAction = { mode, selectedText ->
+                        onSelectionAction("TRANSLATION", mode, selectedText)
                     }
-                },
-                onHighlightItemTap = onHighlightItemTap,
-                onSelectionAction = { mode, selectedText ->
-                    onSelectionAction("TRANSLATION", mode, selectedText)
+                )
+                Spacer(modifier = Modifier.height(28.dp))
+            }
+
+            // 5. Book-paced Purport (skipped completely when hidden — zero PurportFormatter parsing!)
+            if (!hidePurport) {
+                val purportHighlights = remember(highlights) {
+                    highlights.filter { it.fieldType == "PURPORT" }
                 }
-            )
-
-            Spacer(modifier = Modifier.height(28.dp))
-
-            // 5. Book-paced Purport (quoted shlokas, italic scriptures, Ācārya tint, tappable BG refs, icon-only Share!)
-            PurportSection(
-                purport = verse.purport,
-                baseFontSize = baseFontSize,
-                lang = currentLanguage,
-                highlights = purportHighlights,
-                isDark = isDark,
-                onShareClick = if (verse.purport.isNotBlank()) {
-                    { sharePlainText(context, "$shareText\n\n${verse.purport.trim()}") }
-                } else null,
-                onBgRefTap = onBgRefTap,
-                onHighlightItemTap = onHighlightItemTap,
-                onSelectionAction = { mode, selectedText ->
-                    onSelectionAction("PURPORT", mode, selectedText)
-                }
-            )
-
-            Spacer(modifier = Modifier.height(28.dp))
+                PurportSection(
+                    purport = verse.purport,
+                    baseFontSize = baseFontSize,
+                    lang = currentLanguage,
+                    highlights = purportHighlights,
+                    isDark = isDark,
+                    onShareClick = if (verse.purport.isNotBlank()) {
+                        { sharePlainText(context, "$shareText\n\n${verse.purport.trim()}") }
+                    } else null,
+                    onBgRefTap = onBgRefTap,
+                    onHighlightItemTap = onHighlightItemTap,
+                    onSelectionAction = { mode, selectedText ->
+                        onSelectionAction("PURPORT", mode, selectedText)
+                    }
+                )
+                Spacer(modifier = Modifier.height(28.dp))
+            }
 
             // 6. Natural Page Continuation Footer
             if (totalVerses > 0) {

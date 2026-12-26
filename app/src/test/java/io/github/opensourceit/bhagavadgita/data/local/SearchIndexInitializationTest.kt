@@ -36,7 +36,7 @@ class SearchIndexInitializationTest {
             .build()
         gitaDao = db.gitaDao()
         searchDao = db.searchDao()
-        jsonDataLoader = JsonDataLoader(context, gitaDao, searchDao, db)
+        jsonDataLoader = JsonDataLoader(context, gitaDao, searchDao, db, io.github.opensourceit.bhagavadgita.core.common.LanguageManager(context))
         
         // Seed parents for foreign keys
         runBlocking {
@@ -60,7 +60,7 @@ class SearchIndexInitializationTest {
         assertTrue("Index should be populated", count > 0)
         
         val version = searchDao.getMetadata("search_index_version")
-        assertEquals("3", version)
+        assertEquals("4", version)
     }
 
     @Test

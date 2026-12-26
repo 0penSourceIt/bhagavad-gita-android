@@ -3,6 +3,16 @@ package io.github.opensourceit.bhagavadgita.ui.screens
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.platform.LocalContext
 import io.github.opensourceit.bhagavadgita.core.common.AppUpdateHelper
 import io.github.opensourceit.bhagavadgita.core.common.UpdateCheckResult
@@ -15,6 +25,14 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Bookmarks
+import androidx.compose.material.icons.rounded.EditNote
+import androidx.compose.material.icons.rounded.FormatSize
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.PieChart
+import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.foundation.Image
@@ -31,7 +49,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.opensourceit.bhagavadgita.ui.components.FontSettingsSection
 import io.github.opensourceit.bhagavadgita.ui.components.GitaAppScaffold
+import io.github.opensourceit.bhagavadgita.ui.components.HideSectionsDropdown
 import io.github.opensourceit.bhagavadgita.ui.components.ThemeModePicker
+import io.github.opensourceit.bhagavadgita.ui.components.rememberRevealOnExpandRequester
 import io.github.opensourceit.bhagavadgita.ui.theme.AppCardDefaults
 import io.github.opensourceit.bhagavadgita.ui.theme.AppPalette
 import io.github.opensourceit.bhagavadgita.ui.viewmodel.GitaViewModel
@@ -39,6 +59,7 @@ import io.github.opensourceit.bhagavadgita.core.common.stringResource
 import io.github.opensourceit.bhagavadgita.core.common.rememberAppHaptics
 import io.github.opensourceit.bhagavadgita.R
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun ProfileScreen(
     viewModel: GitaViewModel,
@@ -47,10 +68,24 @@ fun ProfileScreen(
     onNavigateToSearch: () -> Unit,
     onNavigateToBookmarks: () -> Unit,
     onNavigateToNotes: () -> Unit,
-    showBottomBar: Boolean = true
+    onNavigateToDataUsage: () -> Unit = {},
+    showBottomBar: Boolean = true,
+    onBackClick: (() -> Unit)? = null
 ) {
     val currentLanguage by viewModel.currentLanguage.collectAsState()
     val themeMode by viewModel.themeMode.collectAsState()
+    val dynamicColor by viewModel.dynamicColor.collectAsState()
+    val appFontScale by viewModel.appFontScale.collectAsState()
+    val boldShlok by viewModel.boldShlok.collectAsState()
+    val coreSmartSearchEnabled by viewModel.coreSmartSearchEnabled.collectAsState()
+    val purportSmartSearchEnabled by viewModel.purportSmartSearchEnabled.collectAsState()
+    val isReindexingSearch by viewModel.isReindexingSearch.collectAsState()
+    val databaseSizeMb by viewModel.databaseSizeMb.collectAsState()
+    val haptics = rememberAppHaptics()
+
+    LaunchedEffect(Unit) {
+        viewModel.refreshDatabaseSize()
+    }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
@@ -100,6 +135,7 @@ fun ProfileScreen(
     GitaAppScaffold(
         viewModel = viewModel,
         title = stringResource(R.string.profile, currentLanguage),
+        onBackClick = onBackClick,
         selectedTab = 3,
         showBottomBar = showBottomBar,
         onHomeClick = onNavigateToHome,
@@ -134,7 +170,7 @@ fun ProfileScreen(
                         textAlign = TextAlign.Center
                     )
 
-                    Spacer(modifier = Modifier.height(2.dp))
+                    Spacer(modifier = Modifier.height(5.dp))
 
                     Text(
                         text = stringResource(R.string.srila_prabhupada_ki_jai, currentLanguage),
@@ -146,7 +182,7 @@ fun ProfileScreen(
                         textAlign = TextAlign.Center
                     )
 
-                    Spacer(modifier = Modifier.height(10.dp))
+                    Spacer(modifier = Modifier.height(15.dp))
 
                     Image(
                         painter = painterResource(id = R.drawable.dasoham_sadaiyva),
@@ -160,17 +196,22 @@ fun ProfileScreen(
             }
             
             item {
-                Surface(
-                    shape = RoundedCornerShape(16.dp),
-                    color = AppCardDefaults.controlSurfaceColor(),
-                    border = AppCardDefaults.border(),
-                    modifier = Modifier.fillMaxWidth()
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Column {
-                        ProfileMenuItem(Icons.Default.Bookmark, stringResource(R.string.bookmarks, currentLanguage), onClick = onNavigateToBookmarks)
-                        HorizontalDivider(modifier = Modifier.padding(horizontal = 20.dp), color = AppCardDefaults.borderColor())
-                        ProfileMenuItem(Icons.Default.NoteAlt, stringResource(R.string.my_notes, currentLanguage), onClick = onNavigateToNotes)
-                    }
+                    ProfileSquareTile(
+                        icon = Icons.Rounded.Bookmarks,
+                        label = stringResource(R.string.bookmarks, currentLanguage),
+                        onClick = onNavigateToBookmarks,
+                        modifier = Modifier.weight(1f)
+                    )
+                    ProfileSquareTile(
+                        icon = Icons.Rounded.EditNote,
+                        label = stringResource(R.string.my_notes, currentLanguage),
+                        onClick = onNavigateToNotes,
+                        modifier = Modifier.weight(1f)
+                    )
                 }
             }
             
@@ -185,7 +226,152 @@ fun ProfileScreen(
                 ThemeModePicker(
                     selectedMode = themeMode,
                     currentLanguage = currentLanguage,
-                    onModeSelect = { viewModel.setThemeMode(it) }
+                    onModeSelect = { viewModel.setThemeMode(it) },
+                    dynamicColor = dynamicColor,
+                    onDynamicColorChange = { viewModel.setDynamicColor(it) }
+                )
+            }
+
+            item {
+                // Collapsible Smart Search dropdown (Core Shlok–Translation + Purport Smart Search)
+                var smartSearchExpanded by remember { mutableStateOf(false) }
+                val smartSearchChevron by animateFloatAsState(
+                    targetValue = if (smartSearchExpanded) 180f else 0f,
+                    label = "smartSearchChevron"
+                )
+                val formattedMb = remember(databaseSizeMb) {
+                    String.format(java.util.Locale.US, "%.1f", databaseSizeMb)
+                }
+                val activeCount = (if (coreSmartSearchEnabled) 1 else 0) + (if (purportSmartSearchEnabled) 1 else 0)
+                val smartSearchReveal = rememberRevealOnExpandRequester(shouldReveal = smartSearchExpanded)
+
+                Column(
+                    modifier = Modifier.bringIntoViewRequester(smartSearchReveal),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Surface(
+                        onClick = {
+                            haptics.performClick()
+                            smartSearchExpanded = !smartSearchExpanded
+                        },
+                        shape = RoundedCornerShape(16.dp),
+                        color = AppCardDefaults.controlSurfaceColor(),
+                        border = BorderStroke(
+                            1.dp,
+                            if (smartSearchExpanded) MaterialTheme.colorScheme.primary.copy(alpha = 0.55f)
+                            else AppCardDefaults.borderColor()
+                        ),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 14.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(38.dp)
+                                    .clip(CircleShape)
+                                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                if (isReindexingSearch) {
+                                    CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                                } else {
+                                    Icon(
+                                        imageVector = Icons.Rounded.AutoAwesome,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                }
+                            }
+                            Spacer(modifier = Modifier.width(12.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = stringResource(R.string.smart_search_section_title, currentLanguage),
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Text(
+                                    text = if (isReindexingSearch) {
+                                        stringResource(R.string.purport_smart_search_reindexing, currentLanguage)
+                                    } else {
+                                        "$activeCount/2 • ~$formattedMb MB DB"
+                                    },
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            Icon(
+                                imageVector = Icons.Rounded.KeyboardArrowDown,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(24.dp).rotate(smartSearchChevron)
+                            )
+                        }
+                    }
+
+                    AnimatedVisibility(
+                        visible = smartSearchExpanded,
+                        enter = expandVertically(animationSpec = tween(200)) + fadeIn(animationSpec = tween(180)),
+                        exit = shrinkVertically(animationSpec = tween(160)) + fadeOut(animationSpec = tween(120))
+                    ) {
+                        Surface(
+                            shape = RoundedCornerShape(16.dp),
+                            color = AppCardDefaults.controlSurfaceColor(),
+                            border = AppCardDefaults.border(),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column {
+                                ProfileToggleRow(
+                                    title = stringResource(R.string.core_smart_search_title, currentLanguage),
+                                    subtitle = stringResource(R.string.core_smart_search_desc, currentLanguage),
+                                    checked = coreSmartSearchEnabled,
+                                    enabled = !isReindexingSearch,
+                                    onCheckedChange = { enabled ->
+                                        haptics.performClick()
+                                        viewModel.setCoreSmartSearchEnabled(enabled)
+                                    }
+                                )
+                                HorizontalDivider(
+                                    modifier = Modifier.padding(horizontal = 16.dp),
+                                    color = AppCardDefaults.borderColor()
+                                )
+                                val purportStatusMsg = if (isReindexingSearch) {
+                                    stringResource(R.string.purport_smart_search_reindexing, currentLanguage)
+                                } else if (purportSmartSearchEnabled) {
+                                    stringResource(R.string.purport_smart_search_on_status, currentLanguage, formattedMb)
+                                } else {
+                                    stringResource(R.string.purport_smart_search_off_status, currentLanguage)
+                                }
+                                ProfileToggleRow(
+                                    title = stringResource(R.string.purport_smart_search_title, currentLanguage),
+                                    subtitle = purportStatusMsg,
+                                    subtitleColor = if (purportSmartSearchEnabled && !isReindexingSearch) {
+                                        MaterialTheme.colorScheme.error
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                    },
+                                    checked = purportSmartSearchEnabled,
+                                    enabled = !isReindexingSearch,
+                                    onCheckedChange = { enabled ->
+                                        haptics.performClick()
+                                        viewModel.setPurportSmartSearchEnabled(enabled)
+                                    }
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            item {
+                HideSectionsDropdown(
+                    viewModel = viewModel,
+                    currentLanguage = currentLanguage
                 )
             }
 
@@ -196,6 +382,107 @@ fun ProfileScreen(
                     color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.65f),
                     modifier = Modifier.padding(start = 8.dp, bottom = 12.dp)
                 )
+
+                // Global App Font Size control (affects entire app; reader font size overrides reader only)
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = AppCardDefaults.controlSurfaceColor(),
+                    border = AppCardDefaults.border(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 12.dp)
+                ) {
+                    Column(
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(36.dp)
+                                    .clip(CircleShape)
+                                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.FormatSize,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                            Spacer(modifier = Modifier.width(12.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = stringResource(R.string.app_font_size, currentLanguage),
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Text(
+                                    text = stringResource(R.string.app_font_size_desc, currentLanguage),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            Text(
+                                text = "${(appFontScale * 100).toInt()}%",
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            IconButton(
+                                onClick = {
+                                    haptics.performLightClick()
+                                    viewModel.setAppFontScale((appFontScale - 0.05f).coerceIn(0.80f, 1.30f))
+                                },
+                                modifier = Modifier.size(32.dp)
+                            ) {
+                                Icon(Icons.Rounded.Remove, contentDescription = null, modifier = Modifier.size(18.dp))
+                            }
+                            Slider(
+                                value = appFontScale,
+                                onValueChange = { viewModel.setAppFontScale(it) },
+                                valueRange = 0.80f..1.30f,
+                                steps = 9,
+                                modifier = Modifier.weight(1f)
+                            )
+                            IconButton(
+                                onClick = {
+                                    haptics.performLightClick()
+                                    viewModel.setAppFontScale((appFontScale + 0.05f).coerceIn(0.80f, 1.30f))
+                                },
+                                modifier = Modifier.size(32.dp)
+                            ) {
+                                Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                            }
+                        }
+
+                        HorizontalDivider(color = AppCardDefaults.borderColor())
+
+                        ProfileToggleRow(
+                            title = stringResource(R.string.bold_shloks_title, currentLanguage),
+                            subtitle = stringResource(R.string.bold_shloks_desc, currentLanguage),
+                            checked = boldShlok,
+                            onCheckedChange = {
+                                haptics.performLightClick()
+                                viewModel.setBoldShlok(it)
+                            },
+                            horizontalPadding = 0.dp,
+                            verticalPadding = 2.dp
+                        )
+                    }
+                }
 
                 FontSettingsSection(
                     viewModel = viewModel,
@@ -230,6 +517,12 @@ fun ProfileScreen(
                             icon = Icons.Default.CloudDownload,
                             label = stringResource(R.string.restore_full_data, currentLanguage),
                             onClick = { fullBackupImportLauncher.launch(arrayOf("application/json", "*/*")) }
+                        )
+                        HorizontalDivider(modifier = Modifier.padding(horizontal = 20.dp), color = AppCardDefaults.borderColor())
+                        ProfileMenuItem(
+                            icon = Icons.Rounded.PieChart,
+                            label = stringResource(R.string.see_app_data_usage, currentLanguage),
+                            onClick = onNavigateToDataUsage
                         )
                         HorizontalDivider(modifier = Modifier.padding(horizontal = 20.dp), color = AppCardDefaults.borderColor())
                         ProfileMenuItem(
@@ -343,6 +636,96 @@ fun ProfileScreen(
                 }
             }
         )
+    }
+}
+
+@Composable
+private fun ProfileToggleRow(
+    title: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    subtitle: String? = null,
+    subtitleColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    enabled: Boolean = true,
+    horizontalPadding: androidx.compose.ui.unit.Dp = 16.dp,
+    verticalPadding: androidx.compose.ui.unit.Dp = 12.dp
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = horizontalPadding, vertical = verticalPadding),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.Medium,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            if (subtitle != null) {
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = subtitleColor
+                )
+            }
+        }
+        Spacer(modifier = Modifier.width(8.dp))
+        Switch(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            enabled = enabled
+        )
+    }
+}
+
+@Composable
+private fun ProfileSquareTile(
+    icon: ImageVector,
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val haptics = rememberAppHaptics()
+    Surface(
+        onClick = { haptics.performClick(); onClick() },
+        shape = RoundedCornerShape(20.dp),
+        color = AppCardDefaults.controlSurfaceColor(),
+        border = AppCardDefaults.border(),
+        modifier = modifier.height(128.dp)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(48.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = label,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(26.dp)
+                )
+            }
+            Spacer(modifier = Modifier.height(12.dp))
+            Text(
+                text = label,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onBackground,
+                maxLines = 1,
+                textAlign = TextAlign.Center
+            )
+        }
     }
 }
 

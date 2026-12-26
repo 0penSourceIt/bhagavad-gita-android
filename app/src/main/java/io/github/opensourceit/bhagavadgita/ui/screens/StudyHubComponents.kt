@@ -49,6 +49,7 @@ import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.EditNote
 import androidx.compose.material.icons.rounded.SelectAll
 import androidx.compose.material.icons.rounded.Share
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.geometry.Offset
@@ -111,6 +112,8 @@ import io.github.opensourceit.bhagavadgita.data.local.entities.HighlightEntity
 import io.github.opensourceit.bhagavadgita.data.local.entities.NoteEntity
 import io.github.opensourceit.bhagavadgita.ui.components.HighlightColorPaletteRow
 import io.github.opensourceit.bhagavadgita.ui.components.RichNoteEditor
+import io.github.opensourceit.bhagavadgita.ui.components.editorBorderColor
+import io.github.opensourceit.bhagavadgita.ui.components.editorToolbarBackgroundColor
 import io.github.opensourceit.bhagavadgita.ui.theme.LocalFontConfig
 import io.github.opensourceit.bhagavadgita.ui.theme.PillShape
 
@@ -187,112 +190,27 @@ fun buildInteractiveHighlights(
         return InteractiveHighlightResult(baseStyledText ?: AnnotatedString(text), emptyMap())
     }
 
-    val sortedMatches = matches.sortedBy { it.end }
-    val badgeInsertions = sortedMatches
-        .filter { it.highlight.comment.isNotBlank() || it.highlight.linkedNoteId != null }
-        .distinctBy { it.end }
-        .groupBy { it.end }
-
-    val inlineMap = mutableMapOf<String, InlineTextContent>()
-    if (badgeInsertions.isEmpty()) {
-        val annotated = buildAnnotatedString {
-            if (baseStyledText != null) append(baseStyledText) else append(text)
-            matches.forEach { m ->
-                addStyle(
-                    style = SpanStyle(
-                        background = HighlightColor.resolveBackground(m.highlight.colorKey, isDark),
-                        color = HighlightColor.resolveInk(m.highlight.colorKey, isDark)
-                    ),
-                    start = m.start,
-                    end = m.end
-                )
-                addStringAnnotation(
-                    tag = HIGHLIGHT_TAG,
-                    annotation = m.highlight.id.toString(),
-                    start = m.start,
-                    end = m.end
-                )
-            }
-        }
-        return InteractiveHighlightResult(annotated, inlineMap)
-    }
-
-    val insertedAt = sortedMatches.map { it.end }.toSet().sorted()
-    val out = buildAnnotatedString {
-        var pos = 0
-        for (endPos in insertedAt) {
-            val safeEnd = endPos.coerceIn(pos, text.length)
-            if (safeEnd > pos) {
-                if (baseStyledText != null && safeEnd <= baseStyledText.length) {
-                    append(baseStyledText.subSequence(pos, safeEnd))
-                } else {
-                    append(text.substring(pos, safeEnd))
-                }
-            }
-            badgeInsertions[endPos].orEmpty().forEach { m ->
-                val h = m.highlight
-                val swatch = HighlightColor.resolveSwatch(h.colorKey, isDark)
-                val isNote = h.linkedNoteId != null && h.comment.isBlank()
-                val badgeKey = "badge_${h.id}"
-                inlineMap[badgeKey] = InlineTextContent(
-                    Placeholder(
-                        width = 16.sp,
-                        height = 16.sp,
-                        placeholderVerticalAlign = PlaceholderVerticalAlign.Center
-                    )
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .clip(CircleShape)
-                            .background(swatch.copy(alpha = 0.22f)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = if (isNote) Icons.AutoMirrored.Rounded.StickyNote2 else Icons.Rounded.ChatBubble,
-                            contentDescription = null,
-                            tint = swatch,
-                            modifier = Modifier.size(10.dp)
-                        )
-                    }
-                }
-                pushStringAnnotation(HIGHLIGHT_TAG, h.id.toString())
-                pushStringAnnotation(BADGE_CHAR_TAG, "1")
-                appendInlineContent(badgeKey, " ")
-                pop()
-                pop()
-            }
-            pos = safeEnd
-        }
-        if (pos < text.length) {
-            if (baseStyledText != null && pos <= baseStyledText.length) {
-                append(baseStyledText.subSequence(pos, baseStyledText.length))
-            } else {
-                append(text.substring(pos))
-            }
-        }
-
+    // Inline comment/note badge icons removed for clean reading; tapping the highlight itself opens the popup.
+    val annotated = buildAnnotatedString {
+        if (baseStyledText != null) append(baseStyledText) else append(text)
         matches.forEach { m ->
-            val shiftBeforeStart = insertedAt.count { it <= m.start }
-                .let { count -> insertedAt.take(count).sumOf { badgeInsertions[it]?.size ?: 0 } }
-            val shiftBeforeEnd = insertedAt.count { it < m.end }
-                .let { count -> insertedAt.take(count).sumOf { badgeInsertions[it]?.size ?: 0 } }
-            val s = m.start + shiftBeforeStart
-            val e = m.end + shiftBeforeEnd
-            if (s in 0 until e && e <= length) {
-                addStyle(
-                    style = SpanStyle(
-                        background = HighlightColor.resolveBackground(m.highlight.colorKey, isDark),
-                        color = HighlightColor.resolveInk(m.highlight.colorKey, isDark)
-                    ),
-                    start = s,
-                    end = e
-                )
-                addStringAnnotation(HIGHLIGHT_TAG, m.highlight.id.toString(), s, e)
-            }
+            addStyle(
+                style = SpanStyle(
+                    background = HighlightColor.resolveBackground(m.highlight.colorKey, isDark),
+                    color = HighlightColor.resolveInk(m.highlight.colorKey, isDark)
+                ),
+                start = m.start,
+                end = m.end
+            )
+            addStringAnnotation(
+                tag = HIGHLIGHT_TAG,
+                annotation = m.highlight.id.toString(),
+                start = m.start,
+                end = m.end
+            )
         }
     }
-    return InteractiveHighlightResult(out, inlineMap)
+    return InteractiveHighlightResult(annotated, emptyMap())
 }
 
 /**
@@ -331,9 +249,16 @@ fun InteractiveHighlightedText(
     val highlightMap = remember(highlights) { highlights.associateBy { it.id } }
     var layoutResult by remember { mutableStateOf<TextLayoutResult?>(null) }
 
-    var isSelecting by remember(text, result.annotated.length) { mutableStateOf(false) }
-    var anchorA by remember(text, result.annotated.length) { mutableIntStateOf(0) }
-    var anchorB by remember(text, result.annotated.length) { mutableIntStateOf(0) }
+    // IMPORTANT: Never key remember(...) on text/length here, otherwise pointerInput(Unit)
+    // retains stale orphaned MutableState instances after language switches and long-press dies!
+    var isSelecting by remember { mutableStateOf(false) }
+    var anchorA by remember { mutableIntStateOf(0) }
+    var anchorB by remember { mutableIntStateOf(0) }
+    LaunchedEffect(text, result.annotated.length) {
+        isSelecting = false
+        anchorA = 0
+        anchorB = 0
+    }
 
     val selStart = minOf(anchorA, anchorB).coerceIn(0, result.annotated.length)
     val selEnd = maxOf(anchorA, anchorB).coerceIn(selStart, result.annotated.length)
@@ -738,7 +663,7 @@ fun HighlightFocusPopupOverlay(
     onUpdateComment: (Int, String) -> Unit,
     onUpdateColor: (Int, String) -> Unit = { _, _ -> },
     onDeleteHighlight: (Int) -> Unit,
-    onOpenInHub: (tabIndex: Int, noteId: Int?) -> Unit
+    onOpenInHub: (tabIndex: Int, noteId: Int?, editMode: Boolean) -> Unit
 ) {
     AnimatedVisibility(
         visible = highlight != null,
@@ -914,35 +839,51 @@ fun HighlightFocusPopupOverlay(
                                 )
                             }
 
+                            val isNoteHighlight = linkedNote != null && highlight.comment.isBlank()
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 FilledTonalButton(
-                                    onClick = { haptics.performClick(); isEditingComment = true },
+                                    onClick = {
+                                        haptics.performClick()
+                                        if (isNoteHighlight && linkedNote != null) {
+                                            onOpenInHub(0, linkedNote.id, true)
+                                        } else {
+                                            isEditingComment = true
+                                        }
+                                    },
                                     shape = PillShape,
                                     contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
-                                    modifier = Modifier.weight(1f).height(36.dp)
+                                    modifier = Modifier.weight(1.05f).height(36.dp)
                                 ) {
-                                    Icon(Icons.Rounded.Edit, contentDescription = null, modifier = Modifier.size(14.dp))
+                                    Icon(
+                                        imageVector = if (isNoteHighlight) Icons.Rounded.EditNote else Icons.Rounded.Edit,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(15.dp)
+                                    )
                                     Spacer(modifier = Modifier.width(4.dp))
                                     Text(
-                                        text = stringResource(R.string.add_comment, currentLanguage),
+                                        text = stringResource(
+                                            if (isNoteHighlight) R.string.edit_note_btn else R.string.edit_comment_btn,
+                                            currentLanguage
+                                        ),
                                         fontSize = 11.5.sp,
                                         maxLines = 1,
-                                        softWrap = false
+                                        softWrap = false,
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                 }
                                 FilledTonalButton(
                                     onClick = {
                                         haptics.performClick()
                                         val tab = if (linkedNote != null) 0 else if (highlight.comment.isNotBlank()) 1 else 2
-                                        onOpenInHub(tab, linkedNote?.id)
+                                        onOpenInHub(tab, linkedNote?.id, false)
                                     },
                                     shape = PillShape,
                                     contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
-                                    modifier = Modifier.weight(1.15f).height(36.dp)
+                                    modifier = Modifier.weight(1.1f).height(36.dp)
                                 ) {
                                     Icon(Icons.AutoMirrored.Rounded.OpenInNew, contentDescription = null, modifier = Modifier.size(14.dp))
                                     Spacer(modifier = Modifier.width(4.dp))
@@ -1008,8 +949,10 @@ fun CommentStudyCard(
     ElevatedCard(
         onClick = { if (!editing) { haptics.performClick(); onOpen() } },
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-        modifier = Modifier.fillMaxWidth()
+        colors = CardDefaults.elevatedCardColors(containerColor = editorToolbarBackgroundColor()),
+        modifier = Modifier
+            .fillMaxWidth()
+            .border(1.dp, editorBorderColor(), RoundedCornerShape(16.dp))
     ) {
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(
@@ -1117,8 +1060,10 @@ fun HighlightStudyCard(
     ElevatedCard(
         onClick = { haptics.performClick(); onOpen() },
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-        modifier = Modifier.fillMaxWidth()
+        colors = CardDefaults.elevatedCardColors(containerColor = editorToolbarBackgroundColor()),
+        modifier = Modifier
+            .fillMaxWidth()
+            .border(1.dp, editorBorderColor(), RoundedCornerShape(16.dp))
     ) {
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(

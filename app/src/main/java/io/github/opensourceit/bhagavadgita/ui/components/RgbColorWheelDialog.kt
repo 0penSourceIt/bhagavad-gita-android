@@ -131,11 +131,11 @@ fun HighlightColorPaletteRow(
             onClick = { haptics.performClick(); showRgbWheel = true },
             shape = PillShape,
             color = if (isCustomSelected) HighlightColor.resolveBackground(selectedColorKey, isDark)
-            else MaterialTheme.colorScheme.surfaceVariant,
+            else editorToolbarBackgroundColor(),
             border = BorderStroke(
                 width = if (isCustomSelected) 2.dp else 1.dp,
                 color = if (isCustomSelected) HighlightColor.resolveSwatch(selectedColorKey, isDark)
-                else MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)
+                else editorBorderColor()
             )
         ) {
             Row(

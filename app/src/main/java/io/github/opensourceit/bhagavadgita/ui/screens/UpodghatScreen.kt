@@ -146,7 +146,7 @@ fun UpodghatScreen(
         }
     }
 
-    val fontSize = (baseFontSize * 1.22f).coerceAtLeast(13f)
+    val fontSize = (baseFontSize * 1.22f).coerceAtLeast(9.5f)
     val citationColor = MaterialTheme.colorScheme.primary
     val headingColor = colors.synonymHeading
 
@@ -172,7 +172,7 @@ fun UpodghatScreen(
                             if (event.changes.count { it.pressed } >= 2) {
                                 val zoom = event.calculateZoom()
                                 if (zoom != 1f) {
-                                    baseFontSize = (baseFontSize * zoom).coerceIn(10f, 45f)
+                                    baseFontSize = (baseFontSize * zoom).coerceIn(8f, 45f)
                                     event.changes.forEach { it.consume() }
                                 }
                             }

@@ -20,29 +20,31 @@ object SearchIndexGenerator {
         verseNum: Int,
         fieldType: SearchField,
         language: String,
-        text: String?
+        text: String?,
+        includePurportTrigrams: Boolean = false
     ): SearchIndexFtsEntity? {
         if (text.isNullOrBlank()) return null
         if (verseId <= 0 || chapterNum <= 0 || verseNum <= 0) return null
 
         val normalized = SearchNormalizationEngine.normalize(text)
-        
-        // Exact representation: Use 'normalized' string (cleaned punctuation/case)
+
+        // Exact representation: cleaned punctuation/case
         val contentExact = normalized.normalized
-        
-        // Normalized representation: Use 'roman' (IAST stripped)
-        val contentNormalized = normalized.roman ?: normalized.normalized
-        
-        // Roman representation: Explicitly from Stage 3 roman result
+
+        // Roman representation: IAST stripped / transliterated
         val contentRoman = normalized.roman ?: ""
-        
-        // Phonetic representation: Explicitly from Stage 3 phonetic result
+
+        // Phonetic representation: cross-script phonetic key
         val contentPhonetic = normalized.phonetic ?: ""
-        
-        // Trigrams: Generic sub-word preparation
-        val trigrams = generateTrigrams(normalized.normalized) + 
-                      (normalized.roman?.let { generateTrigrams(it) } ?: emptySet()) +
-                      (normalized.phonetic?.let { generateTrigrams(it) } ?: emptySet())
+
+        // Trigrams: ONLY generated from phonetic (matching SearchQueryBuilder!) to eliminate dead bloat.
+        // For PURPORT, trigrams are opt-in (~20-30 MB extra storage) via user toggle.
+        val shouldIndexTrigrams = fieldType != SearchField.PURPORT || includePurportTrigrams
+        val trigrams = if (shouldIndexTrigrams) {
+            normalized.phonetic?.let { generateTrigrams(it) } ?: emptySet()
+        } else {
+            emptySet()
+        }
 
         return SearchIndexFtsEntity(
             verseId = verseId,
@@ -51,7 +53,6 @@ object SearchIndexGenerator {
             fieldType = fieldType.name,
             language = language,
             contentExact = contentExact,
-            contentNormalized = contentNormalized,
             contentRoman = contentRoman,
             contentPhonetic = contentPhonetic,
             contentTrigrams = trigrams.joinToString(" ")
@@ -90,24 +91,30 @@ object SearchIndexGenerator {
         verseNum: Int,
         sanskrit: String?,
         transliteration: String?,
-        translations: Map<String, VerseTranslationData>?
+        translations: Map<String, VerseTranslationData>?,
+        includePurportTrigrams: Boolean = false,
+        includeCoreFields: Boolean = true
     ): List<SearchIndexFtsEntity> {
         val verseId = (chapterNum * 1000) + verseNum
         val records = mutableListOf<SearchIndexFtsEntity>()
-        
-        // 1. Shlok (sa)
-        generateRecord(verseId, chapterNum, verseNum, SearchField.SHLOK, "sa", sanskrit)?.let { records.add(it) }
-        
-        // 2. Transliteration (sa - usually IAST)
-        generateRecord(verseId, chapterNum, verseNum, SearchField.TRANSLITERATION, "sa", transliteration)?.let { records.add(it) }
-        
+
+        if (includeCoreFields) {
+            // 1. Shlok (sa)
+            generateRecord(verseId, chapterNum, verseNum, SearchField.SHLOK, "sa", sanskrit, includePurportTrigrams)?.let { records.add(it) }
+
+            // 2. Transliteration (sa - usually IAST)
+            generateRecord(verseId, chapterNum, verseNum, SearchField.TRANSLITERATION, "sa", transliteration, includePurportTrigrams)?.let { records.add(it) }
+        }
+
         // 3. Multilingual fields
         translations?.forEach { (lang, data) ->
-            generateRecord(verseId, chapterNum, verseNum, SearchField.TRANSLATION, lang, data.translation)?.let { records.add(it) }
-            generateRecord(verseId, chapterNum, verseNum, SearchField.SHABDARTH, lang, data.wordMeanings)?.let { records.add(it) }
-            generateRecord(verseId, chapterNum, verseNum, SearchField.PURPORT, lang, data.purport)?.let { records.add(it) }
+            if (includeCoreFields) {
+                generateRecord(verseId, chapterNum, verseNum, SearchField.TRANSLATION, lang, data.translation, includePurportTrigrams)?.let { records.add(it) }
+                generateRecord(verseId, chapterNum, verseNum, SearchField.SHABDARTH, lang, data.wordMeanings, includePurportTrigrams)?.let { records.add(it) }
+            }
+            generateRecord(verseId, chapterNum, verseNum, SearchField.PURPORT, lang, data.purport, includePurportTrigrams)?.let { records.add(it) }
         }
-        
+
         return records
     }
 

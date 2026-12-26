@@ -42,32 +42,42 @@ class SearchIndexGeneratorTest {
         // Wait, Stage 3 'normalized' property keeps Unicode NFC, which includes diacritics.
         assertEquals("dhṛtarāṣṭra uvāca", record!!.contentExact)
         
-        // contentNormalized should have stripped diacritics
-        assertEquals("dhrtarastra uvaca", record.contentNormalized)
+        // contentRoman should have stripped diacritics (duplicate contentNormalized removed)
+        assertEquals("dhrtarastra uvaca", record.contentRoman)
         
         // contentPhonetic should have aggressive rules (e.g. v/w)
         assertEquals("dhrtarastra uvaca", record.contentPhonetic)
     }
 
     @Test
+    fun `purport trigrams are strictly opt-in`() {
+        val disabled = SearchIndexGenerator.generateRecord(
+            1001, 1, 1, SearchField.PURPORT, "en", "dharmakshetre kurukshetre",
+            includePurportTrigrams = false
+        )
+        assertEquals("", disabled!!.contentTrigrams)
+
+        val enabled = SearchIndexGenerator.generateRecord(
+            1001, 1, 1, SearchField.PURPORT, "en", "dharmakshetre kurukshetre",
+            includePurportTrigrams = true
+        )
+        assertTrue(enabled!!.contentTrigrams.contains("ksh") || enabled.contentTrigrams.contains("kse"))
+    }
+
+    @Test
     fun `test generic sub-word preparation via trigrams`() {
-        // Word: dharmakshetre (13 chars)
+        // Word: dharmakshetre (indexed via phonetic form matching SearchQueryBuilder)
         val text = "dharmakshetre"
         val record = SearchIndexGenerator.generateRecord(1001, 1, 1, SearchField.TRANSLITERATION, "sa", text)
-        
-        assertNotNull(record)
-        val trigrams = record!!.contentTrigrams
-        
-        // kshetre -> ksh, she, het, etr, tre
-        assertTrue("Trigrams should contain 'ksh'", trigrams.contains("ksh"))
-        assertTrue("Trigrams should contain 'she'", trigrams.contains("she"))
-        assertTrue("Trigrams should contain 'het'", trigrams.contains("het"))
+        val phonetic = record!!.contentPhonetic
+        val trigrams = record.contentTrigrams
+
+        assertTrue("Expected non-empty phonetic trigrams", trigrams.isNotEmpty())
+        assertTrue("Trigrams should contain phonetic 'kse'/'set'/'etr'/'tre'", trigrams.contains(phonetic.substring(phonetic.indexOf("set"), phonetic.indexOf("set") + 3)))
         assertTrue("Trigrams should contain 'etr'", trigrams.contains("etr"))
         assertTrue("Trigrams should contain 'tre'", trigrams.contains("tre"))
-        
-        // dharma -> dha, har, arm, rma
-        assertTrue("Trigrams should contain 'dha'", trigrams.contains("dha"))
-        assertTrue("Trigrams should contain 'har'", trigrams.contains("har"))
+        assertTrue("Trigrams should contain 'arm'", trigrams.contains("arm"))
+        assertTrue("Trigrams should contain 'rma'", trigrams.contains("rma"))
     }
 
     @Test

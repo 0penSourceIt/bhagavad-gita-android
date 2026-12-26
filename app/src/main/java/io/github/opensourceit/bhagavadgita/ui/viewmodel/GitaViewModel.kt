@@ -30,7 +30,8 @@ import javax.inject.Inject
 @HiltViewModel
 class GitaViewModel @Inject constructor(
     private val repository: GitaRepository,
-    private val languageManager: LanguageManager
+    private val languageManager: LanguageManager,
+    private val jsonDataLoader: io.github.opensourceit.bhagavadgita.data.local.JsonDataLoader
 ) : ViewModel() {
 
     // Reactive Chapters list based on current language
@@ -91,6 +92,11 @@ class GitaViewModel @Inject constructor(
     val boldShlok = languageManager.boldShlok
     val showSynonyms = languageManager.showSynonyms
     val baseFontSize = languageManager.baseFontSize
+    val appFontScale = languageManager.appFontScale
+
+    fun setAppFontScale(scale: Float) {
+        languageManager.setAppFontScale(scale)
+    }
 
     fun toggleChapterViewMode() {
         _isChapterGridView.value = !_isChapterGridView.value
@@ -726,6 +732,93 @@ class GitaViewModel @Inject constructor(
     fun completeReaderNoteTutorial() {
         languageManager.setReaderNoteTutorialCompleted(true)
         isReaderNoteTutorialCompleted.value = true
+    }
+
+    val purportSmartSearchEnabled = languageManager.purportSmartSearchEnabled
+    val coreSmartSearchEnabled = languageManager.coreSmartSearchEnabled
+    val purportSmartSearchPromptShown = languageManager.purportSmartSearchPromptShown
+
+    val hideShlok = languageManager.hideShlok
+    val hideTransliteration = languageManager.hideTransliteration
+    val hideSynonyms = languageManager.hideSynonyms
+    val hideTranslation = languageManager.hideTranslation
+    val hidePurport = languageManager.hidePurport
+
+    fun setHideShlok(hidden: Boolean) = languageManager.setHideShlok(hidden)
+    fun setHideTransliteration(hidden: Boolean) = languageManager.setHideTransliteration(hidden)
+    fun setHideSynonyms(hidden: Boolean) = languageManager.setHideSynonyms(hidden)
+    fun setHideTranslation(hidden: Boolean) = languageManager.setHideTranslation(hidden)
+    fun setHidePurport(hidden: Boolean) = languageManager.setHidePurport(hidden)
+
+    private val _isReindexingSearch = MutableStateFlow(false)
+    val isReindexingSearch: StateFlow<Boolean> = _isReindexingSearch.asStateFlow()
+
+    private val _databaseSizeMb = MutableStateFlow(jsonDataLoader.getDatabaseSizeMb())
+    val databaseSizeMb: StateFlow<Float> = _databaseSizeMb.asStateFlow()
+
+    private val _appDataUsage = MutableStateFlow<io.github.opensourceit.bhagavadgita.data.local.AppDataUsageBreakdown?>(null)
+    val appDataUsage: StateFlow<io.github.opensourceit.bhagavadgita.data.local.AppDataUsageBreakdown?> = _appDataUsage.asStateFlow()
+
+    private val _isMeasuringUsage = MutableStateFlow(false)
+    val isMeasuringUsage: StateFlow<Boolean> = _isMeasuringUsage.asStateFlow()
+
+    /**
+     * Strictly on-demand — called ONLY when the user opens App Data Usage screen or taps Refresh.
+     */
+    fun loadAppDataUsage() {
+        if (_isMeasuringUsage.value) return
+        viewModelScope.launch {
+            _isMeasuringUsage.value = true
+            try {
+                _appDataUsage.value = jsonDataLoader.computeAppDataUsage()
+                _databaseSizeMb.value = jsonDataLoader.getDatabaseSizeMb()
+            } finally {
+                _isMeasuringUsage.value = false
+            }
+        }
+    }
+
+    fun refreshDatabaseSize() {
+        _databaseSizeMb.value = jsonDataLoader.getDatabaseSizeMb()
+    }
+
+    fun markPurportSmartSearchPromptShown() {
+        languageManager.setPurportSmartSearchPromptShown(true)
+    }
+
+    fun setCoreSmartSearchEnabled(enabled: Boolean) {
+        if (_isReindexingSearch.value) return
+        languageManager.setCoreSmartSearchEnabled(enabled)
+        viewModelScope.launch {
+            _isReindexingSearch.value = true
+            try {
+                jsonDataLoader.rebuildSearchIndex(
+                    includePurportTrigrams = languageManager.isPurportSmartSearchEnabled(),
+                    includeCoreFields = enabled
+                )
+                _databaseSizeMb.value = jsonDataLoader.getDatabaseSizeMb()
+            } finally {
+                _isReindexingSearch.value = false
+            }
+        }
+    }
+
+    fun setPurportSmartSearchEnabled(enabled: Boolean) {
+        if (_isReindexingSearch.value) return
+        languageManager.setPurportSmartSearchEnabled(enabled)
+        languageManager.setPurportSmartSearchPromptShown(true)
+        viewModelScope.launch {
+            _isReindexingSearch.value = true
+            try {
+                jsonDataLoader.rebuildSearchIndex(
+                    includePurportTrigrams = enabled,
+                    includeCoreFields = languageManager.isCoreSmartSearchEnabled()
+                )
+                _databaseSizeMb.value = jsonDataLoader.getDatabaseSizeMb()
+            } finally {
+                _isReindexingSearch.value = false
+            }
+        }
     }
 
     fun getLastReadChapter() = languageManager.getLastReadChapter()

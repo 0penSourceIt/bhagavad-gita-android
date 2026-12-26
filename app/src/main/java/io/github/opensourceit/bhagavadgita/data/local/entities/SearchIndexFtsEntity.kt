@@ -17,9 +17,8 @@ data class SearchIndexFtsEntity(
     @ColumnInfo(name = "field_type") val fieldType: String,
     @ColumnInfo(name = "language") val language: String,
     
-    // Representations
+    // Representations (duplicate content_normalized removed to save SQLite storage)
     @ColumnInfo(name = "content_exact") val contentExact: String,
-    @ColumnInfo(name = "content_normalized") val contentNormalized: String,
     @ColumnInfo(name = "content_roman") val contentRoman: String,
     @ColumnInfo(name = "content_phonetic") val contentPhonetic: String,
     @ColumnInfo(name = "content_trigrams") val contentTrigrams: String

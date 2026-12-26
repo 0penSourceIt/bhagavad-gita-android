@@ -8,6 +8,7 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -88,6 +89,9 @@ import io.github.opensourceit.bhagavadgita.data.local.entities.NoteEntity
 import io.github.opensourceit.bhagavadgita.ui.components.DeleteConfirmationDialog
 import io.github.opensourceit.bhagavadgita.ui.components.RichNoteEditor
 import io.github.opensourceit.bhagavadgita.ui.components.StudyHubHintBanner
+import io.github.opensourceit.bhagavadgita.ui.components.editorBorderColor
+import io.github.opensourceit.bhagavadgita.ui.components.editorInputBackgroundColor
+import io.github.opensourceit.bhagavadgita.ui.components.editorToolbarBackgroundColor
 import io.github.opensourceit.bhagavadgita.ui.theme.LocalFontConfig
 import io.github.opensourceit.bhagavadgita.ui.theme.PillShape
 import io.github.opensourceit.bhagavadgita.ui.viewmodel.GitaViewModel
@@ -137,7 +141,7 @@ fun VerseStudyHubSheetContent(
         mutableStateOf(
             when {
                 pendingLinkedHighlight != null -> -1 // -1 = creating a new linked note
-                initialReadMode && initialNoteId != null -> initialNoteId
+                initialNoteId != null -> initialNoteId
                 else -> null
             }
         )
@@ -388,7 +392,12 @@ fun VerseStudyHubSheetContent(
                                         modifier = Modifier.padding(vertical = 16.dp)
                                     )
                                 } else {
+                                    val linkedByNote = remember(highlights) {
+                                        highlights.filter { it.linkedNoteId != null }.associateBy { it.linkedNoteId!! }
+                                    }
+                                    val fontConfig = LocalFontConfig.current
                                     verseNotes.forEach { note ->
+                                        val linkedHl = linkedByNote[note.id]
                                         ElevatedCard(
                                             onClick = {
                                                 haptics.performClick()
@@ -396,10 +405,12 @@ fun VerseStudyHubSheetContent(
                                                 isReadMode = true
                                             },
                                             shape = RoundedCornerShape(14.dp),
-                                            colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-                                            modifier = Modifier.fillMaxWidth()
+                                            colors = CardDefaults.elevatedCardColors(containerColor = editorToolbarBackgroundColor()),
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .border(1.dp, editorBorderColor(), RoundedCornerShape(14.dp))
                                         ) {
-                                            Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                            Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                                 Row(
                                                     modifier = Modifier.fillMaxWidth(),
                                                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -424,6 +435,28 @@ fun VerseStudyHubSheetContent(
                                                             contentDescription = null,
                                                             tint = if (note.isPinned) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                                                             modifier = Modifier.size(16.dp)
+                                                        )
+                                                    }
+                                                }
+                                                if (linkedHl != null) {
+                                                    val hlBg = HighlightColor.resolveBackground(linkedHl.colorKey, isDark)
+                                                    val hlInk = HighlightColor.resolveInk(linkedHl.colorKey, isDark)
+                                                    val hlSwatch = HighlightColor.resolveSwatch(linkedHl.colorKey, isDark)
+                                                    val hlHasDev = linkedHl.selectedText.any { it in '\u0900'..'\u097F' }
+                                                    Surface(
+                                                        shape = RoundedCornerShape(9.dp),
+                                                        color = hlBg.copy(alpha = if (isDark) 0.72f else 0.85f),
+                                                        border = BorderStroke(1.dp, hlSwatch.copy(alpha = 0.5f)),
+                                                        modifier = Modifier.fillMaxWidth()
+                                                    ) {
+                                                        Text(
+                                                            text = "“${linkedHl.selectedText}”",
+                                                            fontFamily = if (hlHasDev) fontConfig.devanagariFont else fontConfig.englishFont,
+                                                            fontSize = 12.sp,
+                                                            maxLines = 2,
+                                                            overflow = TextOverflow.Ellipsis,
+                                                            color = hlInk,
+                                                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp)
                                                         )
                                                     }
                                                 }
@@ -660,12 +693,21 @@ private fun NoteEditModePane(
         )
 
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+            val inputBg = editorInputBackgroundColor()
+            val inputBorder = editorBorderColor()
             OutlinedTextField(
                 value = title,
                 onValueChange = { title = it },
                 singleLine = true,
                 placeholder = { Text(stringResource(R.string.note_title_placeholder, currentLanguage)) },
                 shape = RoundedCornerShape(12.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedContainerColor = inputBg,
+                    unfocusedContainerColor = inputBg,
+                    focusedBorderColor = MaterialTheme.colorScheme.primary,
+                    unfocusedBorderColor = inputBorder,
+                    cursorColor = MaterialTheme.colorScheme.primary
+                ),
                 modifier = Modifier.weight(1f)
             )
             IconButton(onClick = { isPinned = !isPinned }) {

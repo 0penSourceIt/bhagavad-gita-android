@@ -25,9 +25,6 @@ interface GitaDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertPurport(purport: PurportEntity)
 
-    @Insert(onConflict = OnConflictStrategy.IGNORE)
-    suspend fun insertFtsVerse(ftsVerse: FtsVerseTranslationEntity)
-
     @Query("SELECT * FROM verses WHERE verse_id = :id")
     suspend fun getVerseById(id: Int): VerseEntity?
 
@@ -36,9 +33,6 @@ interface GitaDao {
 
     @Query("SELECT * FROM purports WHERE verse_id = :id AND language = :lang")
     suspend fun getPurportById(id: Int, lang: String): PurportEntity?
-
-    @Query("DELETE FROM fts_verse_translation WHERE verse_id = :verseId AND language = :lang")
-    suspend fun deleteFtsVerse(verseId: Int, lang: String)
 
     @Query("SELECT * FROM chapters WHERE chapter_id = :id")
     suspend fun getChapterByIdSync(id: Int): ChapterEntity?

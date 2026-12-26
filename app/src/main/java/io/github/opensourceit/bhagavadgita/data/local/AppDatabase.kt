@@ -16,7 +16,6 @@ import io.github.opensourceit.bhagavadgita.data.local.entities.*
         VerseEntity::class,
         VerseTranslationEntity::class,
         PurportEntity::class,
-        FtsVerseTranslationEntity::class,
         BookmarkEntity::class,
         BookmarkCollectionEntity::class,
         NoteEntity::class,
@@ -25,7 +24,7 @@ import io.github.opensourceit.bhagavadgita.data.local.entities.*
         SearchIndexFtsEntity::class,
         SearchIndexMetadataEntity::class
     ],
-    version = 25,
+    version = 26,
     exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -89,6 +88,30 @@ abstract class AppDatabase : RoomDatabase() {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE `highlights` ADD COLUMN `comment` TEXT NOT NULL DEFAULT ''")
                 db.execSQL("ALTER TABLE `highlights` ADD COLUMN `linked_note_id` INTEGER")
+            }
+        }
+
+        val MIGRATION_25_26 = object : Migration(25, 26) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                // Remove dead unused v1 FTS table (~10-15 MB saved)
+                db.execSQL("DROP TABLE IF EXISTS `fts_verse_translation`")
+                // Rebuild lean search_index_fts without duplicate content_normalized column
+                db.execSQL("DROP TABLE IF EXISTS `search_index_fts`")
+                db.execSQL(
+                    "CREATE VIRTUAL TABLE IF NOT EXISTS `search_index_fts` USING FTS4(" +
+                        "`verse_id` INTEGER NOT NULL, " +
+                        "`chapter_num` INTEGER NOT NULL, " +
+                        "`verse_num` INTEGER NOT NULL, " +
+                        "`field_type` TEXT NOT NULL, " +
+                        "`language` TEXT NOT NULL, " +
+                        "`content_exact` TEXT NOT NULL, " +
+                        "`content_roman` TEXT NOT NULL, " +
+                        "`content_phonetic` TEXT NOT NULL, " +
+                        "`content_trigrams` TEXT NOT NULL, " +
+                        "tokenize=unicode61)"
+                )
+                // Force one-time clean re-index + VACUUM on next launch (user data untouched!)
+                db.execSQL("DELETE FROM `search_index_metadata` WHERE `key` = 'search_index_version'")
             }
         }
     }

@@ -30,9 +30,6 @@ object SearchMatchMapper {
         if (entity.contentExact.contains(qExact, ignoreCase = true)) {
             matchTypes.add(MatchType.EXACT)
         }
-        if (entity.contentNormalized.contains(qRoman, ignoreCase = true)) {
-            matchTypes.add(MatchType.NORMALIZED)
-        }
         if (qRoman.isNotEmpty() && entity.contentRoman.contains(qRoman, ignoreCase = true)) {
             matchTypes.add(MatchType.ROMAN)
         }

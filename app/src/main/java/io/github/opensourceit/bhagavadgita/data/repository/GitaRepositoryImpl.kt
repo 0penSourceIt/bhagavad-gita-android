@@ -92,7 +92,6 @@ class GitaRepositoryImpl @Inject constructor(
         } else {
             val fetched = searchDao.searchIndexAdvanced(
                 exactQuery = querySet.exact,
-                normalizedQuery = querySet.normalized,
                 romanQuery = querySet.roman,
                 phoneticQuery = querySet.phonetic,
                 trigramQuery = querySet.trigram

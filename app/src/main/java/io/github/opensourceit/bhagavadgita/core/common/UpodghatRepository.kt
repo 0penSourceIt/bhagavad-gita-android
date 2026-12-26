@@ -11,8 +11,8 @@ data class UpodghatSection(
 )
 
 private data class UpodghatFile(
-    @SerializedName("source") val source: String = "",
-    @SerializedName("languages") val languages: Map<String, List<UpodghatSection>> = emptyMap()
+    @SerializedName("source") val source: String? = "",
+    @SerializedName("languages") val languages: Map<String, List<UpodghatSection>>? = emptyMap()
 )
 
 /**
@@ -26,23 +26,33 @@ object UpodghatRepository {
     private var cachedFile: UpodghatFile? = null
 
     fun parseSections(json: String, languageCode: String): List<UpodghatSection> {
-        val data = Gson().fromJson(json, UpodghatFile::class.java)
+        val data = try {
+            Gson().fromJson(json, UpodghatFile::class.java)
+        } catch (_: Exception) {
+            null
+        } ?: return emptyList()
+        val langs = data.languages ?: return emptyList()
         val key = languageCode.lowercase()
-        return data.languages[key]
-            ?: data.languages["en"]
+        return langs[key]
+            ?: langs["en"]
             ?: emptyList()
     }
 
     fun getSections(context: Context, languageCode: String): List<UpodghatSection> {
         val data = cachedFile ?: synchronized(this) {
             cachedFile ?: run {
-                val json = context.assets.open(ASSET_PATH).bufferedReader(Charsets.UTF_8).use { it.readText() }
-                Gson().fromJson(json, UpodghatFile::class.java)
-            }.also { cachedFile = it }
-        }
+                try {
+                    val json = context.assets.open(ASSET_PATH).bufferedReader(Charsets.UTF_8).use { it.readText() }
+                    Gson().fromJson(json, UpodghatFile::class.java)
+                } catch (_: Exception) {
+                    null
+                }
+            }?.also { cachedFile = it }
+        } ?: return emptyList()
+        val langs = data.languages ?: return emptyList()
         val key = languageCode.lowercase()
-        return data.languages[key]
-            ?: data.languages["en"]
+        return langs[key]
+            ?: langs["en"]
             ?: emptyList()
     }
 }

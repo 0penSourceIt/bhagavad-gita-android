@@ -28,6 +28,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -50,6 +51,8 @@ import io.github.opensourceit.bhagavadgita.core.common.rememberAppHaptics
 import io.github.opensourceit.bhagavadgita.core.common.stringResource
 import io.github.opensourceit.bhagavadgita.ui.components.HighlightColorPaletteRow
 import io.github.opensourceit.bhagavadgita.ui.components.RichNoteEditor
+import io.github.opensourceit.bhagavadgita.ui.components.editorBorderColor
+import io.github.opensourceit.bhagavadgita.ui.components.editorInputBackgroundColor
 import io.github.opensourceit.bhagavadgita.ui.theme.LocalFontConfig
 import io.github.opensourceit.bhagavadgita.ui.theme.PillShape
 
@@ -254,12 +257,21 @@ fun AdaptiveHighlightSheetContent(
                     lang = currentLanguage
                 )
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                    val inputBg = editorInputBackgroundColor()
+                    val inputBorder = editorBorderColor()
                     OutlinedTextField(
                         value = noteTitle,
                         onValueChange = { noteTitle = it },
                         singleLine = true,
                         placeholder = { Text(stringResource(R.string.note_title_placeholder, currentLanguage)) },
                         shape = RoundedCornerShape(12.dp),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedContainerColor = inputBg,
+                            unfocusedContainerColor = inputBg,
+                            focusedBorderColor = MaterialTheme.colorScheme.primary,
+                            unfocusedBorderColor = inputBorder,
+                            cursorColor = MaterialTheme.colorScheme.primary
+                        ),
                         modifier = Modifier.weight(1f)
                     )
                     IconButton(onClick = { notePinned = !notePinned }) {

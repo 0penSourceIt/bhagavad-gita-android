@@ -95,6 +95,7 @@ sealed class Screen(val route: String) {
     object Notes : Screen("notes")
     object Upodghat : Screen("upodghat")
     object GuruParampara : Screen("guru_parampara")
+    object AppDataUsage : Screen("app_data_usage")
 }
 
 fun NavController.popBackStackSafely(): Boolean {
@@ -264,18 +265,30 @@ fun NavGraph() {
             HomeDestination(
                 viewModel = viewModel,
                 navController = navController,
-                onNavigateToChapters = { navController.navigate(Screen.Chapters.route) },
-                onNavigateToProfile = { navController.navigate(Screen.Profile.route) },
-                onNavigateToSearch = { navController.navigate(Screen.Search.createRoute()) }
+                onNavigateToChapters = {
+                    navController.navigate(Screen.Chapters.route) { launchSingleTop = true }
+                },
+                onNavigateToProfile = {
+                    navController.navigate(Screen.Profile.route) { launchSingleTop = true }
+                },
+                onNavigateToSearch = {
+                    navController.navigate(Screen.Search.createRoute()) { launchSingleTop = true }
+                }
             )
         }
         composable(Screen.Chapters.route) {
             ChaptersDestination(
                 viewModel = viewModel,
                 navController = navController,
-                onNavigateToHome = { navController.navigate(Screen.Home.route) },
-                onNavigateToProfile = { navController.navigate(Screen.Profile.route) },
-                onNavigateToSearch = { navController.navigate(Screen.Search.createRoute()) }
+                onNavigateToHome = {
+                    navController.navigate(Screen.Home.route) { launchSingleTop = true }
+                },
+                onNavigateToProfile = {
+                    navController.navigate(Screen.Profile.route) { launchSingleTop = true }
+                },
+                onNavigateToSearch = {
+                    navController.navigate(Screen.Search.createRoute()) { launchSingleTop = true }
+                }
             )
         }
         composable(
@@ -292,7 +305,16 @@ fun NavGraph() {
                 viewModel = viewModel,
                 navController = navController,
                 initialChapterId = argChapter,
-                onBack = { navController.popBackStackSafely() }
+                onBack = { navController.popBackStackSafely() },
+                onHomeClick = {
+                    navController.navigate(Screen.Home.route) { launchSingleTop = true }
+                },
+                onChaptersClick = {
+                    navController.navigate(Screen.Chapters.route) { launchSingleTop = true }
+                },
+                onProfileClick = {
+                    navController.navigate(Screen.Profile.route) { launchSingleTop = true }
+                }
             )
         }
         composable(
@@ -373,6 +395,12 @@ fun NavGraph() {
                 onOpenBgVerse = { chId, vNum ->
                     navController.navigate(Screen.VerseReader.createRoute(chId, vNum))
                 },
+                onNavigateToChapter = { chId ->
+                    navController.navigate(Screen.ChapterDetail.createRoute(chId))
+                },
+                onNavigateToProfile = {
+                    navController.navigate(Screen.Profile.route)
+                },
                 initialOpenNotesTab = openNotesTab,
                 initialReadMode = readMode,
                 initialNoteId = noteId
@@ -382,9 +410,16 @@ fun NavGraph() {
             ProfileDestination(
                 viewModel = viewModel,
                 navController = navController,
-                onNavigateToHome = { navController.navigate(Screen.Home.route) },
-                onNavigateToChapters = { navController.navigate(Screen.Chapters.route) },
-                onNavigateToSearch = { navController.navigate(Screen.Search.createRoute()) }
+                onNavigateToHome = {
+                    navController.navigate(Screen.Home.route) { launchSingleTop = true }
+                },
+                onNavigateToChapters = {
+                    navController.navigate(Screen.Chapters.route) { launchSingleTop = true }
+                },
+                onNavigateToSearch = {
+                    navController.navigate(Screen.Search.createRoute()) { launchSingleTop = true }
+                },
+                onBackClick = { navController.popBackStackSafely() }
             )
         }
         composable(Screen.Bookmarks.route) {
@@ -433,6 +468,9 @@ fun NavGraph() {
         }
         composable(Screen.GuruParampara.route) {
             GuruParamparaScreen(viewModel = viewModel, onBack = { navController.popBackStackSafely() })
+        }
+        composable(Screen.AppDataUsage.route) {
+            AppDataUsageScreen(viewModel = viewModel, onBack = { navController.popBackStackSafely() })
         }
     }
     }
@@ -637,6 +675,9 @@ private fun SearchDestination(
     val recentSearches by searchViewModel.recentSearches.collectAsState()
     val bookmarks by viewModel.bookmarks.collectAsState()
     val currentLanguage by viewModel.currentLanguage.collectAsState()
+    val purportSmartSearchEnabled by viewModel.purportSmartSearchEnabled.collectAsState()
+    val purportSmartSearchPromptShown by viewModel.purportSmartSearchPromptShown.collectAsState()
+    val isReindexingSearch by viewModel.isReindexingSearch.collectAsState()
 
     io.github.opensourceit.bhagavadgita.ui.screens.search.SearchScreen(
         query = query,
@@ -675,7 +716,12 @@ private fun SearchDestination(
         onHomeClick = onHomeClick,
         onChaptersClick = onChaptersClick,
         onProfileClick = onProfileClick,
-        showBottomBar = showBottomBar
+        showBottomBar = showBottomBar,
+        purportSmartSearchEnabled = purportSmartSearchEnabled,
+        purportSmartSearchPromptShown = purportSmartSearchPromptShown,
+        isReindexingSearch = isReindexingSearch,
+        onSetPurportSmartSearchEnabled = { viewModel.setPurportSmartSearchEnabled(it) },
+        onDismissPurportSmartSearchPrompt = { viewModel.markPurportSmartSearchPromptShown() }
     )
 }
 
@@ -686,7 +732,8 @@ private fun ProfileDestination(
     onNavigateToHome: () -> Unit,
     onNavigateToChapters: () -> Unit,
     onNavigateToSearch: () -> Unit,
-    showBottomBar: Boolean = true
+    showBottomBar: Boolean = true,
+    onBackClick: (() -> Unit)? = null
 ) {
     ProfileScreen(
         viewModel = viewModel,
@@ -695,6 +742,8 @@ private fun ProfileDestination(
         onNavigateToSearch = onNavigateToSearch,
         onNavigateToBookmarks = { navController.navigate(Screen.Bookmarks.route) },
         onNavigateToNotes = { navController.navigate(Screen.Notes.route) },
-        showBottomBar = showBottomBar
+        onNavigateToDataUsage = { navController.navigate(Screen.AppDataUsage.route) },
+        showBottomBar = showBottomBar,
+        onBackClick = onBackClick
     )
 }

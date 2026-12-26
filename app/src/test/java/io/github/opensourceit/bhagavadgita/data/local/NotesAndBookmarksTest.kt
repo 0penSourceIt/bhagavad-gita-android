@@ -127,7 +127,8 @@ class NotesAndBookmarksTest {
             repository.toggleBookmark(3, 10)
         }
 
-        val viewModel = GitaViewModel(repository, LanguageManager(context))
+        val lm = LanguageManager(context)
+        val viewModel = GitaViewModel(repository, lm, JsonDataLoader(context, db.gitaDao(), db.searchDao(), db, lm))
 
         // Default: no chapter selected -> returns all 3 bookmarks
         assertEquals(3, awaitState(viewModel.filteredBookmarks) { it.size == 3 }.size)
@@ -207,7 +208,8 @@ class NotesAndBookmarksTest {
             repository.saveNote(3, 10, "Note 3")
         }
 
-        val viewModel = GitaViewModel(repository, LanguageManager(context))
+        val lm = LanguageManager(context)
+        val viewModel = GitaViewModel(repository, lm, JsonDataLoader(context, db.gitaDao(), db.searchDao(), db, lm))
 
         // Default: no chapter selected -> returns all 3 notes
         assertEquals(3, awaitState(viewModel.filteredNotes) { it.size == 3 }.size)
@@ -271,7 +273,7 @@ class NotesAndBookmarksTest {
         }
 
         // ViewModel delete clears draft immediately and removes note from DB
-        val viewModel = GitaViewModel(repository, languageManager)
+        val viewModel = GitaViewModel(repository, languageManager, JsonDataLoader(context, db.gitaDao(), db.searchDao(), db, languageManager))
         viewModel.deleteNote(2, 47)
         assertNull(languageManager.getNoteDraft(2, 47))
         assertTrue(awaitState(viewModel.allNotes) { it.isEmpty() }.isEmpty())
@@ -285,7 +287,8 @@ class NotesAndBookmarksTest {
             repository.saveNote(12, 13, "Devotee qualities of love", "bhakti,favorite")
         }
 
-        val viewModel = GitaViewModel(repository, LanguageManager(context))
+        val lm = LanguageManager(context)
+        val viewModel = GitaViewModel(repository, lm, JsonDataLoader(context, db.gitaDao(), db.searchDao(), db, lm))
         assertEquals(3, awaitState(viewModel.filteredNotes) { it.size == 3 }.size)
 
         // Tag filter: FAVORITE -> 2 notes (2.47, 12.13)

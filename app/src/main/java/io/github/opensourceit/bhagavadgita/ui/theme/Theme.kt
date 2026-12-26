@@ -101,6 +101,7 @@ fun GitaTheme(
     dynamicColor: Boolean = false,
     fontConfig: FontConfig = FontConfig(),
     currentLanguage: String = AppLanguage.ENGLISH.code,
+    appFontScale: Float = 1.0f,
     onSystemBarBackgroundChanged: ((Color) -> Unit)? = null,
     content: @Composable () -> Unit
 ) {
@@ -153,15 +154,27 @@ fun GitaTheme(
 
     val baseDensity = LocalDensity.current
     val opticalFontScale = opticalFontScaleFor(currentLanguage, fontConfig.devanagariOption)
-    val scaledDensity = remember(baseDensity, opticalFontScale) {
-        if (opticalFontScale == 1.0f) {
+    val effectiveFontScale = opticalFontScale * appFontScale.coerceIn(0.80f, 1.30f)
+    val scaledDensity = remember(baseDensity, effectiveFontScale) {
+        if (effectiveFontScale == 1.0f) {
             baseDensity
         } else {
             Density(
                 density = baseDensity.density,
-                fontScale = baseDensity.fontScale * opticalFontScale
+                fontScale = baseDensity.fontScale * effectiveFontScale
             )
         }
+    }
+
+    val activeAppFontFamily = remember(currentLanguage, fontConfig.devanagariFont, fontConfig.englishFont) {
+        if (currentLanguage == AppLanguage.HINDI.code || currentLanguage == AppLanguage.MARATHI.code) {
+            fontConfig.devanagariFont
+        } else {
+            fontConfig.englishFont
+        }
+    }
+    val appTypography = remember(activeAppFontFamily) {
+        buildGitaTypography(activeAppFontFamily)
     }
 
     CompositionLocalProvider(
@@ -171,7 +184,7 @@ fun GitaTheme(
     ) {
         MaterialTheme(
             colorScheme = colorScheme,
-            typography = Typography,
+            typography = appTypography,
             shapes = GitaShapes,
             content = content
         )

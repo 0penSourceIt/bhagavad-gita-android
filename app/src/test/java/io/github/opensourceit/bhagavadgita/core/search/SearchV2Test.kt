@@ -55,7 +55,6 @@ class SearchV2Test {
             fieldType = SearchField.PURPORT.name,
             language = "en",
             contentExact = "bhaskar follows dharma in a normal way",
-            contentNormalized = "bhaskar follows dharma in a normal way",
             contentRoman = "bhaskar follows dharma in a normal way",
             contentPhonetic = "bhaskar follows dharma in a normal way",
             contentTrigrams = "bha has ask ska kar dhb har arm rma nor orm mal"
@@ -75,7 +74,6 @@ class SearchV2Test {
             fieldType = SearchField.TRANSLATION.name,
             language = "en",
             contentExact = "karma alone is your right",
-            contentNormalized = "karma alone is your right",
             contentRoman = "karma alone is your right",
             contentPhonetic = "karma alone is your right",
             contentTrigrams = ""
@@ -85,7 +83,6 @@ class SearchV2Test {
             chapterNum = 4,
             verseNum = 18,
             contentExact = "akarman is inaction",
-            contentNormalized = "akarman is inaction",
             contentRoman = "akarman is inaction",
             contentPhonetic = "akarman is inaction"
         )

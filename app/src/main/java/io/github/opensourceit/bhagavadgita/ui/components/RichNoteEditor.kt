@@ -44,6 +44,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
@@ -56,6 +59,35 @@ import io.github.opensourceit.bhagavadgita.core.common.format
 import io.github.opensourceit.bhagavadgita.core.common.rememberAppHaptics
 import io.github.opensourceit.bhagavadgita.core.common.stringResource
 import io.github.opensourceit.bhagavadgita.ui.theme.PillShape
+
+/**
+ * Dynamic darker surface tokens for note/comment toolbars, input boxes, and the "More" color button.
+ * Provides crisp visual separation against Light, Sepia, Dark, and AMOLED sheet/dialog backgrounds.
+ */
+@Composable
+fun editorToolbarBackgroundColor(): Color {
+    val surface = MaterialTheme.colorScheme.surface
+    val surfaceVariant = MaterialTheme.colorScheme.surfaceVariant
+    return if (surface.luminance() < 0.25f) {
+        Color.Black.copy(alpha = 0.50f).compositeOver(surface)
+    } else {
+        Color.Black.copy(alpha = 0.10f).compositeOver(surfaceVariant)
+    }
+}
+
+@Composable
+fun editorInputBackgroundColor(): Color {
+    val surface = MaterialTheme.colorScheme.surface
+    val surfaceVariant = MaterialTheme.colorScheme.surfaceVariant
+    return if (surface.luminance() < 0.25f) {
+        Color.Black.copy(alpha = 0.42f).compositeOver(surface)
+    } else {
+        Color.Black.copy(alpha = 0.06f).compositeOver(surfaceVariant)
+    }
+}
+
+@Composable
+fun editorBorderColor(): Color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.28f)
 
 /**
  * Single-Source-of-Truth rich text editor reused across:
@@ -105,24 +137,43 @@ fun RichNoteEditor(
         val s = minOf(value.selection.start, value.selection.end).coerceIn(0, t.length)
         val e = maxOf(value.selection.start, value.selection.end).coerceIn(s, t.length)
         val updated: String
-        val cursor: Int
+        val selection: TextRange
         if (linePrefix) {
             val ls = t.lastIndexOf('\n', (s - 1).coerceAtLeast(0)).let { if (it < 0) 0 else it + 1 }
             updated = t.substring(0, ls) + prefix + t.substring(ls)
-            cursor = e + prefix.length
+            selection = if (s == e) {
+                TextRange((e + prefix.length).coerceIn(0, updated.length))
+            } else {
+                TextRange(
+                    (s + prefix.length).coerceIn(0, updated.length),
+                    (e + prefix.length).coerceIn(0, updated.length)
+                )
+            }
         } else {
             val sel = t.substring(s, e)
             updated = t.substring(0, s) + prefix + sel + suffix + t.substring(e)
-            cursor = if (sel.isEmpty()) s + prefix.length else e + prefix.length + suffix.length
+            // Keep wrapped text selected so multiple tools (Bold + Italic + Underline) stack layer-by-layer!
+            selection = if (sel.isEmpty()) {
+                TextRange((s + prefix.length).coerceIn(0, updated.length))
+            } else {
+                TextRange(
+                    s.coerceIn(0, updated.length),
+                    (e + prefix.length + suffix.length).coerceIn(0, updated.length)
+                )
+            }
         }
-        onValueChange(TextFieldValue(updated, TextRange(cursor.coerceIn(0, updated.length))))
+        onValueChange(TextFieldValue(updated, selection))
     }
+
+    val toolbarBg = editorToolbarBackgroundColor()
+    val inputBg = editorInputBackgroundColor()
+    val borderColor = editorBorderColor()
 
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Surface(
             shape = RoundedCornerShape(12.dp),
-            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.22f)),
+            color = toolbarBg,
+            border = BorderStroke(1.dp, borderColor),
             modifier = Modifier.fillMaxWidth()
         ) {
             Row(
@@ -189,8 +240,10 @@ fun RichNoteEditor(
             placeholder = { Text(placeholder) },
             shape = RoundedCornerShape(14.dp),
             colors = OutlinedTextFieldDefaults.colors(
+                focusedContainerColor = inputBg,
+                unfocusedContainerColor = inputBg,
                 focusedBorderColor = MaterialTheme.colorScheme.primary,
-                unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f),
+                unfocusedBorderColor = borderColor,
                 cursorColor = MaterialTheme.colorScheme.primary
             ),
             modifier = Modifier

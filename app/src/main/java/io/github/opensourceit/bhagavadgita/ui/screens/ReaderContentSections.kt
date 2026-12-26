@@ -54,12 +54,13 @@ import io.github.opensourceit.bhagavadgita.ui.theme.PillShape
 import io.github.opensourceit.bhagavadgita.ui.theme.getContentFontFamily
 
 @Composable
-fun VerseEyebrowBadge(label: String, modifier: Modifier = Modifier) {
-    Surface(
-        modifier = modifier,
-        shape = PillShape,
-        color = MaterialTheme.colorScheme.primaryContainer
-    ) {
+fun VerseEyebrowBadge(
+    label: String,
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null
+) {
+    val haptics = rememberAppHaptics()
+    val content: @Composable () -> Unit = {
         Text(
             text = label.uppercase(),
             style = MaterialTheme.typography.labelSmall,
@@ -69,6 +70,27 @@ fun VerseEyebrowBadge(label: String, modifier: Modifier = Modifier) {
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
         )
     }
+
+    if (onClick != null) {
+        Surface(
+            onClick = {
+                haptics.performClick()
+                onClick()
+            },
+            modifier = modifier,
+            shape = PillShape,
+            color = MaterialTheme.colorScheme.primaryContainer,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.22f)),
+            content = content
+        )
+    } else {
+        Surface(
+            modifier = modifier,
+            shape = PillShape,
+            color = MaterialTheme.colorScheme.primaryContainer,
+            content = content
+        )
+    }
 }
 
 @Composable
@@ -76,7 +98,7 @@ fun SynonymsSection(text: String, baseFontSize: Float, lang: String) {
     val colors = AppColors.current
     val termColor = colors.synonymTerm
     val defColor = colors.synonymDefinition
-    val fontSize = (baseFontSize * 1.15f).coerceAtLeast(13f)
+    val fontSize = (baseFontSize * 1.15f).coerceAtLeast(9.5f)
 
     val synonyms = remember(text) { SynonymParser.parse(text) }
 
@@ -156,7 +178,7 @@ fun EditorialTranslationBlock(
 ) {
     val colors = AppColors.current
     val haptics = rememberAppHaptics()
-    val fontSize = (baseFontSize * 1.3f).coerceAtLeast(15f)
+    val fontSize = (baseFontSize * 1.3f).coerceAtLeast(10.5f)
     val accentColor = colors.haldiText
 
     Column(modifier = Modifier.fillMaxWidth()) {
@@ -252,7 +274,7 @@ fun PurportSection(
     val colors = AppColors.current
     val headingColor = colors.synonymHeading
     val citationColor = MaterialTheme.colorScheme.primary
-    val fontSize = (baseFontSize * 1.22f).coerceAtLeast(14f)
+    val fontSize = (baseFontSize * 1.22f).coerceAtLeast(9.5f)
     val blocks = remember(purport) { PurportFormatter.parseBlocks(purport) }
 
     Column(modifier = Modifier.fillMaxWidth()) {

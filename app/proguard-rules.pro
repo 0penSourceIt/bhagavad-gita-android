@@ -39,5 +39,14 @@
 -keep class io.github.opensourceit.bhagavadgita.data.local.CommonVerseRecord { *; }
 -keep class io.github.opensourceit.bhagavadgita.data.local.LanguageContentJson { *; }
 -keep class io.github.opensourceit.bhagavadgita.data.local.LanguageVerseRecord { *; }
+-keep class io.github.opensourceit.bhagavadgita.core.common.UpodghatFile { *; }
+-keep class io.github.opensourceit.bhagavadgita.core.common.UpodghatSection { *; }
+-keep class io.github.opensourceit.bhagavadgita.core.common.JournalBackupPayload { *; }
+-keep class io.github.opensourceit.bhagavadgita.core.common.UserPreferencesBackup { *; }
+-keep class io.github.opensourceit.bhagavadgita.data.local.entities.NoteEntity { *; }
+-keep class io.github.opensourceit.bhagavadgita.data.local.entities.HighlightEntity { *; }
+-keep class io.github.opensourceit.bhagavadgita.data.local.entities.BookmarkEntity { *; }
+-keep class io.github.opensourceit.bhagavadgita.data.local.entities.BookmarkCollectionEntity { *; }
+-keep class io.github.opensourceit.bhagavadgita.data.local.entities.ReadingHistoryEntity { *; }
 -keep class com.google.gson.reflect.TypeToken { *; }
 -keep class * extends com.google.gson.reflect.TypeToken
