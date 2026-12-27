@@ -382,4 +382,8 @@
     <string name="share_as_image">Share as Image</string>
     <string name="tutorial_navbar_style_title">Change Navbar Style</string>
     <string name="tutorial_navbar_style_desc">You can change the bottom bar look anytime — pick Classic, Inverted Classic, Frosted, or Tinted glass.</string>
+    <string name="unsaved_changes_title">Unsaved Changes</string>
+    <string name="unsaved_changes_message">You have unsaved text. Do you want to leave or keep writing?</string>
+    <string name="unsaved_keep_writing">Keep Writing</string>
+    <string name="unsaved_leave">Leave</string>
 </resources>

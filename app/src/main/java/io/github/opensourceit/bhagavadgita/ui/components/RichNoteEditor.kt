@@ -34,6 +34,8 @@ import androidx.compose.material.icons.rounded.FormatItalic
 import androidx.compose.material.icons.rounded.FormatQuote
 import androidx.compose.material.icons.rounded.FormatUnderlined
 import androidx.compose.material.icons.rounded.Mic
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -41,6 +43,8 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -435,4 +439,67 @@ fun RichNoteEditor(
             }
         }
     }
+}
+
+/**
+ * SSOT confirmation dialog shown across EVERY Note & Comment editor whenever the user tries to
+ * leave (slide-down, system Back, close, or cancel) with unsaved typing.
+ */
+@Composable
+fun UnsavedChangesDialog(
+    currentLanguage: String,
+    onKeepWriting: () -> Unit,
+    onLeave: () -> Unit
+) {
+    val haptics = rememberAppHaptics()
+    AlertDialog(
+        onDismissRequest = onKeepWriting,
+        containerColor = MaterialTheme.colorScheme.surface,
+        shape = RoundedCornerShape(24.dp),
+        title = {
+            Text(
+                text = stringResource(R.string.unsaved_changes_title, currentLanguage),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+        },
+        text = {
+            Text(
+                text = stringResource(R.string.unsaved_changes_message, currentLanguage),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        },
+        dismissButton = {
+            TextButton(
+                onClick = {
+                    haptics.performClick()
+                    onKeepWriting()
+                }
+            ) {
+                Text(
+                    text = stringResource(R.string.unsaved_keep_writing, currentLanguage),
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    haptics.performHeavyClick()
+                    onLeave()
+                },
+                colors = ButtonDefaults.textButtonColors(
+                    contentColor = MaterialTheme.colorScheme.error
+                )
+            ) {
+                Text(
+                    text = stringResource(R.string.unsaved_leave, currentLanguage),
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        }
+    )
 }

@@ -37,6 +37,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -92,6 +94,7 @@ fun AdaptiveHighlightSheetContent(
     onSaveHighlight: (colorKey: String) -> Unit,
     onSaveComment: (colorKey: String, comment: String) -> Unit,
     onSaveNote: (colorKey: String, title: String, content: String, tags: String, isPinned: Boolean) -> Unit,
+    onDirtyChange: (Boolean) -> Unit = {},
     onDismiss: () -> Unit
 ) {
     val haptics = rememberAppHaptics()
@@ -110,6 +113,18 @@ fun AdaptiveHighlightSheetContent(
     var noteDoc by remember(initialNoteContent, selectedText, mode) {
         mutableStateOf(RichNoteDocument.fromMarkdown(initialNoteContent))
     }
+
+    val isDirty = when (mode) {
+        HighlightDialogMode.HIGHLIGHT -> false
+        HighlightDialogMode.COMMENT -> commentDoc.toMarkdown().trim() != initialComment.trim()
+        HighlightDialogMode.NOTE ->
+            noteDoc.toMarkdown().trim() != initialNoteContent.trim() ||
+                noteTitle.trim() != initialNoteTitle.trim() ||
+                NoteTag.serializeTags(noteTags) != NoteTag.serializeTags(NoteTag.parseTags(initialNoteTags)) ||
+                notePinned != initialNotePinned
+    }
+    LaunchedEffect(isDirty) { onDirtyChange(isDirty) }
+    DisposableEffect(Unit) { onDispose { onDirtyChange(false) } }
 
     val previewBg = remember(activeColorKey, isDark) { HighlightColor.resolveBackground(activeColorKey, isDark) }
     val previewInk = remember(activeColorKey, isDark) { HighlightColor.resolveInk(activeColorKey, isDark) }

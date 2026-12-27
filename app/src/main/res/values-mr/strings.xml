@@ -382,4 +382,8 @@
     <string name="share_as_image">इमेज कार्ड शेअर करा</string>
     <string name="tutorial_navbar_style_title">नेव्हबार स्टाईल बदला</string>
     <string name="tutorial_navbar_style_desc">खालच्या बारचे रूप कधीही बदला — क्लासिक, इन्व्हर्टेड क्लासिक, फ्रॉस्टेड किंवा टिंटेड ग्लास निवडा.</string>
+    <string name="unsaved_changes_title">जतन न करता बाहेर पडायचे?</string>
+    <string name="unsaved_changes_message">तुम्ही लिहिलेला मजकूर जतन झालेला नाही. तुम्हाला बाहेर पडायचे आहे की लिहिणे सुरू ठेवायचे?</string>
+    <string name="unsaved_keep_writing">लिहिणे सुरू ठेवा</string>
+    <string name="unsaved_leave">बाहेर पडा</string>
 </resources>

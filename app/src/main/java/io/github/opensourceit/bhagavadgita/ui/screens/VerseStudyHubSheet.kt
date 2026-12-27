@@ -64,6 +64,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -98,6 +99,7 @@ import io.github.opensourceit.bhagavadgita.ui.components.DeleteConfirmationDialo
 import io.github.opensourceit.bhagavadgita.ui.components.RichNoteEditor
 import io.github.opensourceit.bhagavadgita.ui.components.RichNoteFormatToolbar
 import io.github.opensourceit.bhagavadgita.ui.components.StudyHubHintBanner
+import io.github.opensourceit.bhagavadgita.ui.components.UnsavedChangesDialog
 import io.github.opensourceit.bhagavadgita.ui.components.editorBorderColor
 import io.github.opensourceit.bhagavadgita.ui.components.editorInputBackgroundColor
 import io.github.opensourceit.bhagavadgita.ui.components.editorToolbarBackgroundColor
@@ -128,6 +130,7 @@ fun VerseStudyHubSheetContent(
     pendingLinkedHighlight: Pair<Int, String>? = null,
     onClearPendingLinkedHighlight: () -> Unit = {},
     onFullScreenChange: (Boolean) -> Unit = {},
+    onEditorDirtyChange: (Boolean) -> Unit = {},
     onJumpToHighlight: (HighlightEntity) -> Unit = {},
     onSaved: () -> Unit,
     onNoteDeleted: (NoteEntity) -> Unit,
@@ -181,6 +184,18 @@ fun VerseStudyHubSheetContent(
     val isViewingDetail = (selectedTab == 0 && activeNoteId != null) || (selectedTab == 1 && resolvedComment != null)
     val isImeOpen = WindowInsets.ime.getBottom(density) > 0
 
+    var isNoteEditorDirty by remember(chapterId, verseNumber) { mutableStateOf(false) }
+    var isCommentEditorDirty by remember(chapterId, verseNumber) { mutableStateOf(false) }
+    var showUnsavedDetailDialog by remember(chapterId, verseNumber) { mutableStateOf(false) }
+    val isActiveEditorDirty = (isEditingNote && isNoteEditorDirty) || (isEditingComment && isCommentEditorDirty)
+
+    LaunchedEffect(isActiveEditorDirty) {
+        onEditorDirtyChange(isActiveEditorDirty)
+    }
+    DisposableEffect(Unit) {
+        onDispose { onEditorDirtyChange(false) }
+    }
+
     // Auto-expand to full screen whenever keyboard opens or user enters note/comment editor
     LaunchedEffect(isImeOpen, isInEditorMode) {
         if (isImeOpen || isInEditorMode) {
@@ -201,7 +216,9 @@ fun VerseStudyHubSheetContent(
         }
     }
 
-    val handleDetailBack: () -> Unit = {
+    val performDetailBack: () -> Unit = {
+        isNoteEditorDirty = false
+        isCommentEditorDirty = false
         when {
             // Editing existing note -> return to THAT note's Read Mode, keeping isFullScreen!
             selectedTab == 0 && activeNoteId != null && activeNoteId != -1 && !isReadMode -> {
@@ -225,6 +242,25 @@ fun VerseStudyHubSheetContent(
                 isFullScreen = false
             }
         }
+    }
+
+    val handleDetailBack: () -> Unit = {
+        if (isActiveEditorDirty) {
+            showUnsavedDetailDialog = true
+        } else {
+            performDetailBack()
+        }
+    }
+
+    if (showUnsavedDetailDialog) {
+        UnsavedChangesDialog(
+            currentLanguage = currentLanguage,
+            onKeepWriting = { showUnsavedDetailDialog = false },
+            onLeave = {
+                showUnsavedDetailDialog = false
+                performDetailBack()
+            }
+        )
     }
 
     // Intercept system Back inside a particular Note or Comment so it navigates back to the list
@@ -415,7 +451,9 @@ fun VerseStudyHubSheetContent(
                                 existingNote = resolvedNote,
                                 initialPrefill = prefillQuote,
                                 currentLanguage = currentLanguage,
+                                onDirtyChange = { isNoteEditorDirty = it },
                                 onSave = { title, content, tags, pinned ->
+                                    isNoteEditorDirty = false
                                     if (resolvedNote != null) {
                                         viewModel.updateNoteById(resolvedNote, content, tags, title, pinned)
                                         // Return straight to THIS note's Read Mode, PRESERVING isFullScreen!
@@ -610,7 +648,9 @@ fun VerseStudyHubSheetContent(
                                 isDark = isDark,
                                 currentLanguage = currentLanguage,
                                 onHighlightClick = { onJumpToHighlight(resolvedComment) },
+                                onDirtyChange = { isCommentEditorDirty = it },
                                 onSave = { updated ->
+                                    isCommentEditorDirty = false
                                     viewModel.updateHighlightComment(resolvedComment.id, updated)
                                     // Return straight to THIS comment's Read Mode, PRESERVING isFullScreen!
                                     isCommentReadMode = true
@@ -950,6 +990,7 @@ private fun CommentEditModePane(
     isDark: Boolean,
     currentLanguage: String,
     onHighlightClick: () -> Unit,
+    onDirtyChange: (Boolean) -> Unit = {},
     onSave: (String) -> Unit,
     onDelete: () -> Unit
 ) {
@@ -964,6 +1005,9 @@ private fun CommentEditModePane(
     var commentDoc by remember(highlight.id, highlight.comment) {
         mutableStateOf(RichNoteDocument.fromMarkdown(highlight.comment))
     }
+    val isDirty = commentDoc.toMarkdown().trim() != highlight.comment.trim()
+    LaunchedEffect(isDirty) { onDirtyChange(isDirty) }
+    DisposableEffect(Unit) { onDispose { onDirtyChange(false) } }
     val transformation = remember(commentDoc.styleMasks, mdAccent) { commentDoc.toVisualTransformation(mdAccent) }
 
     Column(modifier = Modifier.fillMaxSize()) {
@@ -1083,6 +1127,7 @@ private fun NoteEditModePane(
     existingNote: NoteEntity?,
     initialPrefill: String,
     currentLanguage: String,
+    onDirtyChange: (Boolean) -> Unit = {},
     onSave: (title: String, content: String, tags: String, isPinned: Boolean) -> Unit,
     onDelete: (NoteEntity) -> Unit,
     onCancel: () -> Unit
@@ -1090,17 +1135,28 @@ private fun NoteEditModePane(
     val haptics = rememberAppHaptics()
     val mdAccent = MaterialTheme.colorScheme.primary
 
-    var title by remember(existingNote?.id) { mutableStateOf(existingNote?.title ?: "") }
-    var isPinned by remember(existingNote?.id) { mutableStateOf(existingNote?.isPinned ?: false) }
+    val initialTitle = existingNote?.title ?: ""
+    val initialPinned = existingNote?.isPinned ?: false
+    val initialContent = existingNote?.content ?: initialPrefill
+    val initialTagsSerialized = NoteTag.serializeTags(NoteTag.parseTags(existingNote?.tags))
+
+    var title by remember(existingNote?.id) { mutableStateOf(initialTitle) }
+    var isPinned by remember(existingNote?.id) { mutableStateOf(initialPinned) }
     var noteDoc by remember(existingNote?.id, initialPrefill) {
-        val text = existingNote?.content ?: initialPrefill
-        mutableStateOf(RichNoteDocument.fromMarkdown(text))
+        mutableStateOf(RichNoteDocument.fromMarkdown(initialContent))
     }
     val transformation = remember(noteDoc.styleMasks, mdAccent) { noteDoc.toVisualTransformation(mdAccent) }
     var selectedTags by remember(existingNote?.id) {
         mutableStateOf(NoteTag.parseTags(existingNote?.tags))
     }
     var showDeleteConfirm by remember { mutableStateOf(false) }
+
+    val isDirty = title.trim() != initialTitle.trim() ||
+        noteDoc.toMarkdown().trim() != initialContent.trim() ||
+        NoteTag.serializeTags(selectedTags) != initialTagsSerialized ||
+        isPinned != initialPinned
+    LaunchedEffect(isDirty) { onDirtyChange(isDirty) }
+    DisposableEffect(Unit) { onDispose { onDirtyChange(false) } }
 
     // Full-screen distraction-free editor (Title at top, full writing canvas, toolbar docked above keyboard!)
     Column(modifier = Modifier.fillMaxSize()) {

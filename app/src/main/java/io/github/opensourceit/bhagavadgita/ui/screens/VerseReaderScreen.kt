@@ -84,6 +84,7 @@ import io.github.opensourceit.bhagavadgita.ui.components.ShlokText
 import io.github.opensourceit.bhagavadgita.ui.components.SpotlightKey
 import io.github.opensourceit.bhagavadgita.ui.components.SpotlightOverlayScrim
 import io.github.opensourceit.bhagavadgita.ui.components.SpotlightShape
+import io.github.opensourceit.bhagavadgita.ui.components.UnsavedChangesDialog
 import io.github.opensourceit.bhagavadgita.ui.navigation.Screen
 import io.github.opensourceit.bhagavadgita.ui.theme.AppColors
 import io.github.opensourceit.bhagavadgita.ui.theme.AppPalette
@@ -493,12 +494,23 @@ fun VerseReaderScreen(
         // HIGHLIGHT stays a compact half-sheet since no typing is needed.
         val activeAdaptiveMode = pendingAdaptiveDialog?.second ?: lastAdaptiveDialog?.second
         val isAdaptiveFullScreen = activeAdaptiveMode != null && activeAdaptiveMode != HighlightDialogMode.HIGHLIGHT
+        var isAdaptiveEditorDirty by remember { mutableStateOf(false) }
+        var showAdaptiveUnsavedDialog by remember { mutableStateOf(false) }
+        val requestDismissAdaptive: () -> Unit = {
+            if (isAdaptiveEditorDirty) {
+                showAdaptiveUnsavedDialog = true
+            } else {
+                isAdaptiveEditorDirty = false
+                pendingAdaptiveDialog = null
+            }
+        }
         InWindowBottomSheet(
             visible = pendingAdaptiveDialog != null,
-            onDismissRequest = { pendingAdaptiveDialog = null },
+            onDismissRequest = requestDismissAdaptive,
             containerColor = MaterialTheme.colorScheme.surface,
             applyNavigationBarsPadding = false,
-            isFullScreen = isAdaptiveFullScreen
+            isFullScreen = isAdaptiveFullScreen,
+            shouldBlockDismiss = isAdaptiveEditorDirty
         ) {
             lastAdaptiveDialog?.let { (fieldType, mode, selectedText) ->
                 AdaptiveHighlightSheetContent(
@@ -507,7 +519,9 @@ fun VerseReaderScreen(
                     initialColorKey = pendingAdaptiveColorKey,
                     isDark = isDarkTheme,
                     currentLanguage = currentLanguage,
+                    onDirtyChange = { isAdaptiveEditorDirty = it },
                     onSaveHighlight = { colorKey ->
+                        isAdaptiveEditorDirty = false
                         viewModel.saveHighlight(
                             chapterId = activeVerse.chapterId,
                             verseNumber = activeVerse.verseNumber,
@@ -526,6 +540,7 @@ fun VerseReaderScreen(
                         }
                     },
                     onSaveComment = { colorKey, comment ->
+                        isAdaptiveEditorDirty = false
                         coroutineScope.launch {
                             viewModel.saveHighlightAndReturnId(
                                 chapterId = activeVerse.chapterId,
@@ -545,6 +560,7 @@ fun VerseReaderScreen(
                         }
                     },
                     onSaveNote = { colorKey, title, content, tags, isPinned ->
+                        isAdaptiveEditorDirty = false
                         coroutineScope.launch {
                             val hlId = viewModel.saveHighlightAndReturnId(
                                 chapterId = activeVerse.chapterId,
@@ -573,9 +589,20 @@ fun VerseReaderScreen(
                             )
                         }
                     },
-                    onDismiss = { pendingAdaptiveDialog = null }
+                    onDismiss = requestDismissAdaptive
                 )
             }
+        }
+        if (showAdaptiveUnsavedDialog) {
+            UnsavedChangesDialog(
+                currentLanguage = currentLanguage,
+                onKeepWriting = { showAdaptiveUnsavedDialog = false },
+                onLeave = {
+                    showAdaptiveUnsavedDialog = false
+                    isAdaptiveEditorDirty = false
+                    pendingAdaptiveDialog = null
+                }
+            )
         }
 
         InWindowBottomSheet(
@@ -655,16 +682,25 @@ fun VerseReaderScreen(
         }
 
         var isStudyHubFullScreen by remember { mutableStateOf(false) }
-        InWindowBottomSheet(
-            visible = showNoteSheet,
-            onDismissRequest = {
+        var isStudyHubEditorDirty by remember { mutableStateOf(false) }
+        var showStudyHubUnsavedDialog by remember { mutableStateOf(false) }
+        val requestDismissStudyHub: () -> Unit = {
+            if (isStudyHubEditorDirty) {
+                showStudyHubUnsavedDialog = true
+            } else {
+                isStudyHubEditorDirty = false
                 showNoteSheet = false
                 isStudyHubFullScreen = false
                 pendingLinkedHighlight = null
-            },
+            }
+        }
+        InWindowBottomSheet(
+            visible = showNoteSheet,
+            onDismissRequest = requestDismissStudyHub,
             containerColor = MaterialTheme.colorScheme.surface,
             applyNavigationBarsPadding = false,
-            isFullScreen = isStudyHubFullScreen
+            isFullScreen = isStudyHubFullScreen,
+            shouldBlockDismiss = isStudyHubEditorDirty
         ) {
             VerseStudyHubSheetContent(
                 viewModel = viewModel,
@@ -680,12 +716,15 @@ fun VerseReaderScreen(
                 pendingLinkedHighlight = pendingLinkedHighlight,
                 onClearPendingLinkedHighlight = { pendingLinkedHighlight = null },
                 onFullScreenChange = { isStudyHubFullScreen = it },
+                onEditorDirtyChange = { isStudyHubEditorDirty = it },
                 onJumpToHighlight = { hl ->
+                    isStudyHubEditorDirty = false
                     showNoteSheet = false
                     isStudyHubFullScreen = false
                     pendingScrollHighlight = hl
                 },
                 onSaved = {
+                    isStudyHubEditorDirty = false
                     coroutineScope.launch {
                         snackbarHostState.currentSnackbarData?.dismiss()
                         snackbarHostState.showSnackbar(
@@ -707,7 +746,16 @@ fun VerseReaderScreen(
                         }
                     }
                 },
-                onDismiss = {
+                onDismiss = requestDismissStudyHub
+            )
+        }
+        if (showStudyHubUnsavedDialog) {
+            UnsavedChangesDialog(
+                currentLanguage = currentLanguage,
+                onKeepWriting = { showStudyHubUnsavedDialog = false },
+                onLeave = {
+                    showStudyHubUnsavedDialog = false
+                    isStudyHubEditorDirty = false
                     showNoteSheet = false
                     isStudyHubFullScreen = false
                     pendingLinkedHighlight = null

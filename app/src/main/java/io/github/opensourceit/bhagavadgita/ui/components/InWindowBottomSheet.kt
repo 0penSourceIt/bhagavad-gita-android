@@ -66,6 +66,7 @@ fun InWindowBottomSheet(
     scrimColor: Color = Color.Black.copy(alpha = 0.42f),
     applyNavigationBarsPadding: Boolean = true,
     isFullScreen: Boolean = false,
+    shouldBlockDismiss: Boolean = false,
     content: @Composable ColumnScope.() -> Unit
 ) {
     val scope = rememberCoroutineScope()
@@ -81,6 +82,17 @@ fun InWindowBottomSheet(
 
     val settleOrDismiss: (Float) -> Unit = { velocityY ->
         if (dragOffset.value > dismissThresholdPx || velocityY > 900f) {
+            if (shouldBlockDismiss) {
+                scope.launch {
+                    dragOffset.animateTo(
+                        targetValue = 0f,
+                        animationSpec = spring(
+                            dampingRatio = Spring.DampingRatioNoBouncy,
+                            stiffness = Spring.StiffnessMediumLow
+                        )
+                    )
+                }
+            }
             onDismissRequest()
         } else {
             scope.launch {

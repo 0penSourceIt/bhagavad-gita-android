@@ -112,6 +112,7 @@ import io.github.opensourceit.bhagavadgita.data.local.entities.HighlightEntity
 import io.github.opensourceit.bhagavadgita.data.local.entities.NoteEntity
 import io.github.opensourceit.bhagavadgita.ui.components.HighlightColorPaletteRow
 import io.github.opensourceit.bhagavadgita.ui.components.RichNoteEditor
+import io.github.opensourceit.bhagavadgita.ui.components.UnsavedChangesDialog
 import io.github.opensourceit.bhagavadgita.ui.components.editorBorderColor
 import io.github.opensourceit.bhagavadgita.ui.components.editorToolbarBackgroundColor
 import io.github.opensourceit.bhagavadgita.ui.theme.LocalFontConfig
@@ -682,6 +683,32 @@ fun HighlightFocusPopupOverlay(
         var draftCommentValue by remember(highlight.id, highlight.comment) {
             mutableStateOf(TextFieldValue(highlight.comment, TextRange(highlight.comment.length)))
         }
+        var pendingDiscardAction by remember(highlight.id) { mutableStateOf<(() -> Unit)?>(null) }
+        val isCommentDirty = isEditingComment && draftCommentValue.text.trim() != highlight.comment.trim()
+        val requestClosePopup: () -> Unit = {
+            if (isCommentDirty) {
+                pendingDiscardAction = {
+                    isEditingComment = false
+                    onDismiss()
+                }
+            } else {
+                onDismiss()
+            }
+        }
+        val requestCancelEdit: () -> Unit = {
+            if (isCommentDirty) {
+                pendingDiscardAction = {
+                    draftCommentValue = TextFieldValue(highlight.comment, TextRange(highlight.comment.length))
+                    isEditingComment = false
+                }
+            } else {
+                isEditingComment = false
+            }
+        }
+
+        BackHandler(enabled = isEditingComment) {
+            requestCancelEdit()
+        }
 
         Box(
             modifier = Modifier
@@ -690,7 +717,7 @@ fun HighlightFocusPopupOverlay(
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
-                    onClick = onDismiss
+                    onClick = requestClosePopup
                 ),
             contentAlignment = Alignment.Center
         ) {
@@ -731,7 +758,7 @@ fun HighlightFocusPopupOverlay(
                                 fontWeight = FontWeight.Bold,
                                 color = ink.copy(alpha = 0.8f)
                             )
-                            IconButton(onClick = onDismiss, modifier = Modifier.size(26.dp)) {
+                            IconButton(onClick = requestClosePopup, modifier = Modifier.size(26.dp)) {
                                 Icon(Icons.Rounded.Close, contentDescription = "Close", tint = ink, modifier = Modifier.size(18.dp))
                             }
                         }
@@ -781,7 +808,7 @@ fun HighlightFocusPopupOverlay(
                                 showVerseLinkChips = false
                             )
                             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                                TextButton(onClick = { isEditingComment = false }) {
+                                TextButton(onClick = requestCancelEdit) {
                                     Text(stringResource(R.string.cancel, currentLanguage))
                                 }
                                 Spacer(modifier = Modifier.width(6.dp))
@@ -914,6 +941,17 @@ fun HighlightFocusPopupOverlay(
                     }
                 }
             }
+            if (pendingDiscardAction != null) {
+                UnsavedChangesDialog(
+                    currentLanguage = currentLanguage,
+                    onKeepWriting = { pendingDiscardAction = null },
+                    onLeave = {
+                        val action = pendingDiscardAction
+                        pendingDiscardAction = null
+                        action?.invoke()
+                    }
+                )
+            }
         }
     }
 }
@@ -943,8 +981,28 @@ fun CommentStudyCard(
     val haptics = rememberAppHaptics()
 
     var editing by remember(highlight.id) { mutableStateOf(false) }
+    var showUnsavedDialog by remember(highlight.id) { mutableStateOf(false) }
     var draftValue by remember(highlight.id, highlight.comment) {
         mutableStateOf(TextFieldValue(highlight.comment, TextRange(highlight.comment.length)))
+    }
+    val isDirty = editing && draftValue.text.trim() != highlight.comment.trim()
+    val requestCancel: () -> Unit = {
+        if (isDirty) {
+            showUnsavedDialog = true
+        } else {
+            editing = false
+        }
+    }
+    if (showUnsavedDialog) {
+        UnsavedChangesDialog(
+            currentLanguage = currentLanguage,
+            onKeepWriting = { showUnsavedDialog = false },
+            onLeave = {
+                showUnsavedDialog = false
+                draftValue = TextFieldValue(highlight.comment, TextRange(highlight.comment.length))
+                editing = false
+            }
+        )
     }
     val hasDev = remember(highlight.selectedText) { highlight.selectedText.any { it in '\u0900'..'\u097F' } }
     val renderedComment = remember(highlight.comment, accent) { renderRichNote(highlight.comment, accent) }
@@ -1045,7 +1103,7 @@ fun CommentStudyCard(
                     showVerseLinkChips = false
                 )
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                    TextButton(onClick = { editing = false }) { Text(stringResource(R.string.cancel, currentLanguage)) }
+                    TextButton(onClick = requestCancel) { Text(stringResource(R.string.cancel, currentLanguage)) }
                     Button(
                         onClick = { onEditComment(draftValue.text.trim()); editing = false },
                         shape = PillShape
@@ -1088,8 +1146,28 @@ fun HighlightStudyCard(
     val haptics = rememberAppHaptics()
 
     var showPaletteAndComment by remember(highlight.id) { mutableStateOf(false) }
+    var showUnsavedDialog by remember(highlight.id) { mutableStateOf(false) }
     var draftValue by remember(highlight.id, highlight.comment) {
         mutableStateOf(TextFieldValue(highlight.comment, TextRange(highlight.comment.length)))
+    }
+    val isDirty = showPaletteAndComment && draftValue.text.trim() != highlight.comment.trim()
+    val requestCancel: () -> Unit = {
+        if (isDirty) {
+            showUnsavedDialog = true
+        } else {
+            showPaletteAndComment = false
+        }
+    }
+    if (showUnsavedDialog) {
+        UnsavedChangesDialog(
+            currentLanguage = currentLanguage,
+            onKeepWriting = { showUnsavedDialog = false },
+            onLeave = {
+                showUnsavedDialog = false
+                draftValue = TextFieldValue(highlight.comment, TextRange(highlight.comment.length))
+                showPaletteAndComment = false
+            }
+        )
     }
     val hasDev = remember(highlight.selectedText) { highlight.selectedText.any { it in '\u0900'..'\u097F' } }
     val renderedComment = remember(highlight.comment, accent) { renderRichNote(highlight.comment, accent) }
@@ -1180,7 +1258,7 @@ fun HighlightStudyCard(
                     showVerseLinkChips = false
                 )
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                    TextButton(onClick = { showPaletteAndComment = false }) {
+                    TextButton(onClick = requestCancel) {
                         Text(stringResource(R.string.cancel, currentLanguage))
                     }
                     Button(
