@@ -50,7 +50,18 @@ fun ShlokText(
         val formattedSanskrit = NumberUtils.translateShlokaDigits(sanskrit, lang)
         val rawLines = formattedSanskrit.split("\n")
         rawLines.mapIndexed { index, line ->
-            val isSpeaker = line.contains("उवाच") || line.contains("uvāca")
+            val trimmedForCheck = line.trim().trimEnd('।', '|', '.', ',', ';', ':').trim()
+            val trimmedLower = trimmedForCheck.lowercase()
+            val isSpeaker = trimmedForCheck.isNotEmpty() &&
+                trimmedForCheck.length <= 28 &&
+                !trimmedForCheck.contains("।") &&
+                !trimmedForCheck.contains("|") &&
+                (
+                    trimmedForCheck.endsWith("उवाच") ||
+                        trimmedForCheck.endsWith("नुवाच") ||
+                        trimmedLower.endsWith("uvāca") ||
+                        trimmedLower.endsWith("uvaca")
+                    )
             val isLastLine = index == rawLines.size - 1 && !isSpeaker
             var displayText = line.trim()
             val lineHasDevanagari = displayText.any { it in '\u0900'..'\u097F' }
@@ -76,7 +87,7 @@ fun ShlokText(
     val useDevanagariFallback = lang != AppLanguage.ENGLISH.code
 
     parsedLines.forEach { line ->
-        val finalFontSize = if (line.isSpeaker) (fontSize * 0.7f) else fontSize
+        val finalFontSize = if (line.isSpeaker) (fontSize + 1f) else fontSize
         val finalLineHeight = lineHeight ?: (finalFontSize * 1.45f)
         val shlokFontFamily = if (line.hasDevanagari || useDevanagariFallback) {
             fontConfig.devanagariFont
@@ -121,7 +132,7 @@ fun ShlokText(
             lineHeight = finalLineHeight.sp,
             modifier = modifier
                 .fillMaxWidth()
-                .padding(bottom = if (isReaderMode && line.isSpeaker) 20.dp else 4.dp)
+                .padding(bottom = 4.dp)
         )
     }
 }

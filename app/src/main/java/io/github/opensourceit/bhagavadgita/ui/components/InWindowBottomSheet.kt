@@ -65,6 +65,7 @@ fun InWindowBottomSheet(
     containerColor: Color = MaterialTheme.colorScheme.surface,
     scrimColor: Color = Color.Black.copy(alpha = 0.42f),
     applyNavigationBarsPadding: Boolean = true,
+    isFullScreen: Boolean = false,
     content: @Composable ColumnScope.() -> Unit
 ) {
     val scope = rememberCoroutineScope()
@@ -167,56 +168,60 @@ fun InWindowBottomSheet(
             modifier = Modifier
                 .fillMaxSize()
                 .statusBarsPadding()
-                .padding(top = 24.dp),
+                .then(if (isFullScreen) Modifier else Modifier.padding(top = 24.dp)),
             contentAlignment = Alignment.BottomCenter
         ) {
             Surface(
                 modifier = modifier
                     .fillMaxWidth()
-                    .offset { IntOffset(0, dragOffset.value.roundToInt()) }
+                    .then(if (isFullScreen) Modifier.fillMaxSize() else Modifier)
+                    .offset { IntOffset(0, if (isFullScreen) 0 else dragOffset.value.roundToInt()) }
                     .nestedScroll(nestedScrollConnection)
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
                         onClick = {}
                     ),
-                shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+                shape = if (isFullScreen) RoundedCornerShape(0.dp) else RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
                 color = containerColor,
-                shadowElevation = 12.dp,
-                tonalElevation = 1.dp
+                shadowElevation = if (isFullScreen) 0.dp else 12.dp,
+                tonalElevation = if (isFullScreen) 0.dp else 1.dp
             ) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .then(if (isFullScreen) Modifier.fillMaxSize() else Modifier)
                         .then(if (applyNavigationBarsPadding) Modifier.navigationBarsPadding() else Modifier)
                 ) {
-                    // Drag handle strip
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .draggable(
-                                orientation = Orientation.Vertical,
-                                state = rememberDraggableState { delta ->
-                                    scope.launch {
-                                        dragOffset.snapTo((dragOffset.value + delta).coerceAtLeast(0f))
-                                    }
-                                },
-                                onDragStopped = { velocity ->
-                                    settleOrDismiss(velocity)
-                                }
-                            )
-                            .padding(top = 12.dp, bottom = 6.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
+                    if (!isFullScreen) {
+                        // Drag handle strip (hidden in true full-screen editor mode)
                         Box(
                             modifier = Modifier
-                                .width(36.dp)
-                                .height(4.dp)
-                                .background(
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f),
-                                    shape = PillShape
+                                .fillMaxWidth()
+                                .draggable(
+                                    orientation = Orientation.Vertical,
+                                    state = rememberDraggableState { delta ->
+                                        scope.launch {
+                                            dragOffset.snapTo((dragOffset.value + delta).coerceAtLeast(0f))
+                                        }
+                                    },
+                                    onDragStopped = { velocity ->
+                                        settleOrDismiss(velocity)
+                                    }
                                 )
-                        )
+                                .padding(top = 12.dp, bottom = 6.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .width(36.dp)
+                                    .height(4.dp)
+                                    .background(
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f),
+                                        shape = PillShape
+                                    )
+                            )
+                        }
                     }
 
                     content()

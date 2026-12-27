@@ -28,6 +28,25 @@ enum class AppThemeMode(val code: String) {
 }
 
 /**
+ * User-selectable floating bottom navigation bar appearance (applied across both Light & Dark modes).
+ */
+enum class NavbarStyle(val code: String) {
+    TINTED_GLASS("tinted"),
+    FROSTED_GLASS("frosted"),
+    CLASSIC("classic"),
+    INVERTED_CLASSIC("inverted_classic");
+
+    /** True only for glass styles that use live backdrop blur (Haze). */
+    val usesGlassBlur: Boolean
+        get() = this == TINTED_GLASS || this == FROSTED_GLASS
+
+    companion object {
+        fun fromCode(code: String?): NavbarStyle =
+            entries.firstOrNull { it.code == code } ?: FROSTED_GLASS
+    }
+}
+
+/**
  * Supported Devanagari font families (used for Hindi, Marathi & Sanskrit).
  * Default is modern Sans-Serif (NOTO_SANS).
  */

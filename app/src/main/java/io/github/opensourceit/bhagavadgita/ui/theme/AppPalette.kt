@@ -24,12 +24,18 @@ object AppPalette {
     val BeigeBorder = Color(0xFFE6DACA)
     val BeigeBorderDark = Color(0xFFDCCBB4)
     val NavContainerLight = Color(0xFFFFFBF4)
+    val NavGlassLight = Color(0xFFEFE5D5)       // Distinct floating warm-sand plane vs ivory bg/cards
+    val NavClassicLight = Color(0xFFE8DAC2)     // Solid elevated parchment bar vs ivory bg/cards
+    val NavClassicBorderLight = Color(0xFFC2B093)
 
     // Sepia Theme Neutrals (Warm Book Paper)
     val SepiaBackground = Color(0xFFF3E9D2)
     val SepiaSurface = Color(0xFFFAF2E1)
     val SepiaElevated = Color(0xFFEBE0C6)
     val SepiaBorder = Color(0xFFD5C4A1)
+    val NavGlassSepia = Color(0xFFE2D2B2)       // Distinct aged-sand shelf vs sepia bg/cards
+    val NavClassicSepia = Color(0xFFDCC9A6)     // Solid aged-sand bar vs sepia bg/cards
+    val NavClassicBorderSepia = Color(0xFFB39B74)
     val SepiaInk = Color(0xFF2B2118)
     val SepiaSecondary = Color(0xFF5E4E3E)
     val SepiaAccent = Color(0xFF9C4A1A)
@@ -41,11 +47,17 @@ object AppPalette {
     val DarkGrayReader = Color(0xFF181614)
     val DarkGrayButton = Color(0xFF2E2A26)
     val NavContainerDark = Color(0xFF26221E)
+    val NavGlassDark = Color(0xFF2E2924)        // Elevated warm-slate glass vs dark bg/cards
+    val NavClassicDark = Color(0xFF332E29)      // Solid elevated warm-charcoal bar vs dark bg/cards
+    val NavClassicBorderDark = Color(0xFF575048)
 
     // AMOLED Pure Black Neutrals (clear visible elevation steps on true black)
     val AmoledBlack = Color(0xFF000000)
     val AmoledSurface = Color(0xFF141312)
     val AmoledElevated = Color(0xFF22201E)
+    val NavGlassAmoled = Color(0xFF24211E)      // Elevated obsidian glass vs pure black/near-black cards
+    val NavClassicAmoled = Color(0xFF282521)    // Solid lifted obsidian bar vs pure black/near-black cards
+    val NavClassicBorderAmoled = Color(0xFF4B453E)
 
     // Borders
     val BrownBorder = Color(0xFF332D27)

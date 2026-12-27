@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.DeleteOutline
@@ -38,11 +39,20 @@ fun MultiChapterFilterRow(
     selectedChapters: Set<Int>,
     currentLanguage: String,
     onChapterToggle: (Int) -> Unit,
-    totalChapters: Int = GitaDataConstants.TOTAL_CHAPTERS
+    totalChapters: Int = GitaDataConstants.TOTAL_CHAPTERS,
+    chapterCounts: Map<Int, Int> = emptyMap()
 ) {
     val allLabel = stringResource(R.string.all_chapters, currentLanguage)
     val chapterPrefix = stringResource(R.string.chapter, currentLanguage)
     val haptics = rememberAppHaptics()
+    val totalCount = chapterCounts.values.sum()
+    val orderedChapters = if (chapterCounts.isNotEmpty()) {
+        val withItems = (1..totalChapters).filter { (chapterCounts[it] ?: 0) > 0 }
+        val empty = (1..totalChapters).filter { (chapterCounts[it] ?: 0) == 0 }
+        withItems + empty
+    } else {
+        (1..totalChapters).toList()
+    }
 
     LazyRow(
         modifier = Modifier
@@ -50,10 +60,10 @@ fun MultiChapterFilterRow(
             .padding(horizontal = 16.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        item {
+        item(key = "ch_all") {
             val isAllSelected = selectedChapters.isEmpty()
             ChapterFilterChip(
-                label = allLabel,
+                label = if (chapterCounts.isNotEmpty()) "$allLabel: ${totalCount.format(currentLanguage)}" else allLabel,
                 selected = isAllSelected,
                 onClick = {
                     haptics.performLightClick()
@@ -61,10 +71,15 @@ fun MultiChapterFilterRow(
                 }
             )
         }
-        items(totalChapters) { index ->
-            val chNum = index + 1
+        items(items = orderedChapters, key = { "ch_$it" }) { chNum ->
+            val count = chapterCounts[chNum]
+            val chipLabel = if (chapterCounts.isNotEmpty()) {
+                "$chapterPrefix ${chNum.format(currentLanguage)}: ${(count ?: 0).format(currentLanguage)}"
+            } else {
+                "$chapterPrefix ${chNum.format(currentLanguage)}"
+            }
             ChapterFilterChip(
-                label = "$chapterPrefix ${chNum.format(currentLanguage)}",
+                label = chipLabel,
                 selected = selectedChapters.contains(chNum),
                 onClick = {
                     haptics.performLightClick()
@@ -127,7 +142,7 @@ fun SavedVerseCardHeader(
             Icon(
                 imageVector = Icons.Default.DeleteOutline,
                 contentDescription = deleteContentDescription,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                tint = MaterialTheme.colorScheme.error,
                 modifier = Modifier.size(20.dp)
             )
         }

@@ -50,8 +50,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import io.github.opensourceit.bhagavadgita.core.common.AppLanguage
+import io.github.opensourceit.bhagavadgita.core.common.EssentialVerses
+import io.github.opensourceit.bhagavadgita.core.common.MasteryStatus
+import io.github.opensourceit.bhagavadgita.core.common.ShlokOfDayMode
 import io.github.opensourceit.bhagavadgita.core.common.format
 import io.github.opensourceit.bhagavadgita.core.common.stringResource
+import io.github.opensourceit.bhagavadgita.ui.components.masteryAccentColor
+import io.github.opensourceit.bhagavadgita.ui.components.masteryIcon
 import io.github.opensourceit.bhagavadgita.R
 import io.github.opensourceit.bhagavadgita.domain.model.Chapter
 import io.github.opensourceit.bhagavadgita.domain.model.Verse
@@ -76,15 +81,23 @@ fun HomeScreen(
     onNavigateToSearch: () -> Unit,
     onNavigateToParampara: () -> Unit,
     onNavigateToBookmarks: () -> Unit,
+    onNavigateToGoldenShloks: () -> Unit = {},
     showBottomBar: Boolean = true,
     showTutorialOverlay: Boolean = true
 ) {
     val currentLanguage by viewModel.currentLanguage.collectAsState()
     val isHomeTutorialCompleted by viewModel.isHomeTutorialCompleted.collectAsState()
     val shlokOfTheDay by viewModel.shlokOfTheDay.collectAsState()
+    val shlokOfDayMode by viewModel.shlokOfDayMode.collectAsState()
+    val verseMasteryMap by viewModel.verseMasteryMap.collectAsState()
     val progressMap by viewModel.allReadingProgress.collectAsState()
     val chapters by viewModel.chapters.collectAsState()
     val bookmarks by viewModel.bookmarks.collectAsState()
+    val goldenMasteredCount = remember(verseMasteryMap) {
+        EssentialVerses.ENTRIES.sumOf { entry ->
+            if (MasteryStatus.fromCode(verseMasteryMap[entry.key] ?: 0) == MasteryStatus.MASTERED) entry.weight else 0
+        }
+    }
     val lastChapterId = viewModel.getLastReadChapter()
     val lastVerseNum = viewModel.getLastReadVerse()
     val lastChapterTitle = remember(chapters, lastChapterId) {
@@ -141,10 +154,17 @@ fun HomeScreen(
 
                 shlokOfTheDay?.let { verse ->
                     val isBookmarked = bookmarks.contains("${verse.chapterId}.${verse.verseNumber}")
+                    val verseKey = EssentialVerses.canonicalKey(verse.chapterId, verse.verseNumber)
+                    val verseMastery = MasteryStatus.fromCode(verseMasteryMap[verseKey] ?: 0)
                     ShlokOfTheDaySection(
                         verse = verse,
                         isBookmarked = isBookmarked,
+                        mode = shlokOfDayMode,
+                        goldenMasteredCount = goldenMasteredCount,
+                        verseMastery = verseMastery,
                         currentLanguage = currentLanguage,
+                        onModeChange = { viewModel.setShlokOfDayMode(it) },
+                        onSeeAllGoldenClick = onNavigateToGoldenShloks,
                         onBookmarkToggle = { viewModel.toggleBookmark(verse.chapterId, verse.verseNumber) },
                         onClick = { onVerseClick(verse.chapterId, verse.verseNumber) }
                     )
@@ -313,7 +333,12 @@ fun ResumeCard(
 fun ShlokOfTheDaySection(
     verse: Verse,
     isBookmarked: Boolean = false,
+    mode: ShlokOfDayMode = ShlokOfDayMode.GOLDEN_108,
+    goldenMasteredCount: Int = 0,
+    verseMastery: MasteryStatus = MasteryStatus.SAVED,
     currentLanguage: String,
+    onModeChange: (ShlokOfDayMode) -> Unit = {},
+    onSeeAllGoldenClick: () -> Unit = {},
     onBookmarkToggle: () -> Unit = {},
     onClick: () -> Unit
 ) {
@@ -322,6 +347,23 @@ fun ShlokOfTheDaySection(
     val primary = MaterialTheme.colorScheme.primary
     val colors = io.github.opensourceit.bhagavadgita.ui.theme.AppColors.current
     val copiedMsg = stringResource(R.string.verse_copied, currentLanguage)
+    val isGoldenMode = mode == ShlokOfDayMode.GOLDEN_108
+    val goldenEntry = remember(verse.chapterId, verse.verseNumber) {
+        EssentialVerses.entryFor(verse.chapterId, verse.verseNumber)
+    }
+    val dailyWisdomLabel = stringResource(R.string.daily_wisdom, currentLanguage)
+    val refBadgeText = remember(verse, isGoldenMode, goldenEntry, currentLanguage, dailyWisdomLabel) {
+        if (isGoldenMode && goldenEntry != null) {
+            "${goldenEntry.formattedRank(currentLanguage)} • ${goldenEntry.formattedRef(currentLanguage)}"
+        } else {
+            val baseRef = if (verse.rangeEnd != null && verse.rangeEnd > verse.verseNumber) {
+                "BG ${verse.chapterId.format(currentLanguage)}.${verse.verseNumber.format(currentLanguage)}–${verse.rangeEnd.format(currentLanguage)}"
+            } else {
+                "BG ${verse.chapterId.format(currentLanguage)}.${verse.verseNumber.format(currentLanguage)}"
+            }
+            "${dailyWisdomLabel.uppercase()} • $baseRef"
+        }
+    }
     val shareText = remember(verse, currentLanguage) {
         buildString {
             append(verse.sanskrit.trim())
@@ -334,12 +376,113 @@ fun ShlokOfTheDaySection(
     }
 
     Column(modifier = Modifier.padding(horizontal = 20.dp)) {
-        SectionHeader(
-            title = stringResource(R.string.shlok_of_the_day, currentLanguage),
-            icon = Icons.Default.AutoAwesome,
-            iconTint = primary,
-            onSeeAllClick = null
-        )
+        // Heading + compact split pill (108 | 700) right beside "Shlok of the Day"
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.weight(1f)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.AutoAwesome,
+                    contentDescription = null,
+                    modifier = Modifier.size(20.dp),
+                    tint = primary
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = stringResource(R.string.shlok_of_the_day, currentLanguage),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+
+            Spacer(modifier = Modifier.width(8.dp))
+
+            // Attentive split pill: (108 || 700) with double vertical bar divider
+            Surface(
+                shape = PillShape,
+                color = colors.readerControlSurface,
+                border = BorderStroke(1.5.dp, primary.copy(alpha = 0.65f)),
+                shadowElevation = 2.dp,
+                modifier = Modifier.height(34.dp)
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    val label108 = stringResource(R.string.shlok_mode_108, currentLanguage)
+                    val label700 = stringResource(R.string.shlok_mode_700, currentLanguage)
+
+                    Box(
+                        modifier = Modifier
+                            .fillMaxHeight()
+                            .clip(RoundedCornerShape(topStart = 50.dp, bottomStart = 50.dp))
+                            .background(if (isGoldenMode) primary else Color.Transparent)
+                            .clickable {
+                                haptics.performLightClick()
+                                onModeChange(ShlokOfDayMode.GOLDEN_108)
+                            }
+                            .padding(horizontal = 12.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = label108,
+                            fontSize = 12.5.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = if (isGoldenMode) MaterialTheme.colorScheme.onPrimary else primary,
+                            maxLines = 1
+                        )
+                    }
+
+                    // Sacred double-danda splitter (||)
+                    Row(
+                        modifier = Modifier
+                            .height(18.dp)
+                            .padding(horizontal = 1.dp),
+                        horizontalArrangement = Arrangement.spacedBy(2.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .width(1.2.dp)
+                                .fillMaxHeight()
+                                .background(primary.copy(alpha = 0.55f))
+                        )
+                        Box(
+                            modifier = Modifier
+                                .width(1.2.dp)
+                                .fillMaxHeight()
+                                .background(primary.copy(alpha = 0.55f))
+                        )
+                    }
+
+                    Box(
+                        modifier = Modifier
+                            .fillMaxHeight()
+                            .clip(RoundedCornerShape(topEnd = 50.dp, bottomEnd = 50.dp))
+                            .background(if (!isGoldenMode) primary else Color.Transparent)
+                            .clickable {
+                                haptics.performLightClick()
+                                onModeChange(ShlokOfDayMode.ALL_700)
+                            }
+                            .padding(horizontal = 12.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = label700,
+                            fontSize = 12.5.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = if (!isGoldenMode) MaterialTheme.colorScheme.onPrimary else primary,
+                            maxLines = 1
+                        )
+                    }
+                }
+            }
+        }
 
         Spacer(modifier = Modifier.height(12.dp))
 
@@ -357,18 +500,76 @@ fun ShlokOfTheDaySection(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Surface(
-                        shape = PillShape,
-                        color = MaterialTheme.colorScheme.primaryContainer
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        modifier = Modifier.weight(1f, fill = false)
                     ) {
-                        Text(
-                            text = "${stringResource(R.string.daily_wisdom, currentLanguage).uppercase()} • BG ${verse.chapterId.format(currentLanguage)}.${verse.verseNumber.format(currentLanguage)}",
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = 0.7.sp,
-                            color = primary,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                        )
+                        Surface(
+                            shape = PillShape,
+                            color = MaterialTheme.colorScheme.primaryContainer
+                        ) {
+                            Text(
+                                text = refBadgeText,
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = 0.6.sp,
+                                color = primary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                            )
+                        }
+                        if (isGoldenMode && verseMastery != MasteryStatus.SAVED) {
+                            val mColor = masteryAccentColor(verseMastery)
+                            Box(
+                                modifier = Modifier
+                                    .size(22.dp)
+                                    .clip(CircleShape)
+                                    .background(mColor.copy(alpha = 0.16f)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = masteryIcon(verseMastery),
+                                    contentDescription = null,
+                                    tint = mColor,
+                                    modifier = Modifier.size(13.dp)
+                                )
+                            }
+                        }
+                    }
+
+                    // Show "See All • X/108 ›" ONLY in 108 Golden Shlok mode (never in 700 shuffle mode)
+                    if (isGoldenMode) {
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Surface(
+                            onClick = {
+                                haptics.performClick()
+                                onSeeAllGoldenClick()
+                            },
+                            shape = PillShape,
+                            color = colors.readerButtonSurface,
+                            border = BorderStroke(1.dp, colors.readerBorder)
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(start = 9.dp, end = 4.dp, top = 3.dp, bottom = 3.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "${stringResource(R.string.see_all, currentLanguage)} • ${goldenMasteredCount.format(currentLanguage)}/${EssentialVerses.TOTAL_GOLDEN_COUNT.format(currentLanguage)}",
+                                    fontSize = 10.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = primary,
+                                    maxLines = 1
+                                )
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.NavigateNext,
+                                    contentDescription = null,
+                                    tint = primary,
+                                    modifier = Modifier.size(15.dp)
+                                )
+                            }
+                        }
                     }
                 }
 

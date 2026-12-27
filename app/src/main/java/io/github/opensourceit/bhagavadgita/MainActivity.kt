@@ -84,6 +84,7 @@ class MainActivity : ComponentActivity() {
             val viewModel: GitaViewModel = hiltViewModel()
             val themeMode by viewModel.themeMode.collectAsState()
             val dynamicColor by viewModel.dynamicColor.collectAsState()
+            val navbarStyle by viewModel.navbarStyle.collectAsState()
             val devanagariFontOpt by viewModel.devanagariFont.collectAsState()
             val englishFontOpt by viewModel.englishFont.collectAsState()
             val customDevInfo by viewModel.customDevFontInfo.collectAsState()
@@ -120,6 +121,7 @@ class MainActivity : ComponentActivity() {
                 fontConfig = fontConfig,
                 currentLanguage = currentLanguage,
                 appFontScale = appFontScale,
+                navbarStyle = navbarStyle,
                 onSystemBarBackgroundChanged = { activeSystemBarColor = it }
             ) {
                 LaunchedEffect(loadRetryTrigger) {

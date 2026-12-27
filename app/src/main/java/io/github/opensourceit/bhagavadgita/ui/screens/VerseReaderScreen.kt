@@ -50,10 +50,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
@@ -132,10 +135,18 @@ fun VerseReaderScreen(
     val isDarkTheme by viewModel.isDarkTheme.collectAsState()
     val isReaderSwipeTutorialCompleted by viewModel.isReaderSwipeTutorialCompleted.collectAsState()
     val isReaderTutorialCompleted by viewModel.isReaderTutorialCompleted.collectAsState()
+    val isReaderChapterPillTutorialCompleted by viewModel.isReaderChapterPillTutorialCompleted.collectAsState()
     val isReaderNoteTutorialCompleted by viewModel.isReaderNoteTutorialCompleted.collectAsState()
     val isSelectionTutorialCompleted by viewModel.isSelectionTutorialCompleted.collectAsState()
+    val isReaderProfileTutorialCompleted by viewModel.isReaderProfileTutorialCompleted.collectAsState()
+    val isUpgradeOnlyChapterPill = isReaderSwipeTutorialCompleted &&
+        isReaderTutorialCompleted &&
+        isReaderNoteTutorialCompleted &&
+        isSelectionTutorialCompleted &&
+        !isReaderChapterPillTutorialCompleted
     val hasPendingReaderTutorial = !isReaderSwipeTutorialCompleted ||
         !isReaderTutorialCompleted ||
+        !isReaderChapterPillTutorialCompleted ||
         !isReaderNoteTutorialCompleted ||
         !isSelectionTutorialCompleted
     var readerTutorialStep by remember {
@@ -143,14 +154,16 @@ fun VerseReaderScreen(
             when {
                 !isReaderSwipeTutorialCompleted -> 0
                 !isReaderTutorialCompleted -> 1
-                !isReaderNoteTutorialCompleted -> 2
-                else -> 3
+                !isReaderChapterPillTutorialCompleted -> 2
+                !isReaderNoteTutorialCompleted -> 3
+                else -> 4
             }
         )
     }
     val finishAllReaderTutorials: () -> Unit = {
         viewModel.completeReaderSwipeTutorial()
         viewModel.completeReaderTutorial()
+        viewModel.completeReaderChapterPillTutorial()
         viewModel.completeReaderNoteTutorial()
         viewModel.completeSelectionTutorial()
     }
@@ -199,6 +212,7 @@ fun VerseReaderScreen(
     var lastHighlightTarget by remember { mutableStateOf<Pair<String, String>?>(null) }
     if (pendingHighlightTarget != null) lastHighlightTarget = pendingHighlightTarget
     var focusedHighlight by remember { mutableStateOf<HighlightEntity?>(null) }
+    var pendingScrollHighlight by remember { mutableStateOf<HighlightEntity?>(null) }
 
     val noteSavedMsg = stringResource(R.string.note_saved, currentLanguage)
     val noteDeletedMsg = stringResource(R.string.note_deleted, currentLanguage)
@@ -395,6 +409,11 @@ fun VerseReaderScreen(
                             onSelectionAction = { fieldType, mode, selectedText ->
                                 pendingAdaptiveDialog = Triple(fieldType, mode, selectedText)
                             },
+                            pendingScrollHighlight = if (
+                                pendingScrollHighlight?.chapterId == pageVerse.chapterId &&
+                                pendingScrollHighlight?.verseNumber == pageVerse.verseNumber
+                            ) pendingScrollHighlight else null,
+                            onScrollHighlightConsumed = { pendingScrollHighlight = null },
                             onBgRefTap = onOpenBgVerse,
                             onEyebrowClick = {
                                 verseSheetInitialTab = 1
@@ -621,14 +640,17 @@ fun VerseReaderScreen(
             }
         }
 
+        var isStudyHubFullScreen by remember { mutableStateOf(false) }
         InWindowBottomSheet(
             visible = showNoteSheet,
             onDismissRequest = {
                 showNoteSheet = false
+                isStudyHubFullScreen = false
                 pendingLinkedHighlight = null
             },
             containerColor = MaterialTheme.colorScheme.surface,
-            applyNavigationBarsPadding = false
+            applyNavigationBarsPadding = false,
+            isFullScreen = isStudyHubFullScreen
         ) {
             VerseStudyHubSheetContent(
                 viewModel = viewModel,
@@ -643,6 +665,12 @@ fun VerseReaderScreen(
                 initialNoteId = studyHubInitialNoteId,
                 pendingLinkedHighlight = pendingLinkedHighlight,
                 onClearPendingLinkedHighlight = { pendingLinkedHighlight = null },
+                onFullScreenChange = { isStudyHubFullScreen = it },
+                onJumpToHighlight = { hl ->
+                    showNoteSheet = false
+                    isStudyHubFullScreen = false
+                    pendingScrollHighlight = hl
+                },
                 onSaved = {
                     coroutineScope.launch {
                         snackbarHostState.currentSnackbarData?.dismiss()
@@ -667,6 +695,7 @@ fun VerseReaderScreen(
                 },
                 onDismiss = {
                     showNoteSheet = false
+                    isStudyHubFullScreen = false
                     pendingLinkedHighlight = null
                 }
             )
@@ -721,14 +750,15 @@ fun VerseReaderScreen(
         }
     }
 
-    // First-time 4-step reader walkthrough: Swipe -> Pinch -> Real Note button spotlight -> Selection
+    // First-time 5-step reader walkthrough:
+    // Swipe -> Pinch -> Real Chapter•Verse pill spotlight -> Real Note button spotlight -> Selection
     // Strict Skip / Back / Next (Got It) navigation only — no tap-anywhere dismissal.
-    if (!isFullScreen && hasPendingReaderTutorial) {
+    if (!isFullScreen && !showAppearanceSheet && !showVerseSelectionSheet && !showNoteSheet && hasPendingReaderTutorial) {
         when (readerTutorialStep) {
             0 -> ReaderSwipeTutorialOverlay(
                 currentLanguage = currentLanguage,
                 stepIndex = 0,
-                totalSteps = 4,
+                totalSteps = 5,
                 onSkip = finishAllReaderTutorials,
                 onBack = {},
                 onNext = { readerTutorialStep = 1 }
@@ -736,33 +766,80 @@ fun VerseReaderScreen(
             1 -> ReaderPinchTutorialOverlay(
                 currentLanguage = currentLanguage,
                 stepIndex = 1,
-                totalSteps = 4,
+                totalSteps = 5,
                 onSkip = finishAllReaderTutorials,
                 onBack = { readerTutorialStep = 0 },
                 onNext = { readerTutorialStep = 2 }
             )
             2 -> SpotlightOverlayScrim(
+                targetKey = SpotlightKey.READER_CHAPTER_VERSE_PILL,
+                title = stringResource(R.string.tutorial_reader_chapter_pill_title, currentLanguage),
+                description = stringResource(R.string.tutorial_reader_chapter_pill_desc, currentLanguage),
+                currentLanguage = currentLanguage,
+                stepIndex = if (isUpgradeOnlyChapterPill) 0 else 2,
+                totalSteps = if (isUpgradeOnlyChapterPill) 1 else 5,
+                shape = SpotlightShape.ROUNDED_RECT,
+                cornerRadius = 24.dp,
+                cutoutPadding = 6.dp,
+                onSkip = finishAllReaderTutorials,
+                onBack = { if (!isUpgradeOnlyChapterPill) readerTutorialStep = 1 },
+                onNext = {
+                    if (isUpgradeOnlyChapterPill) {
+                        viewModel.completeReaderChapterPillTutorial()
+                    } else {
+                        readerTutorialStep = 3
+                    }
+                }
+            )
+            3 -> SpotlightOverlayScrim(
                 targetKey = SpotlightKey.READER_NOTE_BUTTON,
                 title = stringResource(R.string.tutorial_reader_note_title, currentLanguage),
                 description = stringResource(R.string.tutorial_reader_note_desc, currentLanguage),
                 currentLanguage = currentLanguage,
-                stepIndex = 2,
-                totalSteps = 4,
+                stepIndex = 3,
+                totalSteps = 5,
                 shape = SpotlightShape.CIRCLE,
                 cutoutPadding = 6.dp,
                 onSkip = finishAllReaderTutorials,
-                onBack = { readerTutorialStep = 1 },
-                onNext = { readerTutorialStep = 3 }
+                onBack = { readerTutorialStep = 2 },
+                onNext = { readerTutorialStep = 4 }
             )
             else -> SelectionTutorialOverlay(
                 currentLanguage = currentLanguage,
-                stepIndex = 3,
-                totalSteps = 4,
+                stepIndex = 4,
+                totalSteps = 5,
                 onSkip = finishAllReaderTutorials,
-                onBack = { readerTutorialStep = 2 },
+                onBack = { readerTutorialStep = 3 },
                 onNext = finishAllReaderTutorials
             )
         }
+    }
+
+    // One-time spotlight on the Profile button the FIRST time user opens Reading Appearance (Settings) sheet
+    var showProfileSpotlightReady by remember(showAppearanceSheet) { mutableStateOf(false) }
+    LaunchedEffect(showAppearanceSheet, isReaderProfileTutorialCompleted) {
+        if (showAppearanceSheet && !isReaderProfileTutorialCompleted) {
+            delay(320L) // Wait for InWindowBottomSheet slide-in to settle so cutout aligns dead-center
+            showProfileSpotlightReady = true
+        } else {
+            showProfileSpotlightReady = false
+        }
+    }
+    if (showAppearanceSheet && showProfileSpotlightReady && !isReaderProfileTutorialCompleted) {
+        SpotlightOverlayScrim(
+            targetKey = SpotlightKey.READER_APPEARANCE_PROFILE_BUTTON,
+            title = stringResource(R.string.tutorial_reader_profile_title, currentLanguage),
+            description = stringResource(R.string.tutorial_reader_profile_desc, currentLanguage),
+            currentLanguage = currentLanguage,
+            stepIndex = 0,
+            totalSteps = 1,
+            shape = SpotlightShape.ROUNDED_RECT,
+            cornerRadius = 20.dp,
+            cutoutPadding = 5.dp,
+            onSkip = { viewModel.completeReaderProfileTutorial() },
+            onBack = {},
+            onNext = { viewModel.completeReaderProfileTutorial() }
+        )
     }
 
         // iOS Peek-style Highlight Focus Overlay (blurs content behind on API 31+)
@@ -832,6 +909,8 @@ private fun VersePageContent(
     onHighlightRequest: (fieldType: String, sourceText: String) -> Unit,
     onHighlightItemTap: (HighlightEntity) -> Unit = {},
     onSelectionAction: (fieldType: String, mode: HighlightDialogMode, selectedText: String) -> Unit = { _, _, _ -> },
+    pendingScrollHighlight: HighlightEntity? = null,
+    onScrollHighlightConsumed: () -> Unit = {},
     onBgRefTap: (Int, Int) -> Unit = { _, _ -> },
     onEyebrowClick: () -> Unit = {},
     onPrevClick: () -> Unit,
@@ -840,6 +919,27 @@ private fun VersePageContent(
     val colors = AppColors.current
     val context = LocalContext.current
     val scrollState = rememberScrollState()
+    val sectionOffsets = remember(verse.id) { mutableStateMapOf<String, Int>() }
+    var purportHeightPx by remember(verse.id) { mutableIntStateOf(0) }
+
+    LaunchedEffect(pendingScrollHighlight) {
+        val hl = pendingScrollHighlight ?: return@LaunchedEffect
+        delay(220L) // Wait for InWindowBottomSheet slide-out so scroll feels crisp & visible
+        val baseOffset = sectionOffsets[hl.fieldType]
+        if (baseOffset != null) {
+            val targetOffset = if (hl.fieldType == "PURPORT" && verse.purport.isNotEmpty() && purportHeightPx > 0) {
+                val idx = verse.purport.indexOf(hl.selectedText.trim(), ignoreCase = true)
+                if (idx >= 0) {
+                    val ratio = (idx.toFloat() / verse.purport.length).coerceIn(0f, 1f)
+                    baseOffset + (purportHeightPx * ratio).toInt()
+                } else baseOffset
+            } else {
+                baseOffset
+            }
+            scrollState.animateScrollTo((targetOffset - 80).coerceAtLeast(0))
+        }
+        onScrollHighlightConsumed()
+    }
 
     val startTimeMs = remember(verse.id) { SystemClock.elapsedRealtime() }
     val maxScrollReached = remember(verse.id) { mutableIntStateOf(0) }
@@ -917,6 +1017,9 @@ private fun VersePageContent(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .onGloballyPositioned { coords ->
+                            sectionOffsets["SHLOK"] = coords.positionInParent().y.toInt()
+                        }
                         .combinedClickable(
                             onClick = {},
                             onLongClick = {
@@ -998,7 +1101,14 @@ private fun VersePageContent(
                 val translationHighlights = remember(highlights) {
                     highlights.filter { it.fieldType == "TRANSLATION" }
                 }
-                EditorialTranslationBlock(
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .onGloballyPositioned { coords ->
+                            sectionOffsets["TRANSLATION"] = coords.positionInParent().y.toInt()
+                        }
+                ) {
+                    EditorialTranslationBlock(
                     translation = verse.translation,
                     baseFontSize = baseFontSize,
                     lang = currentLanguage,
@@ -1010,6 +1120,17 @@ private fun VersePageContent(
                     onShareClick = {
                         sharePlainText(context, shareText)
                     },
+                    onShareImageClick = {
+                        io.github.opensourceit.bhagavadgita.core.common.QuoteCardShareHelper.shareVerseQuoteCard(
+                            context = context,
+                            chapterNumber = verse.chapterId,
+                            verseNumber = verse.verseNumber,
+                            sanskrit = verse.sanskrit,
+                            translation = verse.translation,
+                            lang = currentLanguage,
+                            isDark = isDark
+                        )
+                    },
                     onHighlightClick = {
                         if (verse.translation.isNotBlank()) {
                             onHighlightRequest("TRANSLATION", verse.translation)
@@ -1020,6 +1141,7 @@ private fun VersePageContent(
                         onSelectionAction("TRANSLATION", mode, selectedText)
                     }
                 )
+                }
                 Spacer(modifier = Modifier.height(28.dp))
             }
 
@@ -1028,7 +1150,15 @@ private fun VersePageContent(
                 val purportHighlights = remember(highlights) {
                     highlights.filter { it.fieldType == "PURPORT" }
                 }
-                PurportSection(
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .onGloballyPositioned { coords ->
+                            sectionOffsets["PURPORT"] = coords.positionInParent().y.toInt()
+                            purportHeightPx = coords.size.height
+                        }
+                ) {
+                    PurportSection(
                     purport = verse.purport,
                     baseFontSize = baseFontSize,
                     lang = currentLanguage,
@@ -1043,6 +1173,7 @@ private fun VersePageContent(
                         onSelectionAction("PURPORT", mode, selectedText)
                     }
                 )
+                }
                 Spacer(modifier = Modifier.height(28.dp))
             }
 

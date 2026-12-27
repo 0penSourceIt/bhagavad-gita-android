@@ -44,6 +44,10 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.runtime.rememberCoroutineScope
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.haze
+import io.github.opensourceit.bhagavadgita.core.common.DeviceCapability
+import io.github.opensourceit.bhagavadgita.core.common.NavbarStyle
 import io.github.opensourceit.bhagavadgita.ui.components.AppBottomNavigationBar
 import io.github.opensourceit.bhagavadgita.ui.components.GitaAppScaffold
 import io.github.opensourceit.bhagavadgita.ui.components.GuruParamparaTutorialOverlay
@@ -51,6 +55,8 @@ import io.github.opensourceit.bhagavadgita.ui.components.LocalSpotlightRegistry
 import io.github.opensourceit.bhagavadgita.ui.components.MainTab
 import io.github.opensourceit.bhagavadgita.ui.components.SpotlightRegistry
 import io.github.opensourceit.bhagavadgita.ui.components.TopBarTutorialOverlay
+import io.github.opensourceit.bhagavadgita.ui.components.rememberBottomNavHazeStyle
+import io.github.opensourceit.bhagavadgita.ui.theme.LocalNavbarStyle
 import kotlin.math.abs
 import kotlinx.coroutines.launch
 import androidx.navigation.NavController
@@ -96,6 +102,7 @@ sealed class Screen(val route: String) {
     object Upodghat : Screen("upodghat")
     object GuruParampara : Screen("guru_parampara")
     object AppDataUsage : Screen("app_data_usage")
+    object GoldenShloks : Screen("golden_shloks")
 }
 
 fun NavController.popBackStackSafely(): Boolean {
@@ -188,6 +195,20 @@ fun NavGraph() {
         }
     }
 
+    // Always jump back into the single persistent MainPagerScreen for top-level bottom nav tabs
+    // so the BottomNavigationBar stays 100% constant (never slides/re-renders per screen).
+    val jumpToMainPagerTab: (MainTab) -> Unit = { tab ->
+        viewModel.saveLastMainTab(tab.pageIndex)
+        viewModel.requestMainTab(tab.pageIndex)
+        val popped = navController.popBackStack(Screen.MainPager.route, inclusive = false)
+        if (!popped) {
+            navController.navigate(Screen.MainPager.route) {
+                popUpTo(0) { inclusive = true }
+                launchSingleTop = true
+            }
+        }
+    }
+
     // Reset orientation & fullscreen ONLY when actually leaving VerseReader (not on Next/Prev verse or fullscreen toggle)
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentDestinationRoute = navBackStackEntry?.destination?.route
@@ -265,30 +286,18 @@ fun NavGraph() {
             HomeDestination(
                 viewModel = viewModel,
                 navController = navController,
-                onNavigateToChapters = {
-                    navController.navigate(Screen.Chapters.route) { launchSingleTop = true }
-                },
-                onNavigateToProfile = {
-                    navController.navigate(Screen.Profile.route) { launchSingleTop = true }
-                },
-                onNavigateToSearch = {
-                    navController.navigate(Screen.Search.createRoute()) { launchSingleTop = true }
-                }
+                onNavigateToChapters = { jumpToMainPagerTab(MainTab.CHAPTERS) },
+                onNavigateToProfile = { jumpToMainPagerTab(MainTab.PROFILE) },
+                onNavigateToSearch = { jumpToMainPagerTab(MainTab.SEARCH) }
             )
         }
         composable(Screen.Chapters.route) {
             ChaptersDestination(
                 viewModel = viewModel,
                 navController = navController,
-                onNavigateToHome = {
-                    navController.navigate(Screen.Home.route) { launchSingleTop = true }
-                },
-                onNavigateToProfile = {
-                    navController.navigate(Screen.Profile.route) { launchSingleTop = true }
-                },
-                onNavigateToSearch = {
-                    navController.navigate(Screen.Search.createRoute()) { launchSingleTop = true }
-                }
+                onNavigateToHome = { jumpToMainPagerTab(MainTab.HOME) },
+                onNavigateToProfile = { jumpToMainPagerTab(MainTab.PROFILE) },
+                onNavigateToSearch = { jumpToMainPagerTab(MainTab.SEARCH) }
             )
         }
         composable(
@@ -306,15 +315,9 @@ fun NavGraph() {
                 navController = navController,
                 initialChapterId = argChapter,
                 onBack = { navController.popBackStackSafely() },
-                onHomeClick = {
-                    navController.navigate(Screen.Home.route) { launchSingleTop = true }
-                },
-                onChaptersClick = {
-                    navController.navigate(Screen.Chapters.route) { launchSingleTop = true }
-                },
-                onProfileClick = {
-                    navController.navigate(Screen.Profile.route) { launchSingleTop = true }
-                }
+                onHomeClick = { jumpToMainPagerTab(MainTab.HOME) },
+                onChaptersClick = { jumpToMainPagerTab(MainTab.CHAPTERS) },
+                onProfileClick = { jumpToMainPagerTab(MainTab.PROFILE) }
             )
         }
         composable(
@@ -410,15 +413,9 @@ fun NavGraph() {
             ProfileDestination(
                 viewModel = viewModel,
                 navController = navController,
-                onNavigateToHome = {
-                    navController.navigate(Screen.Home.route) { launchSingleTop = true }
-                },
-                onNavigateToChapters = {
-                    navController.navigate(Screen.Chapters.route) { launchSingleTop = true }
-                },
-                onNavigateToSearch = {
-                    navController.navigate(Screen.Search.createRoute()) { launchSingleTop = true }
-                },
+                onNavigateToHome = { jumpToMainPagerTab(MainTab.HOME) },
+                onNavigateToChapters = { jumpToMainPagerTab(MainTab.CHAPTERS) },
+                onNavigateToSearch = { jumpToMainPagerTab(MainTab.SEARCH) },
                 onBackClick = { navController.popBackStackSafely() }
             )
         }
@@ -427,6 +424,9 @@ fun NavGraph() {
                 viewModel = viewModel,
                 onBookmarkClick = { chapterId, verseNumber ->
                     navController.navigate(Screen.VerseReader.createRoute(chapterId, verseNumber))
+                },
+                onOpenNote = { chapterId, verseNumber ->
+                    navController.navigate(Screen.VerseReader.createRoute(chapterId, verseNumber, openNotesTab = 0))
                 },
                 onBack = { navController.popBackStackSafely() }
             )
@@ -472,6 +472,15 @@ fun NavGraph() {
         composable(Screen.AppDataUsage.route) {
             AppDataUsageScreen(viewModel = viewModel, onBack = { navController.popBackStackSafely() })
         }
+        composable(Screen.GoldenShloks.route) {
+            GoldenShloksScreen(
+                viewModel = viewModel,
+                onVerseClick = { chapterId, verseNumber ->
+                    navController.navigate(Screen.VerseReader.createRoute(chapterId, verseNumber))
+                },
+                onBack = { navController.popBackStackSafely() }
+            )
+        }
     }
     }
 }
@@ -490,6 +499,16 @@ fun MainPagerScreen(viewModel: GitaViewModel, navController: NavController) {
         viewModel.saveLastMainTab(pagerState.settledPage)
     }
 
+    val pendingMainTab by viewModel.pendingMainTab.collectAsState()
+    LaunchedEffect(pendingMainTab) {
+        val target = pendingMainTab ?: return@LaunchedEffect
+        val clamped = target.coerceIn(0, MainTab.entries.lastIndex)
+        if (pagerState.currentPage != clamped) {
+            pagerState.scrollToPage(clamped)
+        }
+        viewModel.consumePendingMainTab()
+    }
+
     val navigateToTab: (Int) -> Unit = { target ->
         if (target != pagerState.currentPage) {
             coroutineScope.launch {
@@ -503,11 +522,27 @@ fun MainPagerScreen(viewModel: GitaViewModel, navController: NavController) {
         }
     }
 
+    val context = LocalContext.current
+    val navbarStyle = LocalNavbarStyle.current
+    val canUseTrueBlur = remember(context) { DeviceCapability.canUseTrueBlur(context) } &&
+        navbarStyle.usesGlassBlur
+    // Allocate HazeState & HazeStyle ONLY when true glass blur is actually active
+    val hazeState = remember(canUseTrueBlur) { if (canUseTrueBlur) HazeState() else null }
+    val hazeStyle = if (canUseTrueBlur) rememberBottomNavHazeStyle() else null
+
     Box(modifier = Modifier.fillMaxSize()) {
         HorizontalPager(
             state = pagerState,
             beyondBoundsPageCount = 1,
-            modifier = Modifier.fillMaxSize()
+            modifier = Modifier
+                .fillMaxSize()
+                .then(
+                    if (canUseTrueBlur && hazeState != null && hazeStyle != null) {
+                        Modifier.haze(state = hazeState, style = hazeStyle)
+                    } else {
+                        Modifier
+                    }
+                )
         ) { page ->
             when (page) {
                 MainTab.HOME.pageIndex -> HomeDestination(
@@ -549,7 +584,7 @@ fun MainPagerScreen(viewModel: GitaViewModel, navController: NavController) {
             }
         }
 
-        // Single persistent floating Bottom Navigation Bar shared across all 4 tabs
+        // Single persistent floating frosted-glass Bottom Navigation Bar shared across all 4 tabs
         Box(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
@@ -561,7 +596,10 @@ fun MainPagerScreen(viewModel: GitaViewModel, navController: NavController) {
                 onHomeClick = { navigateToTab(MainTab.HOME.pageIndex) },
                 onChaptersClick = { navigateToTab(MainTab.CHAPTERS.pageIndex) },
                 onSearchClick = { navigateToTab(MainTab.SEARCH.pageIndex) },
-                onProfileClick = { navigateToTab(MainTab.PROFILE.pageIndex) }
+                onProfileClick = { navigateToTab(MainTab.PROFILE.pageIndex) },
+                hazeState = hazeState,
+                liveSwipePositionProvider = { pagerState.currentPage + pagerState.currentPageOffsetFraction },
+                isUserSwipingProvider = { pagerState.isScrollInProgress }
             )
         }
 
@@ -611,6 +649,7 @@ private fun HomeDestination(
         onNavigateToSearch = onNavigateToSearch,
         onNavigateToParampara = { navController.navigate(Screen.GuruParampara.route) },
         onNavigateToBookmarks = { navController.navigate(Screen.Bookmarks.route) },
+        onNavigateToGoldenShloks = { navController.navigate(Screen.GoldenShloks.route) },
         showBottomBar = showBottomBar,
         showTutorialOverlay = showTutorialOverlay
     )

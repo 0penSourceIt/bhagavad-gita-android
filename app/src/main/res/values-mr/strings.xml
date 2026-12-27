@@ -357,4 +357,27 @@
     <string name="english_label">English</string>
     <string name="font_selected_label">निवडलेला: %1$s</string>
     <string name="custom_fonts_dialog_title">कस्टम फॉन्ट</string>
+    <string name="tutorial_reader_chapter_pill_title">अध्याय यादी लगेच उघडा</string>
+    <string name="tutorial_reader_chapter_pill_desc">या अध्याय • श्लोक बॅजवर टॅप करून थेट सर्व अध्यायांची यादी उघडा आणि कोणत्याही अध्यायावर जा.</string>
+    <string name="tutorial_reader_profile_title">संपूर्ण अ‍ॅप सेटिंग्ज</string>
+    <string name="tutorial_reader_profile_desc">ग्लोबल फॉन्ट साइज, स्मार्ट सर्च, बॅकअप आणि अपडेटसाठी प्रोफाइलवर टॅप करा. बॅक दाबताच पुन्हा याच श्लोकावर परत याल.</string>
+    <string name="navbar_style_title">नेव्हबार स्टाईल</string>
+    <string name="navbar_style_desc">बॉटम नेव्हिगेशन बारचे रूप निवडा</string>
+    <string name="navbar_style_tinted">टिंटेड</string>
+    <string name="navbar_style_frosted">फ्रॉस्टेड</string>
+    <string name="navbar_style_classic">क्लासिक</string>
+    <string name="navbar_style_inverted_classic">इन्व्हर्टेड क्लासिक</string>
+    <string name="shlok_mode_108">१०८</string>
+    <string name="shlok_mode_700">७००</string>
+    <string name="golden_shloks_title">१०८ प्रमुख श्लोक</string>
+    <string name="golden_shloks_subtitle">दैनिक मनन व पाठांतरासाठी महत्त्वाचे श्लोक</string>
+    <string name="golden_mastered_progress">%1$s / %2$s पाठ झाले</string>
+    <string name="golden_empty_filter_desc">या फिल्टरमध्ये सध्या कोणताही प्रमुख श्लोक नाही.</string>
+    <string name="open_verse">श्लोक उघडा</string>
+    <string name="manage_folders">व्यवस्थापन</string>
+    <string name="manage_folders_title">फोल्डर व्यवस्थापन</string>
+    <string name="manage_folders_desc">फोल्डर हटवल्यास तुमचे बुकमार्क “सर्व” मध्ये सुरक्षित राहतील.</string>
+    <string name="delete_folders_confirm_msg">निवडलेले %1$s फोल्डर हटवायचे? तुमचे बुकमार्क “सर्व” मध्ये सुरक्षित राहतील.</string>
+    <string name="share_as_text">मजकूर म्हणून शेअर करा</string>
+    <string name="share_as_image">इमेज कार्ड शेअर करा</string>
 </resources>

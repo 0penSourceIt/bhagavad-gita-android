@@ -9,6 +9,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
@@ -53,8 +54,10 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.opensourceit.bhagavadgita.R
+import io.github.opensourceit.bhagavadgita.core.common.InlineNoteFormat
 import io.github.opensourceit.bhagavadgita.core.common.JournalBackupHelper
 import io.github.opensourceit.bhagavadgita.core.common.MarkdownVisualTransformation
+import io.github.opensourceit.bhagavadgita.core.common.RichTextFormatHelper
 import io.github.opensourceit.bhagavadgita.core.common.format
 import io.github.opensourceit.bhagavadgita.core.common.rememberAppHaptics
 import io.github.opensourceit.bhagavadgita.core.common.stringResource
@@ -98,25 +101,53 @@ fun editorBorderColor(): Color = MaterialTheme.colorScheme.onSurface.copy(alpha 
  * Provides live Bold (**), Italic (*), Underline (__), Bullet (•), Checklist (- [ ]),
  * Quote (>), Voice-to-Text, and auto-detected verse reference chips.
  */
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun RichNoteEditor(
+private fun FormatToolbarIconButton(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    contentDescription: String,
+    active: Boolean,
+    sizeDp: Dp,
+    iconSizeDp: Dp,
+    onClick: () -> Unit
+) {
+    val primary = MaterialTheme.colorScheme.primary
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(8.dp),
+        color = if (active) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
+        border = if (active) BorderStroke(1.dp, primary.copy(alpha = 0.55f)) else null,
+        modifier = Modifier.size(sizeDp)
+    ) {
+        androidx.compose.foundation.layout.Box(contentAlignment = Alignment.Center) {
+            Icon(
+                imageVector = icon,
+                contentDescription = contentDescription,
+                tint = if (active) primary else MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.size(iconSizeDp)
+            )
+        }
+    }
+}
+
+/**
+ * SSOT reusable formatting toolbar (Bold, Italic, Underline, Bullet, Checklist, Quote, Voice)
+ * used inside both the compact [RichNoteEditor] and the full-screen keyboard-docked note editor.
+ *
+ * Highlights active formatting buttons in real time and cleanly toggles/unwraps layers without
+ * leaking stray `*` or `_` markdown characters.
+ */
+@Composable
+fun RichNoteFormatToolbar(
     value: TextFieldValue,
     onValueChange: (TextFieldValue) -> Unit,
-    placeholder: String,
     currentLanguage: String,
     modifier: Modifier = Modifier,
-    minHeight: Dp = 112.dp,
-    maxHeight: Dp = 260.dp,
-    showVerseLinkChips: Boolean = true
+    flatDockedStyle: Boolean = false
 ) {
     val context = LocalContext.current
     val haptics = rememberAppHaptics()
-    val mdAccent = MaterialTheme.colorScheme.primary
-    val transformation = remember(mdAccent) { MarkdownVisualTransformation(mdAccent) }
     val voiceUnavailableMsg = stringResource(R.string.note_voice_unavailable, currentLanguage)
-    val bringIntoViewRequester = remember { BringIntoViewRequester() }
-    val coroutineScope = rememberCoroutineScope()
+    val active = remember(value) { RichTextFormatHelper.getActiveFormats(value) }
 
     val voiceLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartActivityForResult()
@@ -131,111 +162,159 @@ fun RichNoteEditor(
         }
     }
 
-    fun applyFormat(prefix: String, suffix: String = "", linePrefix: Boolean = false) {
-        haptics.performLightClick()
-        val t = value.text
-        val s = minOf(value.selection.start, value.selection.end).coerceIn(0, t.length)
-        val e = maxOf(value.selection.start, value.selection.end).coerceIn(s, t.length)
-        val updated: String
-        val selection: TextRange
-        if (linePrefix) {
-            val ls = t.lastIndexOf('\n', (s - 1).coerceAtLeast(0)).let { if (it < 0) 0 else it + 1 }
-            updated = t.substring(0, ls) + prefix + t.substring(ls)
-            selection = if (s == e) {
-                TextRange((e + prefix.length).coerceIn(0, updated.length))
-            } else {
-                TextRange(
-                    (s + prefix.length).coerceIn(0, updated.length),
-                    (e + prefix.length).coerceIn(0, updated.length)
+    val toolbarBg = editorToolbarBackgroundColor()
+    val borderColor = editorBorderColor()
+    val btnSize = if (flatDockedStyle) 40.dp else 34.dp
+    val iconSize = if (flatDockedStyle) 21.dp else 18.dp
+
+    Surface(
+        shape = if (flatDockedStyle) RoundedCornerShape(0.dp) else RoundedCornerShape(12.dp),
+        color = toolbarBg,
+        border = if (flatDockedStyle) BorderStroke(0.5.dp, borderColor.copy(alpha = 0.6f)) else BorderStroke(1.dp, borderColor),
+        modifier = modifier.fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = if (flatDockedStyle) 8.dp else 4.dp, vertical = if (flatDockedStyle) 4.dp else 2.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Row(
+                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(if (flatDockedStyle) 4.dp else 2.dp)
+            ) {
+                FormatToolbarIconButton(
+                    icon = Icons.Rounded.FormatBold,
+                    contentDescription = "Bold",
+                    active = active.bold,
+                    sizeDp = btnSize,
+                    iconSizeDp = iconSize,
+                    onClick = {
+                        haptics.performLightClick()
+                        onValueChange(RichTextFormatHelper.toggleInlineFormat(value, InlineNoteFormat.BOLD))
+                    }
+                )
+                FormatToolbarIconButton(
+                    icon = Icons.Rounded.FormatItalic,
+                    contentDescription = "Italic",
+                    active = active.italic,
+                    sizeDp = btnSize,
+                    iconSizeDp = iconSize,
+                    onClick = {
+                        haptics.performLightClick()
+                        onValueChange(RichTextFormatHelper.toggleInlineFormat(value, InlineNoteFormat.ITALIC))
+                    }
+                )
+                FormatToolbarIconButton(
+                    icon = Icons.Rounded.FormatUnderlined,
+                    contentDescription = "Underline",
+                    active = active.underline,
+                    sizeDp = btnSize,
+                    iconSizeDp = iconSize,
+                    onClick = {
+                        haptics.performLightClick()
+                        onValueChange(RichTextFormatHelper.toggleInlineFormat(value, InlineNoteFormat.UNDERLINE))
+                    }
+                )
+                FormatToolbarIconButton(
+                    icon = Icons.AutoMirrored.Rounded.FormatListBulleted,
+                    contentDescription = "Bullet",
+                    active = active.bullet,
+                    sizeDp = btnSize,
+                    iconSizeDp = iconSize,
+                    onClick = {
+                        haptics.performLightClick()
+                        onValueChange(RichTextFormatHelper.toggleLinePrefix(value, "• "))
+                    }
+                )
+                FormatToolbarIconButton(
+                    icon = Icons.Rounded.CheckBox,
+                    contentDescription = "Checklist",
+                    active = active.checklist,
+                    sizeDp = btnSize,
+                    iconSizeDp = iconSize,
+                    onClick = {
+                        haptics.performLightClick()
+                        onValueChange(RichTextFormatHelper.toggleLinePrefix(value, "- [ ] "))
+                    }
+                )
+                FormatToolbarIconButton(
+                    icon = Icons.Rounded.FormatQuote,
+                    contentDescription = "Quote",
+                    active = active.quote,
+                    sizeDp = btnSize,
+                    iconSizeDp = iconSize,
+                    onClick = {
+                        haptics.performLightClick()
+                        onValueChange(RichTextFormatHelper.toggleLinePrefix(value, "> "))
+                    }
                 )
             }
-        } else {
-            val sel = t.substring(s, e)
-            updated = t.substring(0, s) + prefix + sel + suffix + t.substring(e)
-            // Keep wrapped text selected so multiple tools (Bold + Italic + Underline) stack layer-by-layer!
-            selection = if (sel.isEmpty()) {
-                TextRange((s + prefix.length).coerceIn(0, updated.length))
-            } else {
-                TextRange(
-                    s.coerceIn(0, updated.length),
-                    (e + prefix.length + suffix.length).coerceIn(0, updated.length)
+            IconButton(
+                onClick = {
+                    haptics.performClick()
+                    val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                        putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                        putExtra(
+                            RecognizerIntent.EXTRA_LANGUAGE,
+                            when (currentLanguage) {
+                                "hi" -> "hi-IN"
+                                "mr" -> "mr-IN"
+                                else -> "en-US"
+                            }
+                        )
+                    }
+                    try {
+                        voiceLauncher.launch(intent)
+                    } catch (_: ActivityNotFoundException) {
+                        Toast.makeText(context, voiceUnavailableMsg, Toast.LENGTH_SHORT).show()
+                    }
+                },
+                modifier = Modifier.size(btnSize)
+            ) {
+                Icon(
+                    Icons.Rounded.Mic,
+                    contentDescription = stringResource(R.string.note_voice_dictate, currentLanguage),
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(iconSize)
                 )
             }
         }
-        onValueChange(TextFieldValue(updated, selection))
     }
+}
 
-    val toolbarBg = editorToolbarBackgroundColor()
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun RichNoteEditor(
+    value: TextFieldValue,
+    onValueChange: (TextFieldValue) -> Unit,
+    placeholder: String,
+    currentLanguage: String,
+    modifier: Modifier = Modifier,
+    minHeight: Dp = 112.dp,
+    maxHeight: Dp = 260.dp,
+    showVerseLinkChips: Boolean = true
+) {
+    val mdAccent = MaterialTheme.colorScheme.primary
+    val transformation = remember(mdAccent) { MarkdownVisualTransformation(mdAccent) }
+    val bringIntoViewRequester = remember { BringIntoViewRequester() }
+    val coroutineScope = rememberCoroutineScope()
     val inputBg = editorInputBackgroundColor()
     val borderColor = editorBorderColor()
 
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Surface(
-            shape = RoundedCornerShape(12.dp),
-            color = toolbarBg,
-            border = BorderStroke(1.dp, borderColor),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 2.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(modifier = Modifier.horizontalScroll(rememberScrollState())) {
-                    IconButton(onClick = { applyFormat("**", "**") }, modifier = Modifier.size(34.dp)) {
-                        Icon(Icons.Rounded.FormatBold, contentDescription = "Bold", modifier = Modifier.size(18.dp))
-                    }
-                    IconButton(onClick = { applyFormat("*", "*") }, modifier = Modifier.size(34.dp)) {
-                        Icon(Icons.Rounded.FormatItalic, contentDescription = "Italic", modifier = Modifier.size(18.dp))
-                    }
-                    IconButton(onClick = { applyFormat("__", "__") }, modifier = Modifier.size(34.dp)) {
-                        Icon(Icons.Rounded.FormatUnderlined, contentDescription = "Underline", modifier = Modifier.size(18.dp))
-                    }
-                    IconButton(onClick = { applyFormat("• ", linePrefix = true) }, modifier = Modifier.size(34.dp)) {
-                        Icon(Icons.AutoMirrored.Rounded.FormatListBulleted, contentDescription = "Bullet", modifier = Modifier.size(18.dp))
-                    }
-                    IconButton(onClick = { applyFormat("- [ ] ", linePrefix = true) }, modifier = Modifier.size(34.dp)) {
-                        Icon(Icons.Rounded.CheckBox, contentDescription = "Checklist", modifier = Modifier.size(18.dp))
-                    }
-                    IconButton(onClick = { applyFormat("> ", linePrefix = true) }, modifier = Modifier.size(34.dp)) {
-                        Icon(Icons.Rounded.FormatQuote, contentDescription = "Quote", modifier = Modifier.size(18.dp))
-                    }
-                }
-                IconButton(
-                    onClick = {
-                        haptics.performClick()
-                        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-                            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                            putExtra(
-                                RecognizerIntent.EXTRA_LANGUAGE,
-                                when (currentLanguage) {
-                                    "hi" -> "hi-IN"
-                                    "mr" -> "mr-IN"
-                                    else -> "en-US"
-                                }
-                            )
-                        }
-                        try {
-                            voiceLauncher.launch(intent)
-                        } catch (_: ActivityNotFoundException) {
-                            Toast.makeText(context, voiceUnavailableMsg, Toast.LENGTH_SHORT).show()
-                        }
-                    },
-                    modifier = Modifier.size(34.dp)
-                ) {
-                    Icon(
-                        Icons.Rounded.Mic,
-                        contentDescription = stringResource(R.string.note_voice_dictate, currentLanguage),
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(18.dp)
-                    )
-                }
-            }
-        }
+        RichNoteFormatToolbar(
+            value = value,
+            onValueChange = onValueChange,
+            currentLanguage = currentLanguage
+        )
 
         OutlinedTextField(
             value = value,
-            onValueChange = onValueChange,
+            onValueChange = { next ->
+                onValueChange(RichTextFormatHelper.sanitizeOnEdit(value, next))
+            },
             visualTransformation = transformation,
             placeholder = { Text(placeholder) },
             shape = RoundedCornerShape(14.dp),

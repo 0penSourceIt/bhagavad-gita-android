@@ -23,6 +23,15 @@ class LanguageManager @Inject constructor(
     private val _themeMode = MutableStateFlow(getThemeMode())
     val themeMode: StateFlow<AppThemeMode> = _themeMode.asStateFlow()
 
+    private val _navbarStyle = MutableStateFlow(getNavbarStyle())
+    val navbarStyle: StateFlow<NavbarStyle> = _navbarStyle.asStateFlow()
+
+    private val _shlokOfDayMode = MutableStateFlow(getShlokOfDayMode())
+    val shlokOfDayMode: StateFlow<ShlokOfDayMode> = _shlokOfDayMode.asStateFlow()
+
+    private val _verseMasteryMap = MutableStateFlow(loadVerseMasteryMap())
+    val verseMasteryMap: StateFlow<Map<String, Int>> = _verseMasteryMap.asStateFlow()
+
     private val _isDarkTheme = MutableStateFlow(_themeMode.value.isDark)
     val isDarkTheme: StateFlow<Boolean> = _isDarkTheme.asStateFlow()
 
@@ -400,6 +409,22 @@ class LanguageManager @Inject constructor(
         prefs.edit().putBoolean("reader_note_tutorial_completed", completed).apply()
     }
 
+    fun isReaderChapterPillTutorialCompleted(): Boolean {
+        return prefs.getBoolean("reader_chapter_pill_tutorial_completed", false)
+    }
+
+    fun setReaderChapterPillTutorialCompleted(completed: Boolean = true) {
+        prefs.edit().putBoolean("reader_chapter_pill_tutorial_completed", completed).apply()
+    }
+
+    fun isReaderProfileTutorialCompleted(): Boolean {
+        return prefs.getBoolean("reader_profile_tutorial_completed", false)
+    }
+
+    fun setReaderProfileTutorialCompleted(completed: Boolean = true) {
+        prefs.edit().putBoolean("reader_profile_tutorial_completed", completed).apply()
+    }
+
     fun isPurportSmartSearchEnabled(): Boolean {
         return prefs.getBoolean("purport_smart_search_enabled", false)
     }
@@ -476,5 +501,146 @@ class LanguageManager @Inject constructor(
 
     fun clearRecentSearches() {
         prefs.edit().remove("recent_searches").apply()
+    }
+
+    fun getNavbarStyle(): NavbarStyle {
+        return NavbarStyle.fromCode(prefs.getString("navbar_style", null))
+    }
+
+    fun setNavbarStyle(style: NavbarStyle) {
+        prefs.edit().putString("navbar_style", style.code).apply()
+        _navbarStyle.value = style
+    }
+
+    fun getShlokOfDayMode(): ShlokOfDayMode {
+        return ShlokOfDayMode.fromCode(prefs.getString("shlok_of_day_mode", null))
+    }
+
+    fun setShlokOfDayMode(mode: ShlokOfDayMode) {
+        prefs.edit().putString("shlok_of_day_mode", mode.code).apply()
+        _shlokOfDayMode.value = mode
+    }
+
+    private fun todayDateKey(): String {
+        val sdf = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US)
+        return sdf.format(java.util.Date())
+    }
+
+    /**
+     * Returns today's Golden Shlok reference using a persisted no-repeat shuffle bag.
+     * Advances by 1 slot each calendar day; reshuffles only after every entry has been shown.
+     */
+    fun getTodayGoldenVerseRef(): Pair<Int, Int> {
+        val entries = EssentialVerses.ENTRIES
+        val size = entries.size
+        val today = todayDateKey()
+
+        var bag = prefs.getString("golden_bag_order", null)
+            ?.split(',')
+            ?.mapNotNull { it.toIntOrNull() }
+            ?.filter { it in 0 until size }
+            ?.distinct()
+            ?.takeIf { it.size == size }
+            ?: (0 until size).shuffled()
+
+        var idx = prefs.getInt("golden_bag_index", 0)
+        val lastDay = prefs.getString("golden_bag_last_day", null)
+
+        if (lastDay == null) {
+            idx = 0
+            prefs.edit()
+                .putString("golden_bag_order", bag.joinToString(","))
+                .putInt("golden_bag_index", idx)
+                .putString("golden_bag_last_day", today)
+                .apply()
+        } else if (lastDay != today) {
+            idx += 1
+            if (idx >= size) {
+                bag = (0 until size).shuffled()
+                idx = 0
+            }
+            prefs.edit()
+                .putString("golden_bag_order", bag.joinToString(","))
+                .putInt("golden_bag_index", idx)
+                .putString("golden_bag_last_day", today)
+                .apply()
+        } else if (idx !in 0 until size) {
+            idx = 0
+        }
+
+        val entry = entries[bag[idx]]
+        return entry.chapterId to entry.verseNumber
+    }
+
+    fun getCachedAll700VerseRefForToday(): Pair<Int, Int>? {
+        val today = todayDateKey()
+        if (prefs.getString("all700_last_day", null) != today) return null
+        val ch = prefs.getInt("all700_chapter_id", -1)
+        val v = prefs.getInt("all700_verse_number", -1)
+        return if (ch in 1..18 && v > 0) ch to v else null
+    }
+
+    fun cacheAll700VerseRefForToday(chapterId: Int, verseNumber: Int) {
+        prefs.edit()
+            .putString("all700_last_day", todayDateKey())
+            .putInt("all700_chapter_id", chapterId)
+            .putInt("all700_verse_number", verseNumber)
+            .apply()
+    }
+
+    private fun loadVerseMasteryMap(): Map<String, Int> {
+        val raw = prefs.getString("verse_mastery_map", null).orEmpty()
+        if (raw.isBlank()) return emptyMap()
+        val result = LinkedHashMap<String, Int>()
+        raw.split('|').forEach { pair ->
+            val parts = pair.split(':')
+            if (parts.size == 2) {
+                val status = parts[1].toIntOrNull()
+                if (status != null && status > 0) {
+                    result[parts[0]] = status
+                }
+            }
+        }
+        return result
+    }
+
+    private fun persistVerseMasteryMap(map: Map<String, Int>) {
+        val encoded = map.entries
+            .filter { it.value > 0 }
+            .joinToString("|") { "${it.key}:${it.value}" }
+        prefs.edit().putString("verse_mastery_map", encoded).apply()
+        _verseMasteryMap.value = map
+    }
+
+    /**
+     * SSOT mastery setter for any verse (independent of Bookmarks — never creates a bookmark).
+     */
+    fun setVerseMastery(chapterId: Int, verseNumber: Int, status: Int) {
+        val key = EssentialVerses.canonicalKey(chapterId, verseNumber)
+        val updated = _verseMasteryMap.value.toMutableMap()
+        if (status <= 0) {
+            updated.remove(key)
+        } else {
+            updated[key] = status.coerceIn(1, 2)
+        }
+        persistVerseMasteryMap(updated)
+    }
+
+    /**
+     * One-way non-destructive hydration from existing bookmarked verses so prior
+     * Learning / Mastered progress carries straight into the SSOT map.
+     */
+    fun hydrateMissingVerseMastery(entries: Map<String, Int>) {
+        if (entries.isEmpty()) return
+        val current = _verseMasteryMap.value
+        var changed = false
+        val updated = current.toMutableMap()
+        entries.forEach { (key, status) ->
+            if (status > 0 && !updated.containsKey(key)) {
+                updated[key] = status.coerceIn(1, 2)
+                changed = true
+            }
+        }
+        if (changed) persistVerseMasteryMap(updated)
     }
 }

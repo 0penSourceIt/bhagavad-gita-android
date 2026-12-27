@@ -17,6 +17,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
@@ -28,6 +29,9 @@ import androidx.compose.ui.unit.Density
 import androidx.core.view.WindowCompat
 import io.github.opensourceit.bhagavadgita.core.common.AppLanguage
 import io.github.opensourceit.bhagavadgita.core.common.AppThemeMode
+import io.github.opensourceit.bhagavadgita.core.common.NavbarStyle
+
+val LocalNavbarStyle = staticCompositionLocalOf { NavbarStyle.FROSTED_GLASS }
 
 private val DarkColorScheme = darkColorScheme(
     primary = AppPalette.SaffronWarm,
@@ -102,6 +106,7 @@ fun GitaTheme(
     fontConfig: FontConfig = FontConfig(),
     currentLanguage: String = AppLanguage.ENGLISH.code,
     appFontScale: Float = 1.0f,
+    navbarStyle: NavbarStyle = NavbarStyle.FROSTED_GLASS,
     onSystemBarBackgroundChanged: ((Color) -> Unit)? = null,
     content: @Composable () -> Unit
 ) {
@@ -129,7 +134,8 @@ fun GitaTheme(
                 speakerText = colorScheme.primary,
                 synonymHeading = colorScheme.primary,
                 synonymTerm = colorScheme.primary,
-                bottomNavContent = colorScheme.primary
+                bottomNavContent = colorScheme.primary,
+                bottomNavClassicSelected = colorScheme.primary
             )
         }
         effectiveMode == AppThemeMode.AMOLED -> GitaColorsAmoled
@@ -180,7 +186,8 @@ fun GitaTheme(
     CompositionLocalProvider(
         LocalGitaColors provides gitaColors,
         LocalFontConfig provides fontConfig,
-        LocalDensity provides scaledDensity
+        LocalDensity provides scaledDensity,
+        LocalNavbarStyle provides navbarStyle
     ) {
         MaterialTheme(
             colorScheme = colorScheme,

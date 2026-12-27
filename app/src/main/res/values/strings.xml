@@ -357,4 +357,27 @@
     <string name="english_label">English</string>
     <string name="font_selected_label">Selected: %1$s</string>
     <string name="custom_fonts_dialog_title">Custom Fonts</string>
+    <string name="tutorial_reader_chapter_pill_title">Quick Chapter Jump</string>
+    <string name="tutorial_reader_chapter_pill_desc">Tap this Chapter • Verse badge anytime to open the Chapters list directly and jump to any chapter.</string>
+    <string name="tutorial_reader_profile_title">All App Settings</string>
+    <string name="tutorial_reader_profile_desc">Tap Profile to open full settings (global font size, Smart Search, backup &amp; updates). Press Back to return to this exact verse.</string>
+    <string name="navbar_style_title">Navbar Style</string>
+    <string name="navbar_style_desc">Choose bottom navigation bar appearance</string>
+    <string name="navbar_style_tinted">Tinted</string>
+    <string name="navbar_style_frosted">Frosted</string>
+    <string name="navbar_style_classic">Classic</string>
+    <string name="navbar_style_inverted_classic">Inverted Classic</string>
+    <string name="shlok_mode_108">108</string>
+    <string name="shlok_mode_700">700</string>
+    <string name="golden_shloks_title">108 Golden Shloks</string>
+    <string name="golden_shloks_subtitle">Essential verses for daily contemplation</string>
+    <string name="golden_mastered_progress">%1$s / %2$s Mastered</string>
+    <string name="golden_empty_filter_desc">No golden shloks match this filter yet.</string>
+    <string name="open_verse">Open Verse</string>
+    <string name="manage_folders">Manage</string>
+    <string name="manage_folders_title">Manage Folders</string>
+    <string name="manage_folders_desc">Deleting a folder keeps your bookmarks safe under All.</string>
+    <string name="delete_folders_confirm_msg">Delete %1$s selected folder(s)? Your bookmarks will stay safe under All.</string>
+    <string name="share_as_text">Share as Text</string>
+    <string name="share_as_image">Share as Image</string>
 </resources>

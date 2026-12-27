@@ -19,6 +19,7 @@ import io.github.opensourceit.bhagavadgita.core.common.UpdateCheckResult
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
@@ -50,6 +51,7 @@ import androidx.compose.ui.unit.sp
 import io.github.opensourceit.bhagavadgita.ui.components.FontSettingsSection
 import io.github.opensourceit.bhagavadgita.ui.components.GitaAppScaffold
 import io.github.opensourceit.bhagavadgita.ui.components.HideSectionsDropdown
+import io.github.opensourceit.bhagavadgita.ui.components.NavbarStyleDropdown
 import io.github.opensourceit.bhagavadgita.ui.components.ThemeModePicker
 import io.github.opensourceit.bhagavadgita.ui.components.rememberRevealOnExpandRequester
 import io.github.opensourceit.bhagavadgita.ui.theme.AppCardDefaults
@@ -233,146 +235,158 @@ fun ProfileScreen(
             }
 
             item {
-                // Collapsible Smart Search dropdown (Core Shlok–Translation + Purport Smart Search)
-                var smartSearchExpanded by remember { mutableStateOf(false) }
-                val smartSearchChevron by animateFloatAsState(
-                    targetValue = if (smartSearchExpanded) 180f else 0f,
-                    label = "smartSearchChevron"
-                )
-                val formattedMb = remember(databaseSizeMb) {
-                    String.format(java.util.Locale.US, "%.1f", databaseSizeMb)
-                }
-                val activeCount = (if (coreSmartSearchEnabled) 1 else 0) + (if (purportSmartSearchEnabled) 1 else 0)
-                val smartSearchReveal = rememberRevealOnExpandRequester(shouldReveal = smartSearchExpanded)
-
-                Column(
-                    modifier = Modifier.bringIntoViewRequester(smartSearchReveal),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                // Unified settings card: Navbar Style + Smart Search + Hide What You Want
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = AppCardDefaults.controlSurfaceColor(),
+                    border = AppCardDefaults.border(),
+                    modifier = Modifier.fillMaxWidth()
                 ) {
-                    Surface(
-                        onClick = {
-                            haptics.performClick()
-                            smartSearchExpanded = !smartSearchExpanded
-                        },
-                        shape = RoundedCornerShape(16.dp),
-                        color = AppCardDefaults.controlSurfaceColor(),
-                        border = BorderStroke(
-                            1.dp,
-                            if (smartSearchExpanded) MaterialTheme.colorScheme.primary.copy(alpha = 0.55f)
-                            else AppCardDefaults.borderColor()
-                        ),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Row(
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        NavbarStyleDropdown(
+                            viewModel = viewModel,
+                            currentLanguage = currentLanguage,
+                            embedded = true
+                        )
+
+                        HorizontalDivider(
+                            modifier = Modifier.padding(horizontal = 16.dp),
+                            color = AppCardDefaults.borderColor()
+                        )
+
+                        // Collapsible Smart Search section (Core Shlok–Translation + Purport Smart Search)
+                        var smartSearchExpanded by remember { mutableStateOf(false) }
+                        val smartSearchChevron by animateFloatAsState(
+                            targetValue = if (smartSearchExpanded) 180f else 0f,
+                            label = "smartSearchChevron"
+                        )
+                        val formattedMb = remember(databaseSizeMb) {
+                            String.format(java.util.Locale.US, "%.1f", databaseSizeMb)
+                        }
+                        val activeCount = (if (coreSmartSearchEnabled) 1 else 0) + (if (purportSmartSearchEnabled) 1 else 0)
+                        val smartSearchReveal = rememberRevealOnExpandRequester(shouldReveal = smartSearchExpanded)
+
+                        Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 14.dp),
-                            verticalAlignment = Alignment.CenterVertically
+                                .bringIntoViewRequester(smartSearchReveal)
                         ) {
-                            Box(
+                            Row(
                                 modifier = Modifier
-                                    .size(38.dp)
-                                    .clip(CircleShape)
-                                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)),
-                                contentAlignment = Alignment.Center
+                                    .fillMaxWidth()
+                                    .clickable {
+                                        haptics.performClick()
+                                        smartSearchExpanded = !smartSearchExpanded
+                                    }
+                                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-                                if (isReindexingSearch) {
-                                    CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-                                } else {
-                                    Icon(
-                                        imageVector = Icons.Rounded.AutoAwesome,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.size(20.dp)
+                                Box(
+                                    modifier = Modifier
+                                        .size(38.dp)
+                                        .clip(CircleShape)
+                                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    if (isReindexingSearch) {
+                                        CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                                    } else {
+                                        Icon(
+                                            imageVector = Icons.Rounded.AutoAwesome,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.primary,
+                                            modifier = Modifier.size(20.dp)
+                                        )
+                                    }
+                                }
+                                Spacer(modifier = Modifier.width(12.dp))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = stringResource(R.string.smart_search_section_title, currentLanguage),
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+                                    Text(
+                                        text = if (isReindexingSearch) {
+                                            stringResource(R.string.purport_smart_search_reindexing, currentLanguage)
+                                        } else {
+                                            "$activeCount/2 • ~$formattedMb MB DB"
+                                        },
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                                Icon(
+                                    imageVector = Icons.Rounded.KeyboardArrowDown,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(24.dp).rotate(smartSearchChevron)
+                                )
+                            }
+
+                            AnimatedVisibility(
+                                visible = smartSearchExpanded,
+                                enter = expandVertically(animationSpec = tween(200)) + fadeIn(animationSpec = tween(180)),
+                                exit = shrinkVertically(animationSpec = tween(160)) + fadeOut(animationSpec = tween(120))
+                            ) {
+                                Column(modifier = Modifier.padding(bottom = 6.dp)) {
+                                    HorizontalDivider(
+                                        modifier = Modifier.padding(horizontal = 16.dp),
+                                        color = AppCardDefaults.borderColor().copy(alpha = 0.6f)
+                                    )
+                                    ProfileToggleRow(
+                                        title = stringResource(R.string.core_smart_search_title, currentLanguage),
+                                        subtitle = stringResource(R.string.core_smart_search_desc, currentLanguage),
+                                        checked = coreSmartSearchEnabled,
+                                        enabled = !isReindexingSearch,
+                                        onCheckedChange = { enabled ->
+                                            haptics.performClick()
+                                            viewModel.setCoreSmartSearchEnabled(enabled)
+                                        }
+                                    )
+                                    HorizontalDivider(
+                                        modifier = Modifier.padding(horizontal = 16.dp),
+                                        color = AppCardDefaults.borderColor().copy(alpha = 0.6f)
+                                    )
+                                    val purportStatusMsg = if (isReindexingSearch) {
+                                        stringResource(R.string.purport_smart_search_reindexing, currentLanguage)
+                                    } else if (purportSmartSearchEnabled) {
+                                        stringResource(R.string.purport_smart_search_on_status, currentLanguage, formattedMb)
+                                    } else {
+                                        stringResource(R.string.purport_smart_search_off_status, currentLanguage)
+                                    }
+                                    ProfileToggleRow(
+                                        title = stringResource(R.string.purport_smart_search_title, currentLanguage),
+                                        subtitle = purportStatusMsg,
+                                        subtitleColor = if (purportSmartSearchEnabled && !isReindexingSearch) {
+                                            MaterialTheme.colorScheme.error
+                                        } else {
+                                            MaterialTheme.colorScheme.onSurfaceVariant
+                                        },
+                                        checked = purportSmartSearchEnabled,
+                                        enabled = !isReindexingSearch,
+                                        onCheckedChange = { enabled ->
+                                            haptics.performClick()
+                                            viewModel.setPurportSmartSearchEnabled(enabled)
+                                        }
                                     )
                                 }
                             }
-                            Spacer(modifier = Modifier.width(12.dp))
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = stringResource(R.string.smart_search_section_title, currentLanguage),
-                                    style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-                                Text(
-                                    text = if (isReindexingSearch) {
-                                        stringResource(R.string.purport_smart_search_reindexing, currentLanguage)
-                                    } else {
-                                        "$activeCount/2 • ~$formattedMb MB DB"
-                                    },
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                            Icon(
-                                imageVector = Icons.Rounded.KeyboardArrowDown,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(24.dp).rotate(smartSearchChevron)
-                            )
                         }
-                    }
 
-                    AnimatedVisibility(
-                        visible = smartSearchExpanded,
-                        enter = expandVertically(animationSpec = tween(200)) + fadeIn(animationSpec = tween(180)),
-                        exit = shrinkVertically(animationSpec = tween(160)) + fadeOut(animationSpec = tween(120))
-                    ) {
-                        Surface(
-                            shape = RoundedCornerShape(16.dp),
-                            color = AppCardDefaults.controlSurfaceColor(),
-                            border = AppCardDefaults.border(),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Column {
-                                ProfileToggleRow(
-                                    title = stringResource(R.string.core_smart_search_title, currentLanguage),
-                                    subtitle = stringResource(R.string.core_smart_search_desc, currentLanguage),
-                                    checked = coreSmartSearchEnabled,
-                                    enabled = !isReindexingSearch,
-                                    onCheckedChange = { enabled ->
-                                        haptics.performClick()
-                                        viewModel.setCoreSmartSearchEnabled(enabled)
-                                    }
-                                )
-                                HorizontalDivider(
-                                    modifier = Modifier.padding(horizontal = 16.dp),
-                                    color = AppCardDefaults.borderColor()
-                                )
-                                val purportStatusMsg = if (isReindexingSearch) {
-                                    stringResource(R.string.purport_smart_search_reindexing, currentLanguage)
-                                } else if (purportSmartSearchEnabled) {
-                                    stringResource(R.string.purport_smart_search_on_status, currentLanguage, formattedMb)
-                                } else {
-                                    stringResource(R.string.purport_smart_search_off_status, currentLanguage)
-                                }
-                                ProfileToggleRow(
-                                    title = stringResource(R.string.purport_smart_search_title, currentLanguage),
-                                    subtitle = purportStatusMsg,
-                                    subtitleColor = if (purportSmartSearchEnabled && !isReindexingSearch) {
-                                        MaterialTheme.colorScheme.error
-                                    } else {
-                                        MaterialTheme.colorScheme.onSurfaceVariant
-                                    },
-                                    checked = purportSmartSearchEnabled,
-                                    enabled = !isReindexingSearch,
-                                    onCheckedChange = { enabled ->
-                                        haptics.performClick()
-                                        viewModel.setPurportSmartSearchEnabled(enabled)
-                                    }
-                                )
-                            }
-                        }
+                        HorizontalDivider(
+                            modifier = Modifier.padding(horizontal = 16.dp),
+                            color = AppCardDefaults.borderColor()
+                        )
+
+                        HideSectionsDropdown(
+                            viewModel = viewModel,
+                            currentLanguage = currentLanguage,
+                            embedded = true
+                        )
                     }
                 }
-            }
-
-            item {
-                HideSectionsDropdown(
-                    viewModel = viewModel,
-                    currentLanguage = currentLanguage
-                )
             }
 
             item {

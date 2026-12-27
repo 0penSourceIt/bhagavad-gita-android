@@ -928,6 +928,9 @@ fun CommentStudyCard(
     isDark: Boolean,
     currentLanguage: String,
     showVerseRef: Boolean = true,
+    commentMaxLines: Int = Int.MAX_VALUE,
+    onHighlightClick: (() -> Unit)? = null,
+    onEditClick: (() -> Unit)? = null,
     onOpen: () -> Unit,
     onEditComment: (String) -> Unit,
     onDeleteComment: () -> Unit
@@ -974,7 +977,17 @@ fun CommentStudyCard(
                     )
                 }
                 Row {
-                    IconButton(onClick = { editing = !editing }, modifier = Modifier.size(30.dp)) {
+                    IconButton(
+                        onClick = {
+                            if (onEditClick != null) {
+                                haptics.performClick()
+                                onEditClick()
+                            } else {
+                                editing = !editing
+                            }
+                        },
+                        modifier = Modifier.size(30.dp)
+                    ) {
                         Icon(Icons.Rounded.Edit, contentDescription = null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     IconButton(onClick = { haptics.performClick(); onDeleteComment() }, modifier = Modifier.size(30.dp)) {
@@ -983,20 +996,42 @@ fun CommentStudyCard(
                 }
             }
 
-            Surface(
-                shape = RoundedCornerShape(10.dp),
-                color = bg.copy(alpha = 0.7f),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(
-                    text = "“${highlight.selectedText}”",
-                    fontFamily = if (hasDev) fontConfig.devanagariFont else fontConfig.englishFont,
-                    fontSize = 12.5.sp,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    color = ink,
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp)
-                )
+            if (onHighlightClick != null) {
+                Surface(
+                    onClick = {
+                        haptics.performClick()
+                        onHighlightClick()
+                    },
+                    shape = RoundedCornerShape(10.dp),
+                    color = bg.copy(alpha = 0.7f),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = "“${highlight.selectedText}”",
+                        fontFamily = if (hasDev) fontConfig.devanagariFont else fontConfig.englishFont,
+                        fontSize = 12.5.sp,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        color = ink,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp)
+                    )
+                }
+            } else {
+                Surface(
+                    shape = RoundedCornerShape(10.dp),
+                    color = bg.copy(alpha = 0.7f),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = "“${highlight.selectedText}”",
+                        fontFamily = if (hasDev) fontConfig.devanagariFont else fontConfig.englishFont,
+                        fontSize = 12.5.sp,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        color = ink,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp)
+                    )
+                }
             }
 
             if (editing) {
@@ -1021,7 +1056,9 @@ fun CommentStudyCard(
                     text = renderedComment,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurface,
-                    lineHeight = 20.sp
+                    lineHeight = 20.sp,
+                    maxLines = commentMaxLines,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
         }
@@ -1123,16 +1160,6 @@ fun HighlightStudyCard(
                     lineHeight = 20.sp,
                     color = ink,
                     modifier = Modifier.padding(11.dp)
-                )
-            }
-
-            if (highlight.comment.isNotBlank() && !showPaletteAndComment) {
-                Text(
-                    text = renderedComment,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
                 )
             }
 

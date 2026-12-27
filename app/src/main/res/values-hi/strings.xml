@@ -357,4 +357,27 @@
     <string name="english_label">English</string>
     <string name="font_selected_label">चयनित: %1$s</string>
     <string name="custom_fonts_dialog_title">कस्टम फ़ॉन्ट</string>
+    <string name="tutorial_reader_chapter_pill_title">अध्याय सूची तुरंत खोलें</string>
+    <string name="tutorial_reader_chapter_pill_desc">इस अध्याय • श्लोक बैज पर टैप करके सीधे सभी अध्यायों की सूची खोलें और किसी भी अध्याय पर जाएं।</string>
+    <string name="tutorial_reader_profile_title">पूरी ऐप सेटिंग्स</string>
+    <string name="tutorial_reader_profile_desc">ग्लोबल फ़ॉन्ट साइज़, स्मार्ट सर्च, बैकअप व अपडेट के लिए प्रोफ़ाइल पर टैप करें। बैक दबाते ही वापस इसी श्लोक पर आ जाएंगे।</string>
+    <string name="navbar_style_title">नेवबार स्टाइल</string>
+    <string name="navbar_style_desc">बॉटम नेविगेशन बार का रूप चुनें</string>
+    <string name="navbar_style_tinted">टिंटेड</string>
+    <string name="navbar_style_frosted">फ़्रॉस्टेड</string>
+    <string name="navbar_style_classic">क्लासिक</string>
+    <string name="navbar_style_inverted_classic">इन्वर्टेड क्लासिक</string>
+    <string name="shlok_mode_108">१०८</string>
+    <string name="shlok_mode_700">७००</string>
+    <string name="golden_shloks_title">१०८ प्रमुख श्लोक</string>
+    <string name="golden_shloks_subtitle">दैनिक मनन और कंठस्थ करने हेतु आवश्यक श्लोक</string>
+    <string name="golden_mastered_progress">%1$s / %2$s कंठस्थ</string>
+    <string name="golden_empty_filter_desc">इस फ़िल्टर में अभी कोई प्रमुख श्लोक नहीं है।</string>
+    <string name="open_verse">श्लोक खोलें</string>
+    <string name="manage_folders">प्रबंधित करें</string>
+    <string name="manage_folders_title">फ़ोल्डर प्रबंधित करें</string>
+    <string name="manage_folders_desc">फ़ोल्डर हटाने पर आपके बुकमार्क “सभी” में सुरक्षित रहेंगे।</string>
+    <string name="delete_folders_confirm_msg">चुने हुए %1$s फ़ोल्डर हटाएं? आपके बुकमार्क “सभी” में सुरक्षित रहेंगे।</string>
+    <string name="share_as_text">टेक्स्ट में शेयर करें</string>
+    <string name="share_as_image">इमेज कार्ड शेयर करें</string>
 </resources>

@@ -57,6 +57,8 @@ import io.github.opensourceit.bhagavadgita.ui.components.MultiChapterFilterRow
 import io.github.opensourceit.bhagavadgita.ui.components.SavedVerseCardHeader
 import io.github.opensourceit.bhagavadgita.ui.components.editorBorderColor
 import io.github.opensourceit.bhagavadgita.ui.components.editorToolbarBackgroundColor
+import io.github.opensourceit.bhagavadgita.ui.theme.AppCardDefaults
+import io.github.opensourceit.bhagavadgita.ui.theme.AppColors
 import io.github.opensourceit.bhagavadgita.ui.theme.LocalFontConfig
 import io.github.opensourceit.bhagavadgita.ui.theme.PillShape
 import io.github.opensourceit.bhagavadgita.ui.theme.getContentFontFamily
@@ -137,6 +139,8 @@ fun NotesListScreen(
     var noteToDelete by remember { mutableStateOf<NoteEntity?>(null) }
 
     val hasActiveFilter = searchQuery.isNotBlank() || selectedChapters.isNotEmpty() || selectedTags.isNotEmpty()
+    val colors = AppColors.current
+    val navBottomPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
     GitaAppScaffold(
         viewModel = viewModel,
@@ -145,7 +149,12 @@ fun NotesListScreen(
         showBottomBar = false,
         showViewToggle = false,
         showSearch = false,
-        snackbarHost = { SnackbarHost(hostState = snackbarHostState) }
+        snackbarHost = {
+            SnackbarHost(
+                hostState = snackbarHostState,
+                modifier = Modifier.navigationBarsPadding()
+            )
+        }
     ) { padding ->
         Column(
             modifier = Modifier
@@ -178,8 +187,8 @@ fun NotesListScreen(
                         Surface(
                             onClick = { haptics.performClick(); selectedTab = idx },
                             shape = PillShape,
-                            color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
-                            border = if (active) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.45f)),
+                            color = if (active) MaterialTheme.colorScheme.primary else colors.readerControlSurface,
+                            border = if (active) null else AppCardDefaults.border(),
                             modifier = Modifier.height(36.dp)
                         ) {
                             Box(
@@ -201,8 +210,8 @@ fun NotesListScreen(
                     Surface(
                         onClick = { haptics.performClick(); showExportMenu = true },
                         shape = PillShape,
-                        color = MaterialTheme.colorScheme.surfaceVariant,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)),
+                        color = colors.readerControlSurface,
+                        border = AppCardDefaults.border(),
                         modifier = Modifier.size(38.dp)
                     ) {
                         Box(contentAlignment = Alignment.Center) {
@@ -284,8 +293,10 @@ fun NotesListScreen(
                         singleLine = true,
                         shape = PillShape,
                         colors = OutlinedTextFieldDefaults.colors(
+                            focusedContainerColor = colors.readerControlSurface,
+                            unfocusedContainerColor = colors.readerControlSurface,
                             focusedBorderColor = MaterialTheme.colorScheme.primary,
-                            unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)
+                            unfocusedBorderColor = colors.readerBorder
                         )
                     )
 
@@ -356,12 +367,32 @@ fun NotesListScreen(
                                 },
                                 currentLanguage
                             )
-                            AssistChip(
+                            Surface(
                                 onClick = { haptics.performLightClick(); showSortMenu = true },
-                                label = { Text(sortLabel, fontSize = 11.sp) },
-                                leadingIcon = { Icon(Icons.AutoMirrored.Rounded.Sort, contentDescription = null, modifier = Modifier.size(15.dp)) },
-                                shape = PillShape
-                            )
+                                shape = PillShape,
+                                color = colors.readerControlSurface,
+                                border = AppCardDefaults.border(),
+                                modifier = Modifier.height(34.dp)
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 12.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                ) {
+                                    Icon(
+                                        Icons.AutoMirrored.Rounded.Sort,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                    Text(
+                                        text = sortLabel,
+                                        fontSize = 11.5.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+                                }
+                            }
                             DropdownMenu(
                                 expanded = showSortMenu,
                                 onDismissRequest = { showSortMenu = false }
@@ -420,9 +451,13 @@ fun NotesListScreen(
                         )
                         if (hasActiveFilter) {
                             Spacer(modifier = Modifier.height(12.dp))
-                            FilledTonalButton(
+                            Button(
                                 onClick = { haptics.performClick(); viewModel.clearNoteFilters() },
-                                shape = PillShape
+                                shape = PillShape,
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = MaterialTheme.colorScheme.primary,
+                                    contentColor = MaterialTheme.colorScheme.onPrimary
+                                )
                             ) {
                                 Text(stringResource(R.string.clear_filters, currentLanguage))
                             }
@@ -434,7 +469,12 @@ fun NotesListScreen(
                     }
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(16.dp),
+                        contentPadding = PaddingValues(
+                            start = 16.dp,
+                            end = 16.dp,
+                            top = 12.dp,
+                            bottom = navBottomPadding + 28.dp
+                        ),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         items(
@@ -471,7 +511,12 @@ fun NotesListScreen(
                 } else {
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(16.dp),
+                        contentPadding = PaddingValues(
+                            start = 16.dp,
+                            end = 16.dp,
+                            top = 12.dp,
+                            bottom = navBottomPadding + 28.dp
+                        ),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         items(items = allComments, key = { "cmt_${it.id}" }) { hl ->
@@ -488,7 +533,7 @@ fun NotesListScreen(
                     }
                 }
             } else if (selectedTab == 2) {
-                // Saved Highlights tab (shared SSOT HighlightStudyCard)
+                // Saved Highlights tab (shows ALL highlighted snippets without comment/note text!)
                 if (allHighlights.isEmpty()) {
                     EmptyState(
                         icon = Icons.Rounded.BorderColor,
@@ -498,7 +543,12 @@ fun NotesListScreen(
                 } else {
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(16.dp),
+                        contentPadding = PaddingValues(
+                            start = 16.dp,
+                            end = 16.dp,
+                            top = 12.dp,
+                            bottom = navBottomPadding + 28.dp
+                        ),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         items(
@@ -556,18 +606,22 @@ fun NotesListScreen(
                     }
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(16.dp),
+                        contentPadding = PaddingValues(
+                            start = 16.dp,
+                            end = 16.dp,
+                            top = 12.dp,
+                            bottom = navBottomPadding + 28.dp
+                        ),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         items(
                             items = trashedNotes,
                             key = { "trash_${it.id}" }
                         ) { note ->
-                            ElevatedCard(
+                            Surface(
                                 shape = RoundedCornerShape(16.dp),
-                                colors = CardDefaults.elevatedCardColors(
-                                    containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f)
-                                ),
+                                color = colors.readerControlSurface,
+                                border = AppCardDefaults.border(),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Column(modifier = Modifier.padding(16.dp)) {
@@ -851,15 +905,12 @@ fun NoteCard(
         verse?.let { it.sanskrit.ifBlank { it.transliteration } }
     }
 
-    ElevatedCard(
+    Surface(
         onClick = { haptics.performClick(); onClick() },
         shape = RoundedCornerShape(16.dp),
-        modifier = Modifier
-            .fillMaxWidth()
-            .border(1.dp, editorBorderColor(), RoundedCornerShape(16.dp)),
-        colors = CardDefaults.elevatedCardColors(
-            containerColor = editorToolbarBackgroundColor()
-        )
+        color = AppColors.current.readerControlSurface,
+        border = AppCardDefaults.border(),
+        modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
@@ -940,7 +991,8 @@ fun NoteCard(
 
             Surface(
                 shape = RoundedCornerShape(10.dp),
-                color = MaterialTheme.colorScheme.surface,
+                color = AppColors.current.readerButtonSurface,
+                border = BorderStroke(0.5.dp, AppColors.current.readerBorder),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(

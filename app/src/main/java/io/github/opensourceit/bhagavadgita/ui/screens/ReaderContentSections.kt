@@ -20,7 +20,11 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.rounded.BorderColor
 import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material.icons.rounded.TextFields
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalTextStyle
@@ -28,7 +32,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -48,6 +55,8 @@ import io.github.opensourceit.bhagavadgita.core.common.SynonymParser
 import io.github.opensourceit.bhagavadgita.core.common.rememberAppHaptics
 import io.github.opensourceit.bhagavadgita.core.common.stringResource
 import io.github.opensourceit.bhagavadgita.data.local.entities.HighlightEntity
+import io.github.opensourceit.bhagavadgita.ui.components.SpotlightKey
+import io.github.opensourceit.bhagavadgita.ui.components.spotlightTarget
 import io.github.opensourceit.bhagavadgita.ui.theme.AppCardDefaults
 import io.github.opensourceit.bhagavadgita.ui.theme.AppColors
 import io.github.opensourceit.bhagavadgita.ui.theme.PillShape
@@ -77,7 +86,7 @@ fun VerseEyebrowBadge(
                 haptics.performClick()
                 onClick()
             },
-            modifier = modifier,
+            modifier = modifier.spotlightTarget(SpotlightKey.READER_CHAPTER_VERSE_PILL),
             shape = PillShape,
             color = MaterialTheme.colorScheme.primaryContainer,
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.22f)),
@@ -172,6 +181,7 @@ fun EditorialTranslationBlock(
     isDark: Boolean = false,
     onCopyClick: () -> Unit,
     onShareClick: () -> Unit,
+    onShareImageClick: (() -> Unit)? = null,
     onHighlightClick: () -> Unit = {},
     onHighlightItemTap: (HighlightEntity) -> Unit = {},
     onSelectionAction: (HighlightDialogMode, String) -> Unit = { _, _ -> }
@@ -185,6 +195,8 @@ fun EditorialTranslationBlock(
         SectionHeader(
             title = stringResource(R.string.translation_heading, lang),
             onShareClick = onShareClick,
+            onShareImageClick = onShareImageClick,
+            currentLanguage = lang,
             shareContentDescription = stringResource(R.string.share_verse, lang)
         )
 
@@ -483,9 +495,13 @@ fun VerseFooterNavRow(
 fun SectionHeader(
     title: String,
     onShareClick: (() -> Unit)? = null,
+    onShareImageClick: (() -> Unit)? = null,
+    currentLanguage: String = "en",
     shareContentDescription: String = "Share"
 ) {
     val haptics = rememberAppHaptics()
+    var showShareMenu by remember { mutableStateOf(false) }
+
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -501,16 +517,62 @@ fun SectionHeader(
             letterSpacing = 0.9.sp
         )
         if (onShareClick != null) {
-            IconButton(
-                onClick = { haptics.performClick(); onShareClick() },
-                modifier = Modifier.size(32.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.Share,
-                    contentDescription = shareContentDescription,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(18.dp)
-                )
+            Box {
+                IconButton(
+                    onClick = {
+                        haptics.performClick()
+                        if (onShareImageClick != null) {
+                            showShareMenu = true
+                        } else {
+                            onShareClick()
+                        }
+                    },
+                    modifier = Modifier.size(32.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Share,
+                        contentDescription = shareContentDescription,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+                if (onShareImageClick != null) {
+                    DropdownMenu(
+                        expanded = showShareMenu,
+                        onDismissRequest = { showShareMenu = false }
+                    ) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.share_as_text, currentLanguage)) },
+                            leadingIcon = {
+                                Icon(
+                                    imageVector = Icons.Rounded.TextFields,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            },
+                            onClick = {
+                                showShareMenu = false
+                                onShareClick()
+                            }
+                        )
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.share_as_image, currentLanguage)) },
+                            leadingIcon = {
+                                Icon(
+                                    imageVector = Icons.Rounded.Image,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            },
+                            onClick = {
+                                showShareMenu = false
+                                onShareImageClick()
+                            }
+                        )
+                    }
+                }
             }
         }
     }

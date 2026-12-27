@@ -18,6 +18,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.layout.Arrangement
@@ -48,6 +49,7 @@ import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.rounded.Nightlight
+import androidx.compose.material.icons.rounded.Style
 import androidx.compose.material.icons.rounded.UploadFile
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.HorizontalDivider
@@ -87,6 +89,7 @@ import io.github.opensourceit.bhagavadgita.core.common.CustomFontManager
 import io.github.opensourceit.bhagavadgita.core.common.CustomFontSlot
 import io.github.opensourceit.bhagavadgita.core.common.DevanagariFontOption
 import io.github.opensourceit.bhagavadgita.core.common.EnglishFontOption
+import io.github.opensourceit.bhagavadgita.core.common.NavbarStyle
 import io.github.opensourceit.bhagavadgita.core.common.rememberAppHaptics
 import io.github.opensourceit.bhagavadgita.core.common.stringResource
 import io.github.opensourceit.bhagavadgita.ui.theme.AppCardDefaults
@@ -747,6 +750,199 @@ fun FontTwoTabPicker(
 }
 
 /**
+ * SSOT collapsible "Navbar Style" dropdown with 3 style options applied across
+ * both Light and Dark/AMOLED navbars:
+ *  1. Tinted (accent-tinted pill & outer border)
+ *  2. Frosted (true frosted glass / Haze backdrop blur)
+ *  3. Classic (original high-contrast opaque pill)
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun NavbarStyleDropdown(
+    viewModel: GitaViewModel,
+    currentLanguage: String,
+    modifier: Modifier = Modifier,
+    embedded: Boolean = false
+) {
+    val selectedStyle by viewModel.navbarStyle.collectAsState()
+    val colors = AppColors.current
+    val haptics = rememberAppHaptics()
+
+    var expanded by remember { mutableStateOf(false) }
+    val chevron by animateFloatAsState(
+        targetValue = if (expanded) 180f else 0f,
+        label = "navbarStyleChevron"
+    )
+    val revealRequester = rememberRevealOnExpandRequester(shouldReveal = expanded)
+
+    val currentStyleLabel = when (selectedStyle) {
+        NavbarStyle.TINTED_GLASS -> stringResource(R.string.navbar_style_tinted, currentLanguage)
+        NavbarStyle.FROSTED_GLASS -> stringResource(R.string.navbar_style_frosted, currentLanguage)
+        NavbarStyle.CLASSIC -> stringResource(R.string.navbar_style_classic, currentLanguage)
+        NavbarStyle.INVERTED_CLASSIC -> stringResource(R.string.navbar_style_inverted_classic, currentLanguage)
+    }
+
+    val headerRow: @Composable () -> Unit = {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(38.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Style,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+            Spacer(modifier = Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.navbar_style_title, currentLanguage),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Text(
+                    text = "$currentStyleLabel • ${stringResource(R.string.navbar_style_desc, currentLanguage)}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            Icon(
+                imageVector = Icons.Rounded.KeyboardArrowDown,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier
+                    .size(24.dp)
+                    .rotate(chevron)
+            )
+        }
+    }
+
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .bringIntoViewRequester(revealRequester),
+        verticalArrangement = if (embedded) Arrangement.Top else Arrangement.spacedBy(10.dp)
+    ) {
+        if (embedded) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable {
+                        haptics.performClick()
+                        expanded = !expanded
+                    }
+            ) {
+                headerRow()
+            }
+        } else {
+            Surface(
+                onClick = {
+                    haptics.performClick()
+                    expanded = !expanded
+                },
+                shape = RoundedCornerShape(16.dp),
+                color = colors.readerControlSurface,
+                border = BorderStroke(
+                    1.dp,
+                    if (expanded) MaterialTheme.colorScheme.primary.copy(alpha = 0.55f) else colors.readerBorder
+                ),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                headerRow()
+            }
+        }
+
+        AnimatedVisibility(
+            visible = expanded,
+            enter = expandVertically(animationSpec = tween(200)) + fadeIn(animationSpec = tween(180)),
+            exit = shrinkVertically(animationSpec = tween(160)) + fadeOut(animationSpec = tween(120))
+        ) {
+            val rows = listOf(
+                listOf(
+                    NavbarStyle.TINTED_GLASS to R.string.navbar_style_tinted,
+                    NavbarStyle.FROSTED_GLASS to R.string.navbar_style_frosted
+                ),
+                listOf(
+                    NavbarStyle.CLASSIC to R.string.navbar_style_classic,
+                    NavbarStyle.INVERTED_CLASSIC to R.string.navbar_style_inverted_classic
+                )
+            )
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .then(
+                        if (embedded) Modifier.padding(start = 16.dp, end = 16.dp, bottom = 14.dp)
+                        else Modifier
+                    ),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                rows.forEach { rowItems ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        rowItems.forEach { (style, labelRes) ->
+                            val isSelected = selectedStyle == style
+                            val bg by animateColorAsState(
+                                targetValue = if (isSelected) AppCardDefaults.activeContainerColor() else colors.readerButtonSurface,
+                                label = "navStyleBg"
+                            )
+                            val borderCol by animateColorAsState(
+                                targetValue = if (isSelected) AppCardDefaults.activeBorderColor() else colors.readerBorder,
+                                label = "navStyleBorder"
+                            )
+                            val fg by animateColorAsState(
+                                targetValue = if (isSelected) AppCardDefaults.activeContentColor() else MaterialTheme.colorScheme.onSurface,
+                                label = "navStyleFg"
+                            )
+                            Surface(
+                                onClick = {
+                                    haptics.performClick()
+                                    viewModel.setNavbarStyle(style)
+                                },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(40.dp),
+                                shape = RoundedCornerShape(12.dp),
+                                color = bg,
+                                border = BorderStroke(if (isSelected) 1.5.dp else 1.dp, borderCol)
+                            ) {
+                                Box(
+                                    modifier = Modifier.padding(horizontal = 8.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = stringResource(labelRes, currentLanguage),
+                                        fontSize = 12.5.sp,
+                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
+                                        color = fg,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
  * SSOT collapsible "Hide What You Want" dropdown with compact 3+2 tile grid:
  * Row 1: Shlok | Translit. | Synonyms
  * Row 2: Translation | Purport
@@ -757,7 +953,8 @@ fun FontTwoTabPicker(
 fun HideSectionsDropdown(
     viewModel: GitaViewModel,
     currentLanguage: String,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    embedded: Boolean = false
 ) {
     val hideShlok by viewModel.hideShlok.collectAsState()
     val hideTransliteration by viewModel.hideTransliteration.collectAsState()
@@ -775,73 +972,90 @@ fun HideSectionsDropdown(
     val hiddenCount = listOf(hideShlok, hideTransliteration, hideSynonyms, hideTranslation, hidePurport).count { it }
     val revealRequester = rememberRevealOnExpandRequester(shouldReveal = expanded)
 
+    val headerRow: @Composable () -> Unit = {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(38.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.VisibilityOff,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+            Spacer(modifier = Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.hide_what_you_want, currentLanguage),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Text(
+                    text = if (hiddenCount > 0) {
+                        "$hiddenCount/5 • ${stringResource(R.string.hide_what_you_want_desc, currentLanguage)}"
+                    } else {
+                        stringResource(R.string.hide_what_you_want_desc, currentLanguage)
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            Icon(
+                imageVector = Icons.Rounded.KeyboardArrowDown,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier
+                    .size(24.dp)
+                    .rotate(chevron)
+            )
+        }
+    }
+
     Column(
         modifier = modifier
             .fillMaxWidth()
             .bringIntoViewRequester(revealRequester),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+        verticalArrangement = if (embedded) Arrangement.Top else Arrangement.spacedBy(10.dp)
     ) {
-        Surface(
-            onClick = {
-                haptics.performClick()
-                expanded = !expanded
-            },
-            shape = RoundedCornerShape(16.dp),
-            color = colors.readerControlSurface,
-            border = BorderStroke(
-                1.dp,
-                if (expanded) MaterialTheme.colorScheme.primary.copy(alpha = 0.55f) else colors.readerBorder
-            ),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Row(
+        if (embedded) {
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 14.dp),
-                verticalAlignment = Alignment.CenterVertically
+                    .clickable {
+                        haptics.performClick()
+                        expanded = !expanded
+                    }
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(38.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.VisibilityOff,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
-                Spacer(modifier = Modifier.width(12.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = stringResource(R.string.hide_what_you_want, currentLanguage),
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Text(
-                        text = if (hiddenCount > 0) {
-                            "$hiddenCount/5 • ${stringResource(R.string.hide_what_you_want_desc, currentLanguage)}"
-                        } else {
-                            stringResource(R.string.hide_what_you_want_desc, currentLanguage)
-                        },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-                Icon(
-                    imageVector = Icons.Rounded.KeyboardArrowDown,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier
-                        .size(24.dp)
-                        .rotate(chevron)
-                )
+                headerRow()
+            }
+        } else {
+            Surface(
+                onClick = {
+                    haptics.performClick()
+                    expanded = !expanded
+                },
+                shape = RoundedCornerShape(16.dp),
+                color = colors.readerControlSurface,
+                border = BorderStroke(
+                    1.dp,
+                    if (expanded) MaterialTheme.colorScheme.primary.copy(alpha = 0.55f) else colors.readerBorder
+                ),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                headerRow()
             }
         }
 
@@ -850,7 +1064,14 @@ fun HideSectionsDropdown(
             enter = expandVertically(animationSpec = tween(200)) + fadeIn(animationSpec = tween(180)),
             exit = shrinkVertically(animationSpec = tween(160)) + fadeOut(animationSpec = tween(120))
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(
+                modifier = if (embedded) {
+                    Modifier.padding(start = 16.dp, end = 16.dp, bottom = 14.dp)
+                } else {
+                    Modifier
+                },
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(6.dp)

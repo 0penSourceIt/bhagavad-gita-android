@@ -1,5 +1,6 @@
 package io.github.opensourceit.bhagavadgita.ui.components
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -83,7 +84,9 @@ enum class SpotlightKey {
     TOPBAR_LANGUAGE,
     TOPBAR_THEME,
     HOME_GURU_PARAMPARA,
-    READER_NOTE_BUTTON
+    READER_NOTE_BUTTON,
+    READER_CHAPTER_VERSE_PILL,
+    READER_APPEARANCE_PROFILE_BUTTON
 }
 
 enum class SpotlightShape {
@@ -172,6 +175,11 @@ fun SpotlightOverlayScrim(
     val rawTarget = registry?.targets?.get(targetKey)
     val localTarget = remember(rawTarget, overlayOrigin) {
         rawTarget?.takeIf { !it.isEmpty }?.translate(-overlayOrigin.x, -overlayOrigin.y)
+    }
+
+    // Intercept system Back so dismissing a spotlight never closes the underlying sheet/screen
+    BackHandler(enabled = true) {
+        onSkip()
     }
 
     BoxWithConstraints(

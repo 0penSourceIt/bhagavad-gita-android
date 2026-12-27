@@ -50,6 +50,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
@@ -190,13 +191,17 @@ private fun NoteCircularNavButton(
 }
 
 @Composable
-fun CircularNavButton(icon: ImageVector, onClick: () -> Unit) {
+fun CircularNavButton(
+    icon: ImageVector,
+    onClick: () -> Unit,
+    containerColor: Color = AppColors.current.readerButtonSurface
+) {
     val colors = AppColors.current
     val haptics = rememberAppHaptics()
     Surface(
         onClick = { haptics.performClick(); onClick() },
         shape = CircleShape,
-        color = colors.readerButtonSurface,
+        color = containerColor,
         border = BorderStroke(1.dp, colors.readerBorder),
         modifier = Modifier.size(42.dp)
     ) {
@@ -254,9 +259,11 @@ fun AppearanceSheetContent(
                         onNavigateToProfile()
                     },
                     shape = PillShape,
-                    color = colors.readerButtonSurface,
+                    color = colors.readerControlSurface,
                     border = BorderStroke(1.dp, colors.readerBorder),
-                    modifier = Modifier.height(34.dp)
+                    modifier = Modifier
+                        .height(34.dp)
+                        .spotlightTarget(SpotlightKey.READER_APPEARANCE_PROFILE_BUTTON)
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 12.dp),
@@ -298,6 +305,7 @@ fun AppearanceSheetContent(
         ) {
             CircularNavButton(
                 icon = Icons.Default.Remove,
+                containerColor = colors.readerControlSurface,
                 onClick = { onFontSizeChange((fontSize - 2f).coerceAtLeast(8f)) }
             )
 
@@ -311,6 +319,7 @@ fun AppearanceSheetContent(
 
             CircularNavButton(
                 icon = Icons.Default.Add,
+                containerColor = colors.readerControlSurface,
                 onClick = { onFontSizeChange((fontSize + 2f).coerceAtMost(40f)) }
             )
         }
@@ -371,7 +380,7 @@ fun LanguageButton(modifier: Modifier = Modifier, label: String, isSelected: Boo
         modifier = modifier.height(34.dp),
         onClick = { haptics.performClick(); onClick() },
         shape = PillShape,
-        color = if (isSelected) AppCardDefaults.activeContainerColor() else AppCardDefaults.containerColor(),
+        color = if (isSelected) AppCardDefaults.activeContainerColor() else AppCardDefaults.controlSurfaceColor(),
         border = if (isSelected) AppCardDefaults.activeBorder() else AppCardDefaults.border()
     ) {
         Box(modifier = Modifier.padding(horizontal = 10.dp), contentAlignment = Alignment.Center) {

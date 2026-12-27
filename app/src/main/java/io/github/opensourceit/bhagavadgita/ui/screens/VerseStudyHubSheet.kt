@@ -5,6 +5,7 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.speech.RecognizerIntent
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
@@ -16,10 +17,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -60,6 +64,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -68,7 +73,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
@@ -80,6 +87,7 @@ import io.github.opensourceit.bhagavadgita.core.common.HighlightColor
 import io.github.opensourceit.bhagavadgita.core.common.JournalBackupHelper
 import io.github.opensourceit.bhagavadgita.core.common.MarkdownVisualTransformation
 import io.github.opensourceit.bhagavadgita.core.common.NoteTag
+import io.github.opensourceit.bhagavadgita.core.common.RichTextFormatHelper
 import io.github.opensourceit.bhagavadgita.core.common.format
 import io.github.opensourceit.bhagavadgita.core.common.rememberAppHaptics
 import io.github.opensourceit.bhagavadgita.core.common.renderRichNote
@@ -88,6 +96,7 @@ import io.github.opensourceit.bhagavadgita.data.local.entities.HighlightEntity
 import io.github.opensourceit.bhagavadgita.data.local.entities.NoteEntity
 import io.github.opensourceit.bhagavadgita.ui.components.DeleteConfirmationDialog
 import io.github.opensourceit.bhagavadgita.ui.components.RichNoteEditor
+import io.github.opensourceit.bhagavadgita.ui.components.RichNoteFormatToolbar
 import io.github.opensourceit.bhagavadgita.ui.components.StudyHubHintBanner
 import io.github.opensourceit.bhagavadgita.ui.components.editorBorderColor
 import io.github.opensourceit.bhagavadgita.ui.components.editorInputBackgroundColor
@@ -118,11 +127,14 @@ fun VerseStudyHubSheetContent(
     initialNoteId: Int? = null,
     pendingLinkedHighlight: Pair<Int, String>? = null,
     onClearPendingLinkedHighlight: () -> Unit = {},
+    onFullScreenChange: (Boolean) -> Unit = {},
+    onJumpToHighlight: (HighlightEntity) -> Unit = {},
     onSaved: () -> Unit,
     onNoteDeleted: (NoteEntity) -> Unit,
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
+    val density = LocalDensity.current
     val haptics = rememberAppHaptics()
 
     val notesFlow = remember(chapterId, verseNumber) {
@@ -134,7 +146,9 @@ fun VerseStudyHubSheetContent(
     var studyHubHintStep by remember { mutableIntStateOf(0) }
 
     var selectedTab by remember(chapterId, verseNumber, initialTab) { mutableIntStateOf(initialTab.coerceIn(0, 2)) }
-    var isFullScreen by remember { mutableStateOf(false) }
+    var isFullScreen by remember(chapterId, verseNumber, pendingLinkedHighlight) {
+        mutableStateOf(pendingLinkedHighlight != null)
+    }
 
     // Active note state inside Notes tab: null = list view
     var activeNoteId by remember(chapterId, verseNumber, initialNoteId) {
@@ -150,6 +164,33 @@ fun VerseStudyHubSheetContent(
         mutableStateOf(pendingLinkedHighlight == null && initialReadMode)
     }
 
+    // Active comment state inside Comments tab (mirrors Notes view/edit/fullscreen flow!)
+    var activeCommentId by remember(chapterId, verseNumber) { mutableStateOf<Int?>(null) }
+    var isCommentReadMode by remember(chapterId, verseNumber) { mutableStateOf(true) }
+
+    val resolvedComment: HighlightEntity? = remember(activeCommentId, verseComments) {
+        activeCommentId?.let { id -> verseComments.find { it.id == id } }
+    }
+    val linkedByNote = remember(highlights) {
+        highlights.filter { it.linkedNoteId != null }.associateBy { it.linkedNoteId!! }
+    }
+
+    val isEditingNote = selectedTab == 0 && activeNoteId != null && !isReadMode
+    val isEditingComment = selectedTab == 1 && resolvedComment != null && !isCommentReadMode
+    val isInEditorMode = isEditingNote || isEditingComment
+    val isViewingDetail = (selectedTab == 0 && activeNoteId != null) || (selectedTab == 1 && resolvedComment != null)
+    val isImeOpen = WindowInsets.ime.getBottom(density) > 0
+
+    // Auto-expand to full screen whenever keyboard opens or user enters note/comment editor
+    LaunchedEffect(isImeOpen, isInEditorMode) {
+        if (isImeOpen || isInEditorMode) {
+            isFullScreen = true
+        }
+    }
+    LaunchedEffect(isFullScreen) {
+        onFullScreenChange(isFullScreen)
+    }
+
     // Auto-select the first note if redirected in Read Mode without a specific noteId
     val resolvedNote: NoteEntity? = remember(activeNoteId, verseNotes, isReadMode) {
         when {
@@ -160,10 +201,40 @@ fun VerseStudyHubSheetContent(
         }
     }
 
+    val handleDetailBack: () -> Unit = {
+        when {
+            // Editing existing note -> return to THAT note's Read Mode, keeping isFullScreen!
+            selectedTab == 0 && activeNoteId != null && activeNoteId != -1 && !isReadMode -> {
+                isReadMode = true
+            }
+            // Viewing note or creating new note -> return to Notes list
+            selectedTab == 0 -> {
+                activeNoteId = null
+                isReadMode = false
+                isFullScreen = false
+                onClearPendingLinkedHighlight()
+            }
+            // Editing existing comment -> return to THAT comment's Read Mode, keeping isFullScreen!
+            selectedTab == 1 && resolvedComment != null && !isCommentReadMode -> {
+                isCommentReadMode = true
+            }
+            // Viewing comment -> return to Comments list
+            selectedTab == 1 -> {
+                activeCommentId = null
+                isCommentReadMode = true
+                isFullScreen = false
+            }
+        }
+    }
+
+    // Intercept system Back inside a particular Note or Comment so it navigates back to the list
+    // instead of closing the entire Study Hub sheet.
+    BackHandler(enabled = isViewingDetail) {
+        handleDetailBack()
+    }
+
     val sheetModifier = if (isFullScreen) {
-        Modifier
-            .fillMaxWidth()
-            .fillMaxHeight(0.95f)
+        Modifier.fillMaxSize()
     } else {
         Modifier
             .fillMaxWidth()
@@ -174,40 +245,42 @@ fun VerseStudyHubSheetContent(
         modifier = sheetModifier
             .imePadding()
             .navigationBarsPadding()
-            .padding(horizontal = 20.dp)
-            .padding(bottom = 20.dp)
     ) {
-        // Header row: verse badge + Fullscreen toggle
+        // Header row: Back + Chapter•Verse (plus "Your Notes" only when NOT in full-screen note/comment editor)
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp)
+                .padding(top = if (isFullScreen) 8.dp else 0.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (activeNoteId != null && selectedTab == 0) {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                if (isViewingDetail) {
                     IconButton(
                         onClick = {
                             haptics.performLightClick()
-                            activeNoteId = null
-                            isReadMode = false
-                            onClearPendingLinkedHighlight()
+                            handleDetailBack()
                         },
-                        modifier = Modifier.size(34.dp)
+                        modifier = Modifier.size(36.dp)
                     ) {
                         Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
                     }
                     Spacer(modifier = Modifier.width(4.dp))
                 }
                 Column {
-                    Text(
-                        text = stringResource(R.string.your_notes, currentLanguage),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
-                    )
+                    if (!isInEditorMode) {
+                        Text(
+                            text = stringResource(R.string.your_notes, currentLanguage),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
                     Text(
                         text = "${stringResource(R.string.chapter, currentLanguage)} ${chapterId.format(currentLanguage)} • ${stringResource(R.string.verse, currentLanguage)} $displayVerseNumber",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        style = if (isInEditorMode) MaterialTheme.typography.titleSmall else MaterialTheme.typography.labelSmall,
+                        fontWeight = if (isInEditorMode) FontWeight.Bold else FontWeight.Normal,
+                        color = if (isInEditorMode) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
@@ -221,34 +294,38 @@ fun VerseStudyHubSheetContent(
             }
         }
 
-        Spacer(modifier = Modifier.height(10.dp))
+        Spacer(modifier = Modifier.height(8.dp))
 
-        if (!isStudyHubTutorialCompleted) {
-            StudyHubHintBanner(
-                currentLanguage = currentLanguage,
-                stepIndex = studyHubHintStep,
-                onSkip = { viewModel.completeStudyHubTutorial() },
-                onBack = {
-                    if (studyHubHintStep > 0) {
-                        studyHubHintStep--
-                        selectedTab = studyHubHintStep
+        if (!isStudyHubTutorialCompleted && !isInEditorMode) {
+            Box(modifier = Modifier.padding(horizontal = 16.dp)) {
+                StudyHubHintBanner(
+                    currentLanguage = currentLanguage,
+                    stepIndex = studyHubHintStep,
+                    onSkip = { viewModel.completeStudyHubTutorial() },
+                    onBack = {
+                        if (studyHubHintStep > 0) {
+                            studyHubHintStep--
+                            selectedTab = studyHubHintStep
+                        }
+                    },
+                    onNext = {
+                        if (studyHubHintStep < 2) {
+                            studyHubHintStep++
+                            selectedTab = studyHubHintStep
+                        } else {
+                            viewModel.completeStudyHubTutorial()
+                        }
                     }
-                },
-                onNext = {
-                    if (studyHubHintStep < 2) {
-                        studyHubHintStep++
-                        selectedTab = studyHubHintStep
-                    } else {
-                        viewModel.completeStudyHubTutorial()
-                    }
-                }
-            )
+                )
+            }
             Spacer(modifier = Modifier.height(10.dp))
         }
 
-        // 3 Segmented SSOT tabs: Notes | Comments | Highlights
+        // 3 Segmented SSOT tabs: Notes | Comments | Highlights (always visible!)
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             val tabItems = listOf(
@@ -268,7 +345,7 @@ fun VerseStudyHubSheetContent(
                         active -> null
                         else -> BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.4f))
                     },
-                    modifier = Modifier.weight(1f).height(36.dp)
+                    modifier = Modifier.weight(1f).height(34.dp)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Text(
@@ -283,20 +360,34 @@ fun VerseStudyHubSheetContent(
             }
         }
 
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(if (isInEditorMode) 6.dp else 12.dp))
 
         // Tab Body
-        Box(modifier = Modifier.weight(1f, fill = false).fillMaxWidth()) {
+        Box(
+            modifier = Modifier
+                .weight(1f, fill = isFullScreen)
+                .fillMaxWidth()
+                .then(
+                    if (isInEditorMode) Modifier
+                    else Modifier.padding(horizontal = 16.dp).padding(bottom = 16.dp)
+                )
+        ) {
             when (selectedTab) {
                 0 -> {
                     when {
-                        // Read Mode view for an existing note (with selection-to-highlight + Edit + Fullscreen)
+                        // Read Mode view for an existing note (supports full-screen + clickable highlight jump!)
                         isReadMode && resolvedNote != null -> {
                             NoteReadModePane(
                                 note = resolvedNote,
+                                linkedHighlight = linkedByNote[resolvedNote.id],
+                                isFullScreen = isFullScreen,
                                 currentLanguage = currentLanguage,
                                 isDark = isDark,
-                                onEditClick = { isReadMode = false },
+                                onHighlightClick = { hl -> onJumpToHighlight(hl) },
+                                onEditClick = {
+                                    isReadMode = false
+                                    isFullScreen = true
+                                },
                                 onHighlightSelection = { selectedText ->
                                     viewModel.saveHighlight(
                                         chapterId = chapterId,
@@ -327,6 +418,7 @@ fun VerseStudyHubSheetContent(
                                 onSave = { title, content, tags, pinned ->
                                     if (resolvedNote != null) {
                                         viewModel.updateNoteById(resolvedNote, content, tags, title, pinned)
+                                        // Return straight to THIS note's Read Mode, PRESERVING isFullScreen!
                                         activeNoteId = resolvedNote.id
                                         isReadMode = true
                                     } else {
@@ -346,6 +438,7 @@ fun VerseStudyHubSheetContent(
                                         )
                                         activeNoteId = null
                                         isReadMode = false
+                                        isFullScreen = false
                                     }
                                     onSaved()
                                 },
@@ -353,12 +446,19 @@ fun VerseStudyHubSheetContent(
                                     viewModel.moveNoteToTrashById(note.id)
                                     activeNoteId = null
                                     isReadMode = false
+                                    isFullScreen = false
                                     onNoteDeleted(note)
                                 },
                                 onCancel = {
-                                    activeNoteId = null
-                                    isReadMode = false
-                                    onClearPendingLinkedHighlight()
+                                    if (resolvedNote != null) {
+                                        // Return to THIS note's Read Mode, keeping isFullScreen!
+                                        isReadMode = true
+                                    } else {
+                                        activeNoteId = null
+                                        isReadMode = false
+                                        isFullScreen = false
+                                        onClearPendingLinkedHighlight()
+                                    }
                                 }
                             )
                         }
@@ -375,6 +475,7 @@ fun VerseStudyHubSheetContent(
                                         haptics.performClick()
                                         activeNoteId = -1
                                         isReadMode = false
+                                        isFullScreen = true
                                     },
                                     shape = PillShape,
                                     modifier = Modifier.fillMaxWidth().height(42.dp)
@@ -392,9 +493,6 @@ fun VerseStudyHubSheetContent(
                                         modifier = Modifier.padding(vertical = 16.dp)
                                     )
                                 } else {
-                                    val linkedByNote = remember(highlights) {
-                                        highlights.filter { it.linkedNoteId != null }.associateBy { it.linkedNoteId!! }
-                                    }
                                     val fontConfig = LocalFontConfig.current
                                     verseNotes.forEach { note ->
                                         val linkedHl = linkedByNote[note.id]
@@ -444,6 +542,10 @@ fun VerseStudyHubSheetContent(
                                                     val hlSwatch = HighlightColor.resolveSwatch(linkedHl.colorKey, isDark)
                                                     val hlHasDev = linkedHl.selectedText.any { it in '\u0900'..'\u097F' }
                                                     Surface(
+                                                        onClick = {
+                                                            haptics.performClick()
+                                                            onJumpToHighlight(linkedHl)
+                                                        },
                                                         shape = RoundedCornerShape(9.dp),
                                                         color = hlBg.copy(alpha = if (isDark) 0.72f else 0.85f),
                                                         border = BorderStroke(1.dp, hlSwatch.copy(alpha = 0.5f)),
@@ -481,31 +583,84 @@ fun VerseStudyHubSheetContent(
                 }
 
                 1 -> {
-                    // Comments tab (exact shared SSOT CommentStudyCard)
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .verticalScroll(rememberScrollState()),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        if (verseComments.isEmpty()) {
-                            Text(
-                                text = stringResource(R.string.no_comments_desc, currentLanguage),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(vertical = 16.dp)
+                    // Comments tab — mirrors Notes: 2-3 line preview list -> Read Mode (fullscreen!) -> Full-screen Editor!
+                    when {
+                        resolvedComment != null && isCommentReadMode -> {
+                            CommentReadModePane(
+                                highlight = resolvedComment,
+                                isFullScreen = isFullScreen,
+                                isDark = isDark,
+                                currentLanguage = currentLanguage,
+                                onHighlightClick = { onJumpToHighlight(resolvedComment) },
+                                onEditClick = {
+                                    isCommentReadMode = false
+                                    isFullScreen = true
+                                },
+                                onDeleteClick = {
+                                    viewModel.updateHighlightComment(resolvedComment.id, "")
+                                    activeCommentId = null
+                                    isCommentReadMode = true
+                                    isFullScreen = false
+                                }
                             )
-                        } else {
-                            verseComments.forEach { hl ->
-                                CommentStudyCard(
-                                    highlight = hl,
-                                    isDark = isDark,
-                                    currentLanguage = currentLanguage,
-                                    showVerseRef = false,
-                                    onOpen = {},
-                                    onEditComment = { updated -> viewModel.updateHighlightComment(hl.id, updated) },
-                                    onDeleteComment = { viewModel.updateHighlightComment(hl.id, "") }
-                                )
+                        }
+                        resolvedComment != null && !isCommentReadMode -> {
+                            CommentEditModePane(
+                                highlight = resolvedComment,
+                                isDark = isDark,
+                                currentLanguage = currentLanguage,
+                                onHighlightClick = { onJumpToHighlight(resolvedComment) },
+                                onSave = { updated ->
+                                    viewModel.updateHighlightComment(resolvedComment.id, updated)
+                                    // Return straight to THIS comment's Read Mode, PRESERVING isFullScreen!
+                                    isCommentReadMode = true
+                                    onSaved()
+                                },
+                                onDelete = {
+                                    viewModel.updateHighlightComment(resolvedComment.id, "")
+                                    activeCommentId = null
+                                    isCommentReadMode = true
+                                    isFullScreen = false
+                                }
+                            )
+                        }
+                        else -> {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .verticalScroll(rememberScrollState()),
+                                verticalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                if (verseComments.isEmpty()) {
+                                    Text(
+                                        text = stringResource(R.string.no_comments_desc, currentLanguage),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.padding(vertical = 16.dp)
+                                    )
+                                } else {
+                                    verseComments.forEach { hl ->
+                                        CommentStudyCard(
+                                            highlight = hl,
+                                            isDark = isDark,
+                                            currentLanguage = currentLanguage,
+                                            showVerseRef = false,
+                                            commentMaxLines = 3,
+                                            onHighlightClick = { onJumpToHighlight(hl) },
+                                            onEditClick = {
+                                                activeCommentId = hl.id
+                                                isCommentReadMode = false
+                                                isFullScreen = true
+                                            },
+                                            onOpen = {
+                                                activeCommentId = hl.id
+                                                isCommentReadMode = true
+                                            },
+                                            onEditComment = { updated -> viewModel.updateHighlightComment(hl.id, updated) },
+                                            onDeleteComment = { viewModel.updateHighlightComment(hl.id, "") }
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
@@ -553,7 +708,10 @@ private fun NoteReadModePane(
     currentLanguage: String,
     isDark: Boolean,
     onEditClick: () -> Unit,
-    onHighlightSelection: (String) -> Unit
+    onHighlightSelection: (String) -> Unit,
+    linkedHighlight: HighlightEntity? = null,
+    isFullScreen: Boolean = false,
+    onHighlightClick: (HighlightEntity) -> Unit = {}
 ) {
     val fontConfig = LocalFontConfig.current
     val haptics = rememberAppHaptics()
@@ -574,26 +732,56 @@ private fun NoteReadModePane(
     }
 
     Column(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = if (isFullScreen) Modifier.fillMaxSize() else Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         if (note.title.isNotBlank()) {
             Text(
                 text = note.title,
-                style = MaterialTheme.typography.titleMedium,
+                style = if (isFullScreen) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface
             )
         }
 
-        // Selectable read-only surface displaying live rendered Markdown
+        if (linkedHighlight != null) {
+            val hlBg = HighlightColor.resolveBackground(linkedHighlight.colorKey, isDark)
+            val hlInk = HighlightColor.resolveInk(linkedHighlight.colorKey, isDark)
+            val hlSwatch = HighlightColor.resolveSwatch(linkedHighlight.colorKey, isDark)
+            val hlHasDev = linkedHighlight.selectedText.any { it in '\u0900'..'\u097F' }
+            Surface(
+                onClick = {
+                    haptics.performClick()
+                    onHighlightClick(linkedHighlight)
+                },
+                shape = RoundedCornerShape(10.dp),
+                color = hlBg.copy(alpha = if (isDark) 0.72f else 0.85f),
+                border = BorderStroke(1.dp, hlSwatch.copy(alpha = 0.5f)),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    text = "“${linkedHighlight.selectedText}”",
+                    fontFamily = if (hlHasDev) fontConfig.devanagariFont else fontConfig.englishFont,
+                    fontSize = 12.5.sp,
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis,
+                    color = hlInk,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                )
+            }
+        }
+
+        // Selectable read-only surface displaying live rendered Markdown (fills height in full-screen!)
         Surface(
             shape = RoundedCornerShape(16.dp),
             color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.25f)),
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 160.dp, max = 340.dp)
+                .then(
+                    if (isFullScreen) Modifier.weight(1f)
+                    else Modifier.heightIn(min = 160.dp, max = 340.dp)
+                )
         ) {
             Box(
                 modifier = Modifier
@@ -656,6 +844,240 @@ private fun NoteReadModePane(
 }
 
 @Composable
+private fun CommentReadModePane(
+    highlight: HighlightEntity,
+    isFullScreen: Boolean,
+    isDark: Boolean,
+    currentLanguage: String,
+    onHighlightClick: () -> Unit,
+    onEditClick: () -> Unit,
+    onDeleteClick: () -> Unit
+) {
+    val fontConfig = LocalFontConfig.current
+    val haptics = rememberAppHaptics()
+    val hlBg = HighlightColor.resolveBackground(highlight.colorKey, isDark)
+    val hlInk = HighlightColor.resolveInk(highlight.colorKey, isDark)
+    val hlSwatch = HighlightColor.resolveSwatch(highlight.colorKey, isDark)
+    val hlHasDev = highlight.selectedText.any { it in '\u0900'..'\u097F' }
+    val primaryAccent = MaterialTheme.colorScheme.primary
+    val renderedComment = remember(highlight.comment, primaryAccent) {
+        renderRichNote(highlight.comment, primaryAccent)
+    }
+
+    Column(
+        modifier = if (isFullScreen) Modifier.fillMaxSize() else Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Surface(
+            onClick = {
+                haptics.performClick()
+                onHighlightClick()
+            },
+            shape = RoundedCornerShape(10.dp),
+            color = hlBg.copy(alpha = if (isDark) 0.72f else 0.85f),
+            border = BorderStroke(1.dp, hlSwatch.copy(alpha = 0.5f)),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text(
+                text = "“${highlight.selectedText}”",
+                fontFamily = if (hlHasDev) fontConfig.devanagariFont else fontConfig.englishFont,
+                fontSize = 13.sp,
+                maxLines = 4,
+                overflow = TextOverflow.Ellipsis,
+                color = hlInk,
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp)
+            )
+        }
+
+        Surface(
+            shape = RoundedCornerShape(16.dp),
+            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.25f)),
+            modifier = Modifier
+                .fillMaxWidth()
+                .then(
+                    if (isFullScreen) Modifier.weight(1f)
+                    else Modifier.heightIn(min = 140.dp, max = 320.dp)
+                )
+        ) {
+            Box(
+                modifier = Modifier
+                    .verticalScroll(rememberScrollState())
+                    .padding(14.dp)
+            ) {
+                Text(
+                    text = renderedComment,
+                    style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 24.sp),
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+            }
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            OutlinedButton(
+                onClick = {
+                    haptics.performHeavyClick()
+                    onDeleteClick()
+                },
+                shape = PillShape,
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.45f))
+            ) {
+                Icon(Icons.Rounded.DeleteOutline, contentDescription = null, modifier = Modifier.size(16.dp))
+                Spacer(modifier = Modifier.width(4.dp))
+                Text(stringResource(R.string.delete, currentLanguage))
+            }
+
+            Button(
+                onClick = { haptics.performClick(); onEditClick() },
+                shape = PillShape
+            ) {
+                Icon(Icons.Rounded.Edit, contentDescription = null, modifier = Modifier.size(16.dp))
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(stringResource(R.string.edit_note, currentLanguage))
+            }
+        }
+    }
+}
+
+@Composable
+private fun CommentEditModePane(
+    highlight: HighlightEntity,
+    isDark: Boolean,
+    currentLanguage: String,
+    onHighlightClick: () -> Unit,
+    onSave: (String) -> Unit,
+    onDelete: () -> Unit
+) {
+    val fontConfig = LocalFontConfig.current
+    val haptics = rememberAppHaptics()
+    val mdAccent = MaterialTheme.colorScheme.primary
+    val transformation = remember(mdAccent) { MarkdownVisualTransformation(mdAccent) }
+    val hlBg = HighlightColor.resolveBackground(highlight.colorKey, isDark)
+    val hlInk = HighlightColor.resolveInk(highlight.colorKey, isDark)
+    val hlSwatch = HighlightColor.resolveSwatch(highlight.colorKey, isDark)
+    val hlHasDev = highlight.selectedText.any { it in '\u0900'..'\u097F' }
+
+    var fieldValue by remember(highlight.id, highlight.comment) {
+        mutableStateOf(TextFieldValue(highlight.comment, TextRange(highlight.comment.length)))
+    }
+
+    Column(modifier = Modifier.fillMaxSize()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text(
+                text = stringResource(R.string.add_comment, currentLanguage),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                IconButton(
+                    onClick = {
+                        haptics.performHeavyClick()
+                        onDelete()
+                    },
+                    modifier = Modifier.size(34.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.DeleteOutline,
+                        contentDescription = stringResource(R.string.delete, currentLanguage),
+                        tint = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+                Button(
+                    onClick = {
+                        haptics.performClick()
+                        onSave(fieldValue.text.trim())
+                    },
+                    enabled = fieldValue.text.isNotBlank(),
+                    shape = PillShape,
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 4.dp),
+                    modifier = Modifier.height(34.dp)
+                ) {
+                    Text(
+                        text = stringResource(R.string.save_changes, currentLanguage),
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+        }
+
+        Surface(
+            onClick = {
+                haptics.performClick()
+                onHighlightClick()
+            },
+            shape = RoundedCornerShape(10.dp),
+            color = hlBg.copy(alpha = if (isDark) 0.72f else 0.85f),
+            border = BorderStroke(1.dp, hlSwatch.copy(alpha = 0.5f)),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 4.dp)
+        ) {
+            Text(
+                text = "“${highlight.selectedText}”",
+                fontFamily = if (hlHasDev) fontConfig.devanagariFont else fontConfig.englishFont,
+                fontSize = 12.5.sp,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                color = hlInk,
+                modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp)
+            )
+        }
+
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp, vertical = 8.dp)
+        ) {
+            if (fieldValue.text.isEmpty()) {
+                Text(
+                    text = stringResource(R.string.comment_placeholder, currentLanguage),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
+                )
+            }
+            BasicTextField(
+                value = fieldValue,
+                onValueChange = { next ->
+                    fieldValue = RichTextFormatHelper.sanitizeOnEdit(fieldValue, next)
+                },
+                visualTransformation = transformation,
+                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                textStyle = MaterialTheme.typography.bodyLarge.copy(
+                    color = MaterialTheme.colorScheme.onSurface,
+                    lineHeight = 25.sp
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 240.dp)
+            )
+        }
+
+        RichNoteFormatToolbar(
+            value = fieldValue,
+            onValueChange = { fieldValue = it },
+            currentLanguage = currentLanguage,
+            flatDockedStyle = true
+        )
+    }
+}
+
+@Composable
 private fun NoteEditModePane(
     viewModel: GitaViewModel,
     existingNote: NoteEntity?,
@@ -666,6 +1088,8 @@ private fun NoteEditModePane(
     onCancel: () -> Unit
 ) {
     val haptics = rememberAppHaptics()
+    val mdAccent = MaterialTheme.colorScheme.primary
+    val transformation = remember(mdAccent) { MarkdownVisualTransformation(mdAccent) }
 
     var title by remember(existingNote?.id) { mutableStateOf(existingNote?.title ?: "") }
     var isPinned by remember(existingNote?.id) { mutableStateOf(existingNote?.isPinned ?: false) }
@@ -678,100 +1102,149 @@ private fun NoteEditModePane(
     }
     var showDeleteConfirm by remember { mutableStateOf(false) }
 
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        NoteTagChipRow(
-            selectedTags = selectedTags,
-            onToggleTag = { tag ->
-                selectedTags = if (tag in selectedTags) selectedTags - tag else selectedTags + tag
-            },
-            lang = currentLanguage
-        )
-
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-            val inputBg = editorInputBackgroundColor()
-            val inputBorder = editorBorderColor()
-            OutlinedTextField(
-                value = title,
-                onValueChange = { title = it },
-                singleLine = true,
-                placeholder = { Text(stringResource(R.string.note_title_placeholder, currentLanguage)) },
-                shape = RoundedCornerShape(12.dp),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedContainerColor = inputBg,
-                    unfocusedContainerColor = inputBg,
-                    focusedBorderColor = MaterialTheme.colorScheme.primary,
-                    unfocusedBorderColor = inputBorder,
-                    cursorColor = MaterialTheme.colorScheme.primary
-                ),
-                modifier = Modifier.weight(1f)
-            )
-            IconButton(onClick = { isPinned = !isPinned }) {
+    // Full-screen distraction-free editor (Title at top, full writing canvas, toolbar docked above keyboard!)
+    Column(modifier = Modifier.fillMaxSize()) {
+        // Title row directly replacing "Your Notes" + Pin / Red Delete / Save actions
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Box(modifier = Modifier.weight(1f)) {
+                if (title.isEmpty()) {
+                    Text(
+                        text = stringResource(R.string.note_title_placeholder, currentLanguage),
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                BasicTextField(
+                    value = title,
+                    onValueChange = { title = it },
+                    singleLine = true,
+                    cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                    textStyle = MaterialTheme.typography.headlineSmall.copy(
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    ),
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+            IconButton(
+                onClick = { isPinned = !isPinned },
+                modifier = Modifier.size(34.dp)
+            ) {
                 Icon(
                     imageVector = if (isPinned) Icons.Rounded.PushPin else Icons.Outlined.PushPin,
                     contentDescription = null,
-                    tint = if (isPinned) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                    tint = if (isPinned) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(19.dp)
+                )
+            }
+            if (existingNote != null) {
+                IconButton(
+                    onClick = { showDeleteConfirm = true },
+                    modifier = Modifier.size(34.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.DeleteOutline,
+                        contentDescription = stringResource(R.string.delete, currentLanguage),
+                        tint = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+            }
+            Button(
+                onClick = {
+                    haptics.performClick()
+                    onSave(title, fieldValue.text, NoteTag.serializeTags(selectedTags), isPinned)
+                },
+                enabled = fieldValue.text.isNotBlank(),
+                shape = PillShape,
+                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 4.dp),
+                modifier = Modifier.height(34.dp)
+            ) {
+                Text(
+                    text = stringResource(
+                        if (existingNote != null) R.string.save_changes else R.string.save_note,
+                        currentLanguage
+                    ),
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold
                 )
             }
         }
 
-        // SSOT RichNoteEditor (Bold, Italic, Underline, Bullet, Checklist, Quote, Voice, Verse links!)
-        RichNoteEditor(
-            value = fieldValue,
-            onValueChange = { fieldValue = it },
-            placeholder = stringResource(R.string.notes_placeholder, currentLanguage),
-            currentLanguage = currentLanguage,
-            minHeight = 136.dp,
-            maxHeight = 280.dp,
-            showVerseLinkChips = true
-        )
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+        // Full-height uninterrupted writing canvas (scrolls cleanly above the keyboard-docked toolbar!)
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp, vertical = 8.dp)
         ) {
-            if (existingNote != null) {
-                OutlinedButton(
-                    onClick = { showDeleteConfirm = true },
-                    shape = PillShape,
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.45f))
-                ) {
-                    Icon(Icons.Rounded.DeleteOutline, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(stringResource(R.string.delete, currentLanguage))
-                }
-            } else {
-                Spacer(modifier = Modifier.width(1.dp))
+            if (fieldValue.text.isEmpty()) {
+                Text(
+                    text = stringResource(R.string.notes_placeholder, currentLanguage),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
+                )
             }
+            BasicTextField(
+                value = fieldValue,
+                onValueChange = { next ->
+                    fieldValue = RichTextFormatHelper.sanitizeOnEdit(fieldValue, next)
+                },
+                visualTransformation = transformation,
+                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                textStyle = MaterialTheme.typography.bodyLarge.copy(
+                    color = MaterialTheme.colorScheme.onSurface,
+                    lineHeight = 25.sp
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 260.dp)
+            )
+        }
 
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = onCancel) {
-                    Text(stringResource(R.string.cancel, currentLanguage))
-                }
-                Spacer(modifier = Modifier.width(6.dp))
-                Button(
-                    onClick = {
-                        haptics.performClick()
-                        onSave(title, fieldValue.text, NoteTag.serializeTags(selectedTags), isPinned)
-                    },
-                    enabled = fieldValue.text.isNotBlank(),
-                    shape = PillShape
-                ) {
-                    Text(
-                        stringResource(
-                            if (existingNote != null) R.string.save_changes else R.string.save_note,
-                            currentLanguage
+        // Auto-detected BG verse reference chips directly above toolbar (if typed)
+        val detectedRefs = remember(fieldValue.text) { JournalBackupHelper.extractVerseRefs(fieldValue.text) }
+        if (detectedRefs.isNotEmpty()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                detectedRefs.forEach { (ch, v) ->
+                    Surface(
+                        shape = PillShape,
+                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f)
+                    ) {
+                        Text(
+                            text = "BG ${ch.format(currentLanguage)}.${v.format(currentLanguage)}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                         )
-                    )
+                    }
                 }
             }
         }
+
+        // Formatting toolbar docked flush right above keyboard (or bottom edge when keyboard is hidden!)
+        RichNoteFormatToolbar(
+            value = fieldValue,
+            onValueChange = { fieldValue = it },
+            currentLanguage = currentLanguage,
+            flatDockedStyle = true
+        )
     }
 
     if (showDeleteConfirm && existingNote != null) {

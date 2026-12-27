@@ -9,10 +9,12 @@ import io.github.opensourceit.bhagavadgita.core.common.CustomFontInfo
 import io.github.opensourceit.bhagavadgita.core.common.CustomFontSlot
 import io.github.opensourceit.bhagavadgita.core.common.DevanagariFontOption
 import io.github.opensourceit.bhagavadgita.core.common.EnglishFontOption
+import io.github.opensourceit.bhagavadgita.core.common.EssentialVerses
 import io.github.opensourceit.bhagavadgita.core.common.JournalBackupHelper
 import io.github.opensourceit.bhagavadgita.core.common.LanguageManager
 import io.github.opensourceit.bhagavadgita.core.common.NoteSortOrder
 import io.github.opensourceit.bhagavadgita.core.common.NoteTag
+import io.github.opensourceit.bhagavadgita.core.common.ShlokOfDayMode
 import io.github.opensourceit.bhagavadgita.core.common.UserPreferencesBackup
 import io.github.opensourceit.bhagavadgita.data.local.entities.BookmarkCollectionEntity
 import io.github.opensourceit.bhagavadgita.data.local.entities.BookmarkEntity
@@ -46,20 +48,47 @@ class GitaViewModel @Inject constructor(
             initialValue = emptyList()
         )
 
+    val shlokOfDayMode: StateFlow<ShlokOfDayMode> = languageManager.shlokOfDayMode
+    val verseMasteryMap: StateFlow<Map<String, Int>> = languageManager.verseMasteryMap
+
+    fun setShlokOfDayMode(mode: ShlokOfDayMode) {
+        languageManager.setShlokOfDayMode(mode)
+    }
+
     @OptIn(ExperimentalCoroutinesApi::class)
-    val shlokOfTheDay: StateFlow<Verse?> = languageManager.currentLanguage
-        .flatMapLatest { lang ->
-            val calendar = java.util.Calendar.getInstance()
-            
-            // Try to find a verse read exactly 7 days ago (Review)
-            calendar.add(java.util.Calendar.DAY_OF_YEAR, -7)
-            val sevenDaysAgo = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault()).format(calendar.time)
-            
-            repository.getVerseReadOnDate(sevenDaysAgo, lang).flatMapLatest { verse ->
-                if (verse != null) {
-                    flowOf(verse)
-                } else {
-                    repository.getRandomVerse(lang)
+    val shlokOfTheDay: StateFlow<Verse?> = combine(
+        languageManager.currentLanguage,
+        languageManager.shlokOfDayMode
+    ) { lang, mode -> lang to mode }
+        .flatMapLatest { (lang, mode) ->
+            when (mode) {
+                ShlokOfDayMode.GOLDEN_108 -> {
+                    val (ch, v) = languageManager.getTodayGoldenVerseRef()
+                    repository.getVerseDetail(ch, v, lang).flatMapLatest { verse ->
+                        if (verse != null) flowOf(verse) else repository.getRandomVerse(lang)
+                    }
+                }
+                ShlokOfDayMode.ALL_700 -> {
+                    val cached = languageManager.getCachedAll700VerseRefForToday()
+                    if (cached != null) {
+                        repository.getVerseDetail(cached.first, cached.second, lang).flatMapLatest { verse ->
+                            if (verse != null) {
+                                flowOf(verse)
+                            } else {
+                                repository.getRandomVerse(lang).onEach { fresh ->
+                                    if (fresh != null) {
+                                        languageManager.cacheAll700VerseRefForToday(fresh.chapterId, fresh.verseNumber)
+                                    }
+                                }
+                            }
+                        }
+                    } else {
+                        repository.getRandomVerse(lang).onEach { fresh ->
+                            if (fresh != null) {
+                                languageManager.cacheAll700VerseRefForToday(fresh.chapterId, fresh.verseNumber)
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -68,6 +97,37 @@ class GitaViewModel @Inject constructor(
             started = SharingStarted.Eagerly,
             initialValue = null
         )
+
+    /** Ordered list of all 108 Golden Shlokas (107 canonical Room rows, total weight 108). */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val goldenShloks: StateFlow<List<Verse>> = languageManager.currentLanguage
+        .flatMapLatest { lang ->
+            repository.getVersesByIds(EssentialVerses.CANONICAL_VERSE_IDS, lang)
+                .map { list -> list.sortedWith(compareBy({ it.chapterId }, { it.verseNumber })) }
+        }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = emptyList()
+        )
+
+    init {
+        // Non-destructive one-way hydration of existing bookmark mastery into the SSOT mastery map
+        viewModelScope.launch {
+            repository.getAllBookmarks().collect { list ->
+                val entries = buildMap {
+                    list.forEach { bm ->
+                        if (bm.masteryStatus > 0) {
+                            put(EssentialVerses.canonicalKey(bm.chapterId, bm.verseNumber), bm.masteryStatus)
+                        }
+                    }
+                }
+                if (entries.isNotEmpty()) {
+                    languageManager.hydrateMissingVerseMastery(entries)
+                }
+            }
+        }
+    }
 
     private val _isChapterGridView = MutableStateFlow(false)
     val isChapterGridView: StateFlow<Boolean> = _isChapterGridView.asStateFlow()
@@ -83,6 +143,11 @@ class GitaViewModel @Inject constructor(
     val themeMode = languageManager.themeMode
     val isDarkTheme = languageManager.isDarkTheme
     val dynamicColor = languageManager.dynamicColor
+    val navbarStyle = languageManager.navbarStyle
+
+    fun setNavbarStyle(style: io.github.opensourceit.bhagavadgita.core.common.NavbarStyle) {
+        languageManager.setNavbarStyle(style)
+    }
     val devanagariFont = languageManager.devanagariFont
     val englishFont = languageManager.englishFont
     val customDevFontInfo = languageManager.customDevFontInfo
@@ -280,10 +345,29 @@ class GitaViewModel @Inject constructor(
         }
     }
 
-    fun updateBookmarkMastery(chapterId: Int, verseNumber: Int, status: Int) {
+    /**
+     * SSOT mastery setter for both 108 Golden Shloks and Bookmarks.
+     * Never creates a bookmark when updating an un-bookmarked Golden Shlok;
+     * syncs Room only if the verse is already bookmarked.
+     */
+    fun setVerseMastery(chapterId: Int, verseNumber: Int, status: Int) {
+        val (canonCh, canonV) = EssentialVerses.canonicalRef(chapterId, verseNumber)
+        languageManager.setVerseMastery(canonCh, canonV, status)
         viewModelScope.launch {
-            repository.updateBookmarkMastery(chapterId, verseNumber, status)
+            repository.updateBookmarkMastery(canonCh, canonV, status)
+            if (chapterId != canonCh || verseNumber != canonV) {
+                repository.updateBookmarkMastery(chapterId, verseNumber, status)
+            }
         }
+    }
+
+    fun getVersesByIds(verseIds: List<Int>, language: String): Flow<List<Verse>> {
+        if (verseIds.isEmpty()) return flowOf(emptyList())
+        return repository.getVersesByIds(verseIds, language)
+    }
+
+    fun updateBookmarkMastery(chapterId: Int, verseNumber: Int, status: Int) {
+        setVerseMastery(chapterId, verseNumber, status)
     }
 
     fun recordBookmarkRevisit(chapterId: Int, verseNumber: Int) {
@@ -732,6 +816,28 @@ class GitaViewModel @Inject constructor(
     fun completeReaderNoteTutorial() {
         languageManager.setReaderNoteTutorialCompleted(true)
         isReaderNoteTutorialCompleted.value = true
+    }
+
+    val isReaderChapterPillTutorialCompleted = MutableStateFlow(languageManager.isReaderChapterPillTutorialCompleted())
+    fun completeReaderChapterPillTutorial() {
+        languageManager.setReaderChapterPillTutorialCompleted(true)
+        isReaderChapterPillTutorialCompleted.value = true
+    }
+
+    val isReaderProfileTutorialCompleted = MutableStateFlow(languageManager.isReaderProfileTutorialCompleted())
+    fun completeReaderProfileTutorial() {
+        languageManager.setReaderProfileTutorialCompleted(true)
+        isReaderProfileTutorialCompleted.value = true
+    }
+
+    // One-shot tab switch request so standalone screens return straight to the single persistent MainPagerScreen
+    private val _pendingMainTab = MutableStateFlow<Int?>(null)
+    val pendingMainTab: StateFlow<Int?> = _pendingMainTab.asStateFlow()
+    fun requestMainTab(tabIndex: Int) {
+        _pendingMainTab.value = tabIndex
+    }
+    fun consumePendingMainTab() {
+        _pendingMainTab.value = null
     }
 
     val purportSmartSearchEnabled = languageManager.purportSmartSearchEnabled
