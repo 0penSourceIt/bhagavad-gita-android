@@ -425,6 +425,14 @@ class LanguageManager @Inject constructor(
         prefs.edit().putBoolean("reader_profile_tutorial_completed", completed).apply()
     }
 
+    fun isNavbarStyleTutorialCompleted(): Boolean {
+        return prefs.getBoolean("navbar_style_tutorial_completed", false)
+    }
+
+    fun setNavbarStyleTutorialCompleted(completed: Boolean = true) {
+        prefs.edit().putBoolean("navbar_style_tutorial_completed", completed).apply()
+    }
+
     fun isPurportSmartSearchEnabled(): Boolean {
         return prefs.getBoolean("purport_smart_search_enabled", false)
     }

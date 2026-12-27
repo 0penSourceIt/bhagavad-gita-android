@@ -380,4 +380,6 @@
     <string name="delete_folders_confirm_msg">निवडलेले %1$s फोल्डर हटवायचे? तुमचे बुकमार्क “सर्व” मध्ये सुरक्षित राहतील.</string>
     <string name="share_as_text">मजकूर म्हणून शेअर करा</string>
     <string name="share_as_image">इमेज कार्ड शेअर करा</string>
+    <string name="tutorial_navbar_style_title">नेव्हबार स्टाईल बदला</string>
+    <string name="tutorial_navbar_style_desc">खालच्या बारचे रूप कधीही बदला — क्लासिक, इन्व्हर्टेड क्लासिक, फ्रॉस्टेड किंवा टिंटेड ग्लास निवडा.</string>
 </resources>

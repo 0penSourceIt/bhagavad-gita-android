@@ -42,7 +42,7 @@ enum class NavbarStyle(val code: String) {
 
     companion object {
         fun fromCode(code: String?): NavbarStyle =
-            entries.firstOrNull { it.code == code } ?: FROSTED_GLASS
+            entries.firstOrNull { it.code == code } ?: CLASSIC
     }
 }
 

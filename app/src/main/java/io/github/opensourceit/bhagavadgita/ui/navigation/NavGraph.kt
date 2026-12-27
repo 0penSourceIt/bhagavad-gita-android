@@ -43,6 +43,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.rememberCoroutineScope
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.haze
@@ -53,7 +54,10 @@ import io.github.opensourceit.bhagavadgita.ui.components.GitaAppScaffold
 import io.github.opensourceit.bhagavadgita.ui.components.GuruParamparaTutorialOverlay
 import io.github.opensourceit.bhagavadgita.ui.components.LocalSpotlightRegistry
 import io.github.opensourceit.bhagavadgita.ui.components.MainTab
+import io.github.opensourceit.bhagavadgita.ui.components.SpotlightKey
+import io.github.opensourceit.bhagavadgita.ui.components.SpotlightOverlayScrim
 import io.github.opensourceit.bhagavadgita.ui.components.SpotlightRegistry
+import io.github.opensourceit.bhagavadgita.ui.components.SpotlightShape
 import io.github.opensourceit.bhagavadgita.ui.components.TopBarTutorialOverlay
 import io.github.opensourceit.bhagavadgita.ui.components.rememberBottomNavHazeStyle
 import io.github.opensourceit.bhagavadgita.ui.theme.LocalNavbarStyle
@@ -494,6 +498,7 @@ fun MainPagerScreen(viewModel: GitaViewModel, navController: NavController) {
     val currentLanguage by viewModel.currentLanguage.collectAsState()
     val isHomeTutorialCompleted by viewModel.isHomeTutorialCompleted.collectAsState()
     val isTopBarTutorialCompleted by viewModel.isTopBarTutorialCompleted.collectAsState()
+    val isNavbarStyleTutorialCompleted by viewModel.isNavbarStyleTutorialCompleted.collectAsState()
 
     LaunchedEffect(pagerState.settledPage) {
         viewModel.saveLastMainTab(pagerState.settledPage)
@@ -618,6 +623,30 @@ fun MainPagerScreen(viewModel: GitaViewModel, navController: NavController) {
                     TopBarTutorialOverlay(
                         currentLanguage = currentLanguage,
                         onFinish = { viewModel.completeTopBarTutorial() }
+                    )
+                }
+            }
+            MainTab.PROFILE.pageIndex -> {
+                if (!isNavbarStyleTutorialCompleted) {
+                    SpotlightOverlayScrim(
+                        targetKey = SpotlightKey.PROFILE_NAVBAR_STYLE,
+                        title = io.github.opensourceit.bhagavadgita.core.common.stringResource(
+                            io.github.opensourceit.bhagavadgita.R.string.tutorial_navbar_style_title,
+                            currentLanguage
+                        ),
+                        description = io.github.opensourceit.bhagavadgita.core.common.stringResource(
+                            io.github.opensourceit.bhagavadgita.R.string.tutorial_navbar_style_desc,
+                            currentLanguage
+                        ),
+                        currentLanguage = currentLanguage,
+                        stepIndex = 0,
+                        totalSteps = 1,
+                        shape = SpotlightShape.ROUNDED_RECT,
+                        cornerRadius = 16.dp,
+                        cutoutPadding = 4.dp,
+                        onSkip = { viewModel.completeNavbarStyleTutorial() },
+                        onBack = {},
+                        onNext = { viewModel.completeNavbarStyleTutorial() }
                     )
                 }
             }

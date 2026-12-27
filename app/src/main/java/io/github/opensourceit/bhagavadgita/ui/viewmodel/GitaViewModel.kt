@@ -830,6 +830,12 @@ class GitaViewModel @Inject constructor(
         isReaderProfileTutorialCompleted.value = true
     }
 
+    val isNavbarStyleTutorialCompleted = MutableStateFlow(languageManager.isNavbarStyleTutorialCompleted())
+    fun completeNavbarStyleTutorial() {
+        languageManager.setNavbarStyleTutorialCompleted(true)
+        isNavbarStyleTutorialCompleted.value = true
+    }
+
     // One-shot tab switch request so standalone screens return straight to the single persistent MainPagerScreen
     private val _pendingMainTab = MutableStateFlow<Int?>(null)
     val pendingMainTab: StateFlow<Int?> = _pendingMainTab.asStateFlow()

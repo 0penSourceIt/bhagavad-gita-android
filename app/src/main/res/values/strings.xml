@@ -380,4 +380,6 @@
     <string name="delete_folders_confirm_msg">Delete %1$s selected folder(s)? Your bookmarks will stay safe under All.</string>
     <string name="share_as_text">Share as Text</string>
     <string name="share_as_image">Share as Image</string>
+    <string name="tutorial_navbar_style_title">Change Navbar Style</string>
+    <string name="tutorial_navbar_style_desc">You can change the bottom bar look anytime — pick Classic, Inverted Classic, Frosted, or Tinted glass.</string>
 </resources>

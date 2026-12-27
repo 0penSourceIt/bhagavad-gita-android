@@ -31,7 +31,7 @@ import io.github.opensourceit.bhagavadgita.core.common.AppLanguage
 import io.github.opensourceit.bhagavadgita.core.common.AppThemeMode
 import io.github.opensourceit.bhagavadgita.core.common.NavbarStyle
 
-val LocalNavbarStyle = staticCompositionLocalOf { NavbarStyle.FROSTED_GLASS }
+val LocalNavbarStyle = staticCompositionLocalOf { NavbarStyle.CLASSIC }
 
 private val DarkColorScheme = darkColorScheme(
     primary = AppPalette.SaffronWarm,
@@ -106,7 +106,7 @@ fun GitaTheme(
     fontConfig: FontConfig = FontConfig(),
     currentLanguage: String = AppLanguage.ENGLISH.code,
     appFontScale: Float = 1.0f,
-    navbarStyle: NavbarStyle = NavbarStyle.FROSTED_GLASS,
+    navbarStyle: NavbarStyle = NavbarStyle.CLASSIC,
     onSystemBarBackgroundChanged: ((Color) -> Unit)? = null,
     content: @Composable () -> Unit
 ) {

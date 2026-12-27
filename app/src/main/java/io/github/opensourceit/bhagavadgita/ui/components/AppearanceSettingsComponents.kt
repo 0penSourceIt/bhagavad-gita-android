@@ -786,6 +786,7 @@ fun NavbarStyleDropdown(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .spotlightTarget(SpotlightKey.PROFILE_NAVBAR_STYLE)
                 .padding(horizontal = 16.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
