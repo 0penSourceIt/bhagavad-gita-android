@@ -134,7 +134,8 @@ fun HighlightQuoteSheetContent(
     currentLanguage: String,
     onSaveHighlight: (selectedText: String, color: HighlightColor) -> Unit,
     onSaveHighlightWithComment: (selectedText: String, color: HighlightColor, comment: String) -> Unit = { t, c, _ -> onSaveHighlight(t, c) },
-    onAddToNote: (selectedText: String, color: HighlightColor) -> Unit
+    onAddToNote: (selectedText: String, color: HighlightColor) -> Unit,
+    onOpenCommentEditor: ((selectedText: String, color: HighlightColor) -> Unit)? = null
 ) {
     val context = LocalContext.current
     val haptics = rememberAppHaptics()
@@ -337,7 +338,15 @@ fun HighlightQuoteSheetContent(
                     )
                 }
                 FilledTonalButton(
-                    onClick = { haptics.performClick(); showCommentInput = true },
+                    onClick = {
+                        haptics.performClick()
+                        val openFullEditor = onOpenCommentEditor
+                        if (openFullEditor != null) {
+                            openFullEditor(chosenText, selectedColor)
+                        } else {
+                            showCommentInput = true
+                        }
+                    },
                     shape = PillShape,
                     contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp),
                     modifier = Modifier.weight(1f).height(44.dp)

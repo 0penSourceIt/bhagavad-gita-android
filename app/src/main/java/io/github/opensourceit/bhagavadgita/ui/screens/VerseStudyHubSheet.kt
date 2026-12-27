@@ -87,7 +87,7 @@ import io.github.opensourceit.bhagavadgita.core.common.HighlightColor
 import io.github.opensourceit.bhagavadgita.core.common.JournalBackupHelper
 import io.github.opensourceit.bhagavadgita.core.common.MarkdownVisualTransformation
 import io.github.opensourceit.bhagavadgita.core.common.NoteTag
-import io.github.opensourceit.bhagavadgita.core.common.RichTextFormatHelper
+import io.github.opensourceit.bhagavadgita.core.common.RichNoteDocument
 import io.github.opensourceit.bhagavadgita.core.common.format
 import io.github.opensourceit.bhagavadgita.core.common.rememberAppHaptics
 import io.github.opensourceit.bhagavadgita.core.common.renderRichNote
@@ -956,15 +956,15 @@ private fun CommentEditModePane(
     val fontConfig = LocalFontConfig.current
     val haptics = rememberAppHaptics()
     val mdAccent = MaterialTheme.colorScheme.primary
-    val transformation = remember(mdAccent) { MarkdownVisualTransformation(mdAccent) }
     val hlBg = HighlightColor.resolveBackground(highlight.colorKey, isDark)
     val hlInk = HighlightColor.resolveInk(highlight.colorKey, isDark)
     val hlSwatch = HighlightColor.resolveSwatch(highlight.colorKey, isDark)
     val hlHasDev = highlight.selectedText.any { it in '\u0900'..'\u097F' }
 
-    var fieldValue by remember(highlight.id, highlight.comment) {
-        mutableStateOf(TextFieldValue(highlight.comment, TextRange(highlight.comment.length)))
+    var commentDoc by remember(highlight.id, highlight.comment) {
+        mutableStateOf(RichNoteDocument.fromMarkdown(highlight.comment))
     }
+    val transformation = remember(commentDoc.styleMasks, mdAccent) { commentDoc.toVisualTransformation(mdAccent) }
 
     Column(modifier = Modifier.fillMaxSize()) {
         Row(
@@ -998,9 +998,9 @@ private fun CommentEditModePane(
                 Button(
                     onClick = {
                         haptics.performClick()
-                        onSave(fieldValue.text.trim())
+                        onSave(commentDoc.toMarkdown().trim())
                     },
-                    enabled = fieldValue.text.isNotBlank(),
+                    enabled = commentDoc.fieldValue.text.isNotBlank(),
                     shape = PillShape,
                     contentPadding = PaddingValues(horizontal = 14.dp, vertical = 4.dp),
                     modifier = Modifier.height(34.dp)
@@ -1044,7 +1044,7 @@ private fun CommentEditModePane(
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp, vertical = 8.dp)
         ) {
-            if (fieldValue.text.isEmpty()) {
+            if (commentDoc.fieldValue.text.isEmpty()) {
                 Text(
                     text = stringResource(R.string.comment_placeholder, currentLanguage),
                     style = MaterialTheme.typography.bodyLarge,
@@ -1052,9 +1052,9 @@ private fun CommentEditModePane(
                 )
             }
             BasicTextField(
-                value = fieldValue,
+                value = commentDoc.fieldValue,
                 onValueChange = { next ->
-                    fieldValue = RichTextFormatHelper.sanitizeOnEdit(fieldValue, next)
+                    commentDoc = commentDoc.onFieldValueChange(next)
                 },
                 visualTransformation = transformation,
                 cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
@@ -1069,8 +1069,8 @@ private fun CommentEditModePane(
         }
 
         RichNoteFormatToolbar(
-            value = fieldValue,
-            onValueChange = { fieldValue = it },
+            document = commentDoc,
+            onDocumentChange = { commentDoc = it },
             currentLanguage = currentLanguage,
             flatDockedStyle = true
         )
@@ -1089,14 +1089,14 @@ private fun NoteEditModePane(
 ) {
     val haptics = rememberAppHaptics()
     val mdAccent = MaterialTheme.colorScheme.primary
-    val transformation = remember(mdAccent) { MarkdownVisualTransformation(mdAccent) }
 
     var title by remember(existingNote?.id) { mutableStateOf(existingNote?.title ?: "") }
     var isPinned by remember(existingNote?.id) { mutableStateOf(existingNote?.isPinned ?: false) }
-    var fieldValue by remember(existingNote?.id, initialPrefill) {
+    var noteDoc by remember(existingNote?.id, initialPrefill) {
         val text = existingNote?.content ?: initialPrefill
-        mutableStateOf(TextFieldValue(text, TextRange(text.length)))
+        mutableStateOf(RichNoteDocument.fromMarkdown(text))
     }
+    val transformation = remember(noteDoc.styleMasks, mdAccent) { noteDoc.toVisualTransformation(mdAccent) }
     var selectedTags by remember(existingNote?.id) {
         mutableStateOf(NoteTag.parseTags(existingNote?.tags))
     }
@@ -1162,9 +1162,9 @@ private fun NoteEditModePane(
             Button(
                 onClick = {
                     haptics.performClick()
-                    onSave(title, fieldValue.text, NoteTag.serializeTags(selectedTags), isPinned)
+                    onSave(title, noteDoc.toMarkdown(), NoteTag.serializeTags(selectedTags), isPinned)
                 },
-                enabled = fieldValue.text.isNotBlank(),
+                enabled = noteDoc.fieldValue.text.isNotBlank(),
                 shape = PillShape,
                 contentPadding = PaddingValues(horizontal = 14.dp, vertical = 4.dp),
                 modifier = Modifier.height(34.dp)
@@ -1188,7 +1188,7 @@ private fun NoteEditModePane(
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp, vertical = 8.dp)
         ) {
-            if (fieldValue.text.isEmpty()) {
+            if (noteDoc.fieldValue.text.isEmpty()) {
                 Text(
                     text = stringResource(R.string.notes_placeholder, currentLanguage),
                     style = MaterialTheme.typography.bodyLarge,
@@ -1196,9 +1196,9 @@ private fun NoteEditModePane(
                 )
             }
             BasicTextField(
-                value = fieldValue,
+                value = noteDoc.fieldValue,
                 onValueChange = { next ->
-                    fieldValue = RichTextFormatHelper.sanitizeOnEdit(fieldValue, next)
+                    noteDoc = noteDoc.onFieldValueChange(next)
                 },
                 visualTransformation = transformation,
                 cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
@@ -1213,7 +1213,7 @@ private fun NoteEditModePane(
         }
 
         // Auto-detected BG verse reference chips directly above toolbar (if typed)
-        val detectedRefs = remember(fieldValue.text) { JournalBackupHelper.extractVerseRefs(fieldValue.text) }
+        val detectedRefs = remember(noteDoc.fieldValue.text) { JournalBackupHelper.extractVerseRefs(noteDoc.fieldValue.text) }
         if (detectedRefs.isNotEmpty()) {
             Row(
                 modifier = Modifier
@@ -1240,8 +1240,8 @@ private fun NoteEditModePane(
 
         // Formatting toolbar docked flush right above keyboard (or bottom edge when keyboard is hidden!)
         RichNoteFormatToolbar(
-            value = fieldValue,
-            onValueChange = { fieldValue = it },
+            document = noteDoc,
+            onDocumentChange = { noteDoc = it },
             currentLanguage = currentLanguage,
             flatDockedStyle = true
         )

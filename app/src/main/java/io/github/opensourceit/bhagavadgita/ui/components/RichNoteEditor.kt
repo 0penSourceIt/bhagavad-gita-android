@@ -42,7 +42,11 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -54,9 +58,10 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.opensourceit.bhagavadgita.R
+import io.github.opensourceit.bhagavadgita.core.common.ActiveNoteFormats
 import io.github.opensourceit.bhagavadgita.core.common.InlineNoteFormat
 import io.github.opensourceit.bhagavadgita.core.common.JournalBackupHelper
-import io.github.opensourceit.bhagavadgita.core.common.MarkdownVisualTransformation
+import io.github.opensourceit.bhagavadgita.core.common.RichNoteDocument
 import io.github.opensourceit.bhagavadgita.core.common.RichTextFormatHelper
 import io.github.opensourceit.bhagavadgita.core.common.format
 import io.github.opensourceit.bhagavadgita.core.common.rememberAppHaptics
@@ -131,10 +136,36 @@ private fun FormatToolbarIconButton(
 
 /**
  * SSOT reusable formatting toolbar (Bold, Italic, Underline, Bullet, Checklist, Quote, Voice)
- * used inside both the compact [RichNoteEditor] and the full-screen keyboard-docked note editor.
- *
- * Highlights active formatting buttons in real time and cleanly toggles/unwraps layers without
- * leaking stray `*` or `_` markdown characters.
+ * powered by [RichNoteDocument] for true MS Word-style behavior:
+ *  - Toggling B / I / U at empty space or collapsed cursor inserts ZERO visible `*` / `_` symbols.
+ *  - Active format buttons light up immediately and stay consistent while typing & deleting.
+ */
+@Composable
+fun RichNoteFormatToolbar(
+    document: RichNoteDocument,
+    onDocumentChange: (RichNoteDocument) -> Unit,
+    currentLanguage: String,
+    modifier: Modifier = Modifier,
+    flatDockedStyle: Boolean = false
+) {
+    val active = remember(document) { document.getActiveFormats() }
+    RichNoteFormatToolbarUi(
+        active = active,
+        currentLanguage = currentLanguage,
+        modifier = modifier,
+        flatDockedStyle = flatDockedStyle,
+        onToggleInline = { fmt -> onDocumentChange(document.toggleFormat(fmt)) },
+        onTogglePrefix = { prefix -> onDocumentChange(document.toggleLinePrefix(prefix)) },
+        onVoiceResult = { spoken ->
+            val t = document.fieldValue.text
+            val sep = if (t.isBlank() || t.endsWith("\n") || t.endsWith(" ")) "" else " "
+            onDocumentChange(document.insertTextAtSelection(sep + spoken))
+        }
+    )
+}
+
+/**
+ * Legacy [TextFieldValue] overload kept for compatibility; delegates to the exact same visual bar.
  */
 @Composable
 fun RichNoteFormatToolbar(
@@ -144,10 +175,35 @@ fun RichNoteFormatToolbar(
     modifier: Modifier = Modifier,
     flatDockedStyle: Boolean = false
 ) {
+    val active = remember(value) { RichTextFormatHelper.getActiveFormats(value) }
+    RichNoteFormatToolbarUi(
+        active = active,
+        currentLanguage = currentLanguage,
+        modifier = modifier,
+        flatDockedStyle = flatDockedStyle,
+        onToggleInline = { fmt -> onValueChange(RichTextFormatHelper.toggleInlineFormat(value, fmt)) },
+        onTogglePrefix = { prefix -> onValueChange(RichTextFormatHelper.toggleLinePrefix(value, prefix)) },
+        onVoiceResult = { spoken ->
+            val sep = if (value.text.isBlank() || value.text.endsWith("\n") || value.text.endsWith(" ")) "" else " "
+            val updated = value.text + sep + spoken
+            onValueChange(TextFieldValue(updated, TextRange(updated.length)))
+        }
+    )
+}
+
+@Composable
+private fun RichNoteFormatToolbarUi(
+    active: ActiveNoteFormats,
+    currentLanguage: String,
+    modifier: Modifier = Modifier,
+    flatDockedStyle: Boolean = false,
+    onToggleInline: (InlineNoteFormat) -> Unit,
+    onTogglePrefix: (String) -> Unit,
+    onVoiceResult: (String) -> Unit
+) {
     val context = LocalContext.current
     val haptics = rememberAppHaptics()
     val voiceUnavailableMsg = stringResource(R.string.note_voice_unavailable, currentLanguage)
-    val active = remember(value) { RichTextFormatHelper.getActiveFormats(value) }
 
     val voiceLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartActivityForResult()
@@ -155,9 +211,7 @@ fun RichNoteFormatToolbar(
         if (res.resultCode == Activity.RESULT_OK) {
             val spoken = res.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()?.trim()
             if (!spoken.isNullOrEmpty()) {
-                val sep = if (value.text.isBlank() || value.text.endsWith("\n") || value.text.endsWith(" ")) "" else " "
-                val updated = value.text + sep + spoken
-                onValueChange(TextFieldValue(updated, TextRange(updated.length)))
+                onVoiceResult(spoken)
             }
         }
     }
@@ -192,7 +246,7 @@ fun RichNoteFormatToolbar(
                     iconSizeDp = iconSize,
                     onClick = {
                         haptics.performLightClick()
-                        onValueChange(RichTextFormatHelper.toggleInlineFormat(value, InlineNoteFormat.BOLD))
+                        onToggleInline(InlineNoteFormat.BOLD)
                     }
                 )
                 FormatToolbarIconButton(
@@ -203,7 +257,7 @@ fun RichNoteFormatToolbar(
                     iconSizeDp = iconSize,
                     onClick = {
                         haptics.performLightClick()
-                        onValueChange(RichTextFormatHelper.toggleInlineFormat(value, InlineNoteFormat.ITALIC))
+                        onToggleInline(InlineNoteFormat.ITALIC)
                     }
                 )
                 FormatToolbarIconButton(
@@ -214,7 +268,7 @@ fun RichNoteFormatToolbar(
                     iconSizeDp = iconSize,
                     onClick = {
                         haptics.performLightClick()
-                        onValueChange(RichTextFormatHelper.toggleInlineFormat(value, InlineNoteFormat.UNDERLINE))
+                        onToggleInline(InlineNoteFormat.UNDERLINE)
                     }
                 )
                 FormatToolbarIconButton(
@@ -225,7 +279,7 @@ fun RichNoteFormatToolbar(
                     iconSizeDp = iconSize,
                     onClick = {
                         haptics.performLightClick()
-                        onValueChange(RichTextFormatHelper.toggleLinePrefix(value, "• "))
+                        onTogglePrefix("• ")
                     }
                 )
                 FormatToolbarIconButton(
@@ -236,7 +290,7 @@ fun RichNoteFormatToolbar(
                     iconSizeDp = iconSize,
                     onClick = {
                         haptics.performLightClick()
-                        onValueChange(RichTextFormatHelper.toggleLinePrefix(value, "- [ ] "))
+                        onTogglePrefix("- [ ] ")
                     }
                 )
                 FormatToolbarIconButton(
@@ -247,7 +301,7 @@ fun RichNoteFormatToolbar(
                     iconSizeDp = iconSize,
                     onClick = {
                         haptics.performLightClick()
-                        onValueChange(RichTextFormatHelper.toggleLinePrefix(value, "> "))
+                        onTogglePrefix("> ")
                     }
                 )
             }
@@ -297,7 +351,25 @@ fun RichNoteEditor(
     showVerseLinkChips: Boolean = true
 ) {
     val mdAccent = MaterialTheme.colorScheme.primary
-    val transformation = remember(mdAccent) { MarkdownVisualTransformation(mdAccent) }
+    var doc by remember { mutableStateOf(RichNoteDocument.fromMarkdown(value.text)) }
+    var lastEmittedMarkdown by remember { mutableStateOf(value.text) }
+    val transformation = remember(doc.styleMasks, mdAccent) { doc.toVisualTransformation(mdAccent) }
+
+    // Re-sync ONLY when the caller externally replaced the text (not on our own keystrokes!)
+    LaunchedEffect(value.text) {
+        if (value.text != lastEmittedMarkdown) {
+            doc = RichNoteDocument.fromMarkdown(value.text)
+            lastEmittedMarkdown = value.text
+        }
+    }
+
+    val emitDocument: (RichNoteDocument) -> Unit = { updated ->
+        doc = updated
+        val md = updated.toMarkdown()
+        lastEmittedMarkdown = md
+        onValueChange(TextFieldValue(md, TextRange(md.length)))
+    }
+
     val bringIntoViewRequester = remember { BringIntoViewRequester() }
     val coroutineScope = rememberCoroutineScope()
     val inputBg = editorInputBackgroundColor()
@@ -305,15 +377,15 @@ fun RichNoteEditor(
 
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         RichNoteFormatToolbar(
-            value = value,
-            onValueChange = onValueChange,
+            document = doc,
+            onDocumentChange = emitDocument,
             currentLanguage = currentLanguage
         )
 
         OutlinedTextField(
-            value = value,
+            value = doc.fieldValue,
             onValueChange = { next ->
-                onValueChange(RichTextFormatHelper.sanitizeOnEdit(value, next))
+                emitDocument(doc.onFieldValueChange(next))
             },
             visualTransformation = transformation,
             placeholder = { Text(placeholder) },
@@ -340,7 +412,7 @@ fun RichNoteEditor(
         )
 
         if (showVerseLinkChips) {
-            val detectedRefs = remember(value.text) { JournalBackupHelper.extractVerseRefs(value.text) }
+            val detectedRefs = remember(doc.fieldValue.text) { JournalBackupHelper.extractVerseRefs(doc.fieldValue.text) }
             if (detectedRefs.isNotEmpty()) {
                 Row(
                     modifier = Modifier.horizontalScroll(rememberScrollState()),

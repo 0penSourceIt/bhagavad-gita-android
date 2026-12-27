@@ -70,6 +70,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import io.github.opensourceit.bhagavadgita.R
 import io.github.opensourceit.bhagavadgita.core.common.AppLanguage
+import io.github.opensourceit.bhagavadgita.core.common.HighlightColor
 import io.github.opensourceit.bhagavadgita.core.common.format
 import io.github.opensourceit.bhagavadgita.core.common.stringResource
 import io.github.opensourceit.bhagavadgita.domain.model.Verse
@@ -207,6 +208,7 @@ fun VerseReaderScreen(
     var pendingLinkedHighlight by remember { mutableStateOf<Pair<Int, String>?>(null) }
     var pendingHighlightTarget by remember { mutableStateOf<Pair<String, String>?>(null) }
     var pendingAdaptiveDialog by remember { mutableStateOf<Triple<String, HighlightDialogMode, String>?>(null) }
+    var pendingAdaptiveColorKey by remember { mutableStateOf(HighlightColor.GOLD.key) }
     var lastAdaptiveDialog by remember { mutableStateOf<Triple<String, HighlightDialogMode, String>?>(null) }
     if (pendingAdaptiveDialog != null) lastAdaptiveDialog = pendingAdaptiveDialog
     var lastHighlightTarget by remember { mutableStateOf<Pair<String, String>?>(null) }
@@ -407,6 +409,7 @@ fun VerseReaderScreen(
                                 focusedHighlight = hl
                             },
                             onSelectionAction = { fieldType, mode, selectedText ->
+                                pendingAdaptiveColorKey = HighlightColor.GOLD.key
                                 pendingAdaptiveDialog = Triple(fieldType, mode, selectedText)
                             },
                             pendingScrollHighlight = if (
@@ -484,18 +487,24 @@ fun VerseReaderScreen(
             }
         }
 
-        // Direct 1-step Unified Adaptive Dialog (Highlight / Comment / Note) with RGB Color Wheel
-        // Rendered in-window (zero Pop-up window) to prevent Android 16 keyboard flash on dismiss
+        // Direct 1-step Unified Adaptive Sheet (Highlight / Comment / Note) with RGB Color Wheel
+        // Rendered in-window (zero Pop-up window) to prevent Android 16 keyboard flash on dismiss.
+        // COMMENT & NOTE expand to full-screen distraction-free editor (matching Study Hub);
+        // HIGHLIGHT stays a compact half-sheet since no typing is needed.
+        val activeAdaptiveMode = pendingAdaptiveDialog?.second ?: lastAdaptiveDialog?.second
+        val isAdaptiveFullScreen = activeAdaptiveMode != null && activeAdaptiveMode != HighlightDialogMode.HIGHLIGHT
         InWindowBottomSheet(
             visible = pendingAdaptiveDialog != null,
             onDismissRequest = { pendingAdaptiveDialog = null },
             containerColor = MaterialTheme.colorScheme.surface,
-            applyNavigationBarsPadding = false
+            applyNavigationBarsPadding = false,
+            isFullScreen = isAdaptiveFullScreen
         ) {
             lastAdaptiveDialog?.let { (fieldType, mode, selectedText) ->
                 AdaptiveHighlightSheetContent(
                     mode = mode,
                     selectedText = selectedText,
+                    initialColorKey = pendingAdaptiveColorKey,
                     isDark = isDarkTheme,
                     currentLanguage = currentLanguage,
                     onSaveHighlight = { colorKey ->
@@ -635,6 +644,11 @@ fun VerseReaderScreen(
                             studyHubInitialNoteId = null
                             showNoteSheet = true
                         }
+                    },
+                    onOpenCommentEditor = { selectedText, color ->
+                        pendingHighlightTarget = null
+                        pendingAdaptiveColorKey = color.key
+                        pendingAdaptiveDialog = Triple(fieldType, HighlightDialogMode.COMMENT, selectedText)
                     }
                 )
             }
