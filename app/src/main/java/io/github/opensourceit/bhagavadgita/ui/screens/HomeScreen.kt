@@ -57,6 +57,7 @@ import io.github.opensourceit.bhagavadgita.core.common.format
 import io.github.opensourceit.bhagavadgita.core.common.stringResource
 import io.github.opensourceit.bhagavadgita.ui.components.masteryAccentColor
 import io.github.opensourceit.bhagavadgita.ui.components.masteryIcon
+import io.github.opensourceit.bhagavadgita.ui.components.masteryLabelRes
 import io.github.opensourceit.bhagavadgita.R
 import io.github.opensourceit.bhagavadgita.domain.model.Chapter
 import io.github.opensourceit.bhagavadgita.domain.model.Verse
@@ -875,30 +876,46 @@ fun HomeBookmarksSection(
     onNavigate: () -> Unit,
     onVerseClick: (Int, Int) -> Unit
 ) {
-    val bookmarkList by viewModel.recentBookmarks.collectAsState()
-    
-    if (bookmarkList.isNotEmpty()) {
+    val allBookmarks by viewModel.allBookmarks.collectAsState()
+    val versesMap by viewModel.bookmarkedVersesMap.collectAsState()
+    val masteryMap by viewModel.verseMasteryMap.collectAsState()
+    val recentSorted = remember(allBookmarks) {
+        allBookmarks.sortedByDescending { it.timestamp }
+    }
+
+    if (recentSorted.isNotEmpty()) {
         Column(modifier = Modifier.padding(horizontal = 20.dp)) {
             SectionHeader(
                 title = stringResource(R.string.bookmarks, currentLanguage),
-                icon = Icons.Default.Bookmark, 
-                iconTint = AppPalette.SacredGreen,
+                icon = Icons.Default.Bookmark,
+                iconTint = MaterialTheme.colorScheme.primary,
                 onSeeAllClick = onNavigate,
                 currentLanguage = currentLanguage
             )
-            
-            Spacer(modifier = Modifier.height(16.dp))
+
+            Spacer(modifier = Modifier.height(14.dp))
 
             LazyRow(
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                items(bookmarkList.size) { index -> 
-                    val (chapter, verse) = bookmarkList[index]
+                items(recentSorted.size, key = { recentSorted[it].id }) { index ->
+                    val bm = recentSorted[index]
+                    val canonRef = EssentialVerses.canonicalRef(bm.chapterId, bm.verseNumber)
+                    val verse = versesMap[canonRef] ?: versesMap[bm.chapterId to bm.verseNumber]
+                    val masteryCode = masteryMap[EssentialVerses.canonicalKey(bm.chapterId, bm.verseNumber)] ?: bm.masteryStatus
+                    val mastery = MasteryStatus.fromCode(masteryCode)
+                    val previewText = verse?.translation?.trim()?.takeIf { it.isNotEmpty() }
+                        ?: verse?.sanskrit?.replace("\n", " ")?.trim()
+                        ?: ""
+
                     BookmarkSmallCard(
-                        chapter = chapter, 
-                        verse = verse,
+                        chapter = bm.chapterId,
+                        verse = bm.verseNumber,
                         currentLanguage = currentLanguage,
-                        onClick = { onVerseClick(chapter, verse) }
+                        label = bm.label,
+                        previewText = previewText,
+                        masteryStatus = mastery,
+                        onClick = { onVerseClick(bm.chapterId, bm.verseNumber) }
                     )
                 }
             }
@@ -907,26 +924,163 @@ fun HomeBookmarksSection(
 }
 
 @Composable
-fun BookmarkSmallCard(chapter: Int, verse: Int, currentLanguage: String, onClick: () -> Unit) {
+fun BookmarkSmallCard(
+    chapter: Int,
+    verse: Int,
+    currentLanguage: String,
+    label: String = "",
+    previewText: String = "",
+    masteryStatus: MasteryStatus = MasteryStatus.SAVED,
+    onClick: () -> Unit
+) {
     val haptics = rememberAppHaptics()
+    val primary = MaterialTheme.colorScheme.primary
+    val masteryColor = masteryAccentColor(masteryStatus)
+    val contentFont = io.github.opensourceit.bhagavadgita.ui.theme.getContentFontFamily(currentLanguage)
 
     Card(
         onClick = { haptics.performClick(); onClick() },
-        modifier = Modifier.width(160.dp),
-        shape = RoundedCornerShape(16.dp),
+        modifier = Modifier
+            .width(216.dp)
+            .height(148.dp),
+        shape = RoundedCornerShape(24.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 6.dp),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.15f))
-    ) {
-        Row(
-            modifier = Modifier.padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text("${stringResource(R.string.chapter, currentLanguage)} ${chapter.format(currentLanguage)}", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
-                Text("${stringResource(R.string.verse, currentLanguage)} ${verse.format(currentLanguage)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp, pressedElevation = 0.dp),
+        border = BorderStroke(
+            width = 1.dp,
+            color = if (masteryStatus != MasteryStatus.SAVED) {
+                masteryColor.copy(alpha = 0.42f)
+            } else {
+                MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)
             }
-            Icon(Icons.Default.Bookmark, null, modifier = Modifier.size(16.dp), tint = AppPalette.SacredGreen)
+        )
+    ) {
+        Box(modifier = Modifier.fillMaxSize()) {
+            // Signature top-right Bookmark Ribbon hanging cleanly from the card's top edge
+            Surface(
+                shape = RoundedCornerShape(bottomStart = 10.dp, bottomEnd = 10.dp),
+                color = MaterialTheme.colorScheme.primaryContainer,
+                border = BorderStroke(1.dp, primary.copy(alpha = 0.25f)),
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(end = 16.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Bookmark,
+                    contentDescription = null,
+                    tint = primary,
+                    modifier = Modifier
+                        .padding(horizontal = 6.dp, vertical = 6.dp)
+                        .size(16.dp)
+                )
+            }
+
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 12.dp)
+            ) {
+                // Chapter • Verse reference pill (matching Continue Reading / Shlok of the Day)
+                Surface(
+                    shape = PillShape,
+                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f),
+                    border = BorderStroke(1.dp, primary.copy(alpha = 0.22f)),
+                    modifier = Modifier.padding(end = 36.dp)
+                ) {
+                    Text(
+                        text = "${stringResource(R.string.chapter, currentLanguage)} ${chapter.format(currentLanguage)} • ${stringResource(R.string.verse, currentLanguage)} ${verse.format(currentLanguage)}",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = primary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp)
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(10.dp))
+
+                // Custom label (if saved) + crisp verse snippet preview
+                if (label.isNotBlank()) {
+                    Text(
+                        text = label.trim(),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    if (previewText.isNotBlank()) {
+                        Spacer(modifier = Modifier.height(3.dp))
+                        Text(
+                            text = previewText,
+                            fontFamily = contentFont,
+                            fontSize = 12.sp,
+                            lineHeight = 16.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                } else if (previewText.isNotBlank()) {
+                    Text(
+                        text = previewText,
+                        fontFamily = contentFont,
+                        fontSize = 12.5.sp,
+                        lineHeight = 17.5.sp,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.88f),
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                } else {
+                    Text(
+                        text = "${stringResource(R.string.chapter, currentLanguage)} ${chapter.format(currentLanguage)}",
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+
+                Spacer(modifier = Modifier.weight(1f))
+
+                // SSOT Mastery Status badge reusing MasteryComponents tokens
+                Surface(
+                    shape = PillShape,
+                    color = if (masteryStatus == MasteryStatus.SAVED) {
+                        AppColors.current.readerButtonSurface
+                    } else {
+                        masteryColor.copy(alpha = 0.14f)
+                    },
+                    border = BorderStroke(
+                        width = 1.dp,
+                        color = if (masteryStatus == MasteryStatus.SAVED) {
+                            AppCardDefaults.borderColor()
+                        } else {
+                            masteryColor.copy(alpha = 0.4f)
+                        }
+                    )
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Icon(
+                            imageVector = masteryIcon(masteryStatus),
+                            contentDescription = null,
+                            tint = masteryColor,
+                            modifier = Modifier.size(12.dp)
+                        )
+                        Text(
+                            text = stringResource(masteryLabelRes(masteryStatus), currentLanguage),
+                            fontSize = 10.5.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = masteryColor,
+                            maxLines = 1
+                        )
+                    }
+                }
+            }
         }
     }
 }

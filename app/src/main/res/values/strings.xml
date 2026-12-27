@@ -225,7 +225,7 @@
     <string name="selected_count">%1$s selected</string>
     <string name="move_to_folder">Move</string>
     <string name="share_quote_card">Quote Card</string>
-    <string name="search_bookmarks_hint">Search bookmarks, label or 2.47…</string>
+    <string name="search_bookmarks_hint">Search label, shlok, meaning or 2.47…</string>
     <string name="delete_selected">Delete</string>
     <string name="done">Done</string>
     <string name="tab_comments">Comments</string>

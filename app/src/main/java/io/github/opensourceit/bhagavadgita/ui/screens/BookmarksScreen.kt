@@ -177,7 +177,7 @@ fun BookmarksScreen(
                             shape = PillShape,
                             modifier = Modifier
                                 .weight(1f)
-                                .height(50.dp),
+                                .heightIn(min = 56.dp),
                             colors = OutlinedTextFieldDefaults.colors(
                                 focusedContainerColor = colors.readerControlSurface,
                                 unfocusedContainerColor = colors.readerControlSurface,

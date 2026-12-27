@@ -4,6 +4,7 @@ import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.opensourceit.bhagavadgita.core.common.AppThemeMode
+import io.github.opensourceit.bhagavadgita.core.common.BookmarkSearchHelper
 import io.github.opensourceit.bhagavadgita.core.common.BookmarkSortOrder
 import io.github.opensourceit.bhagavadgita.core.common.CustomFontInfo
 import io.github.opensourceit.bhagavadgita.core.common.CustomFontSlot
@@ -293,21 +294,43 @@ class GitaViewModel @Inject constructor(
         bookmarkSearchQuery.value = ""
     }
 
-    val filteredBookmarks: StateFlow<List<BookmarkEntity>> = combine(
+    /**
+     * Reactive SSOT map of currently bookmarked verses in the active language.
+     * Powers both rich Home bookmark previews and full-text Bookmark search.
+     */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val bookmarkedVersesMap: StateFlow<Map<Pair<Int, Int>, Verse>> = combine(
         repository.getAllBookmarks(),
+        languageManager.currentLanguage
+    ) { list, lang ->
+        val ids = list.map { bm ->
+            val (canonCh, canonV) = EssentialVerses.canonicalRef(bm.chapterId, bm.verseNumber)
+            (canonCh * 1000) + canonV
+        }.distinct()
+        ids to lang
+    }.flatMapLatest { (ids, lang) ->
+        if (ids.isEmpty()) {
+            flowOf(emptyList())
+        } else {
+            repository.getVersesByIds(ids, lang)
+        }
+    }.map { verses ->
+        verses.associateBy { it.chapterId to it.verseNumber }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyMap())
+
+    val filteredBookmarks: StateFlow<List<BookmarkEntity>> = combine(
+        combine(repository.getAllBookmarks(), bookmarkedVersesMap) { list, versesMap -> list to versesMap },
         selectedBookmarkChapters,
         selectedBookmarkCollectionId,
         bookmarkSearchQuery,
         bookmarkSortOrder
-    ) { list, selectedSet, collectionId, rawQuery, sortOrder ->
-        val query = rawQuery.trim().lowercase()
+    ) { (list, versesMap), selectedSet, collectionId, rawQuery, sortOrder ->
         val filtered = list.filter { bm ->
             val matchesChapter = selectedSet.isEmpty() || bm.chapterId in selectedSet
             val matchesCollection = collectionId == null || bm.collectionId == collectionId
-            val matchesQuery = query.isEmpty() ||
-                bm.label.lowercase().contains(query) ||
-                "${bm.chapterId}.${bm.verseNumber}".contains(query) ||
-                "${bm.chapterId}:${bm.verseNumber}".contains(query)
+            val canonRef = EssentialVerses.canonicalRef(bm.chapterId, bm.verseNumber)
+            val verse = versesMap[canonRef] ?: versesMap[bm.chapterId to bm.verseNumber]
+            val matchesQuery = BookmarkSearchHelper.matches(bm, verse, rawQuery)
             matchesChapter && matchesCollection && matchesQuery
         }
         when (sortOrder) {
