@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/assets/readme_app_icon.webp" alt="Bhagavad Gita App Icon" width="136" style="border-radius: 28px;" />
+<img src="docs/assets/readme_app_icon.png" alt="Bhagavad Gita App Icon" width="136" style="border-radius: 28px;" />
 
 <p><sub>॥ ॐ नमो भगवते वासुदेवाय ॥</sub></p>
 
