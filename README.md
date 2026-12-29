@@ -22,6 +22,14 @@
   <img src="https://img.shields.io/badge/License-Non--Commercial-7A3E6B?style=flat-square" alt="Non-Commercial" />
 </p>
 
+<p>
+  <a href="https://orionstore.pages.dev">
+    <img src="https://raw.githubusercontent.com/RookieEnough/Orion-Store/main/assets/orion-badge.png" alt="Get it on Orion Store" height="60" />
+  </a>
+  <br />
+  <sub>Now published and available as an APK on <a href="https://orionstore.pages.dev">Orion Store</a></sub>
+</p>
+
 </div>
 
 ---
