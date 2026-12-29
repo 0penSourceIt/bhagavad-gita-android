@@ -142,8 +142,8 @@ Designed as a calm daily starting point:
   <tr>
     <td align="center" valign="top"><img src="docs/screenshots/guru_parampara.jpg" height="480" alt="Guru Paramparā" /></td>
     <td align="center" valign="top"><img src="docs/screenshots/HomeScreenView.jpg" height="480" alt="Home Screen" /></td>
-    <td align="center" valign="top"><img src="docs/screenshots/Chapter_ListView%20Gt.jpg" height="480" alt="Chapter List" /></td>
-    <td align="center" valign="top"><img src="docs/screenshots/Chapter_GridView%20Gt.jpg" height="480" alt="Chapter Grid" /></td>
+    <td align="center" valign="top"><img src="docs/screenshots/Chapter_ListView_Gt.jpg" height="480" alt="Chapter List" /></td>
+    <td align="center" valign="top"><img src="docs/screenshots/Chapter_GridView_Gt.jpg" height="480" alt="Chapter Grid" /></td>
   </tr>
   <tr>
     <td align="center" valign="top"><b>📄 Shlok List</b></td>
@@ -152,10 +152,10 @@ Designed as a calm daily starting point:
     <td align="center" valign="top"><b>💬 Comment & Highlight</b></td>
   </tr>
   <tr>
-    <td align="center" valign="top"><img src="docs/screenshots/Shlok_ListView%20Gt.jpg" height="480" alt="Shlok List" /></td>
+    <td align="center" valign="top"><img src="docs/screenshots/Shlok_ListView_Gt.jpg" height="480" alt="Shlok List" /></td>
     <td align="center" valign="top"><img src="docs/screenshots/Shlok_GridView.jpg" height="480" alt="Shlok Grid" /></td>
     <td align="center" valign="top"><img src="docs/screenshots/Shlok_DetailScreen.jpg" height="480" alt="Shlok DetailScreen" /></td>
-    <td align="center" valign="top"><img src="docs/screenshots/Comment_%26_Highlight.jpg" height="480" alt="Comment Highlight" /></td>
+    <td align="center" valign="top"><img src="docs/screenshots/Comment_and_Highlight.jpg" height="480" alt="Comment Highlight" /></td>
   </tr>
   <tr>
     <td align="center" valign="top"><b>📝 Notes Section</b></td>
